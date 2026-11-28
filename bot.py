@@ -69,6 +69,7 @@ app = Flask(
     static_folder="static",
     static_url_path="/static",
 )
+app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
 
 app.config["SECRET_KEY"] = (
     config.FLASK_SECRET_KEY or secrets.token_hex(32)
@@ -438,12 +439,15 @@ def award_referral_bonus(
                 f"Причина: {h(description)}"
             ),
         )
-    except Exception:
+        except Exception as exc:
         logger.exception(
-            "Не удалось отправить уведомление о реферальном бонусе"
+            "Не удалось проверить подписку пользователя %s",
+            user_id,
         )
-
-    logger.info(
+        raise RuntimeError(
+            "Не удалось проверить подписку через Telegram API"
+        ) from exc
+    
         "Реферальный бонус начислен: inviter=%s invitee=%s amount=%s type=%s",
         inviter_id,
         invitee_id,
