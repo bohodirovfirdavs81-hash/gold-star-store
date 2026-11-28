@@ -453,15 +453,6 @@ def award_referral_bonus(
     )
 
     return True
-    
-        "Реферальный бонус начислен: inviter=%s invitee=%s amount=%s type=%s",
-        inviter_id,
-        invitee_id,
-        amount,
-        reward_type,
-    )
-
-    return True
 
 
 def check_referral_subscription(user_id):
