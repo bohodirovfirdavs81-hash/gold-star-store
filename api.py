@@ -17,6 +17,8 @@ import json
 import logging
 import re
 import time
+import urllib.parse
+import urllib.request
 
 from functools import wraps
 from urllib.parse import parse_qsl
@@ -190,6 +192,37 @@ def validate_init_data(init_data: str) -> dict:
 # АВТОРИЗАЦИЯ
 # --------------------------------------------------
 
+REQUIRED_CHANNEL = "@GoldStarUz_News"
+
+
+def _telegram_user_is_subscribed(user_id: int) -> bool:
+    token = str(getattr(config, "BOT_TOKEN", "") or "").strip()
+    if not token:
+        raise RuntimeError("BOT_TOKEN не настроен")
+
+    query = urllib.parse.urlencode({
+        "chat_id": REQUIRED_CHANNEL,
+        "user_id": int(user_id),
+    })
+    url = f"https://api.telegram.org/bot{token}/getChatMember?{query}"
+    request_obj = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json"},
+        method="GET",
+    )
+    with urllib.request.urlopen(request_obj, timeout=8) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+
+    if not payload.get("ok"):
+        raise RuntimeError("Telegram не подтвердил проверку подписки")
+
+    member = payload.get("result") or {}
+    status = member.get("status")
+    return status in ("member", "administrator", "creator") or (
+        status == "restricted" and bool(member.get("is_member"))
+    )
+
+
 def require_telegram_user(function):
     @wraps(function)
     def wrapper(*args, **kwargs):
@@ -216,6 +249,22 @@ def require_telegram_user(function):
 
             g.telegram_user = telegram_user
             g.telegram_user_id = telegram_user["id"]
+
+            # Проверка выполняется на сервере для каждого Mini App API-запроса.
+            if int(telegram_user["id"]) not in config.ADMIN_IDS:
+                try:
+                    subscribed = _telegram_user_is_subscribed(
+                        telegram_user["id"]
+                    )
+                except Exception:
+                    logger.exception("Не удалось проверить подписку Mini App")
+                    return error("Не удалось проверить подписку. Попробуйте позже.", 503)
+
+                if not subscribed:
+                    return error(
+                        "Для использования магазина подпишитесь на @GoldStarUz_News",
+                        403,
+                    )
 
             return function(*args, **kwargs)
 
@@ -749,4 +798,4 @@ def internal_error(exc):
     return error(
         "Внутренняя ошибка сервера",
         500,
-    )
+        )
