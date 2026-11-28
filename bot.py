@@ -439,14 +439,20 @@ def award_referral_bonus(
                 f"Причина: {h(description)}"
             ),
         )
-        except Exception as exc:
+    except Exception:
         logger.exception(
-            "Не удалось проверить подписку пользователя %s",
-            user_id,
+            "Не удалось отправить уведомление о реферальном бонусе"
         )
-        raise RuntimeError(
-            "Не удалось проверить подписку через Telegram API"
-        ) from exc
+
+    logger.info(
+        "Реферальный бонус начислен: inviter=%s invitee=%s amount=%s type=%s",
+        inviter_id,
+        invitee_id,
+        amount,
+        reward_type,
+    )
+
+    return True
     
         "Реферальный бонус начислен: inviter=%s invitee=%s amount=%s type=%s",
         inviter_id,
@@ -482,13 +488,14 @@ def check_referral_subscription(user_id):
 
         return False
 
-    except Exception:
+    except Exception as exc:
         logger.exception(
             "Не удалось проверить подписку пользователя %s",
             user_id,
         )
-        return False
-
+        raise RuntimeError(
+            "Не удалось проверить подписку через Telegram API"
+        ) from exc
 
 def referral_link(user_id):
     me = bot.get_me()
