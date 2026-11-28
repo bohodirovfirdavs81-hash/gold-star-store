@@ -17,7 +17,7 @@ gunicorn bot:app --workers 1 --threads 8
 import logging
 import secrets
 import urllib.parse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask import Flask, jsonify, request
 from telebot import types
@@ -83,6 +83,37 @@ app.register_blueprint(api.api)
 # ---------------------------------------------------------
 
 db.init_db()
+
+# Надёжный журнал Telegram updates. Таблица создаётся отдельно,
+# чтобы файл bot.py не зависел от наличия этой таблицы в старой БД.
+db.execute("""
+CREATE TABLE IF NOT EXISTS inbox_updates (
+    update_id INTEGER PRIMARY KEY,
+    status TEXT NOT NULL DEFAULT 'received',
+    received_at TEXT NOT NULL,
+    processed_at TEXT,
+    error TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    processing_started_at TEXT
+)
+""")
+
+# Мягкая миграция уже существующей таблицы: добавляем только новые
+# служебные поля, не удаляя и не изменяя существующие данные.
+_inbox_columns = {
+    row[1]
+    for row in db.execute("PRAGMA table_info(inbox_updates)").fetchall()
+}
+if "attempts" not in _inbox_columns:
+    db.execute(
+        "ALTER TABLE inbox_updates "
+        "ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0"
+    )
+if "processing_started_at" not in _inbox_columns:
+    db.execute(
+        "ALTER TABLE inbox_updates "
+        "ADD COLUMN processing_started_at TEXT"
+    )
 
 # Реферальная система.
 # Каждый приглашённый пользователь может быть привязан
@@ -2106,9 +2137,18 @@ def telegram_webhook():
                 for name in (
                     "message",
                     "edited_message",
+                    "channel_post",
+                    "edited_channel_post",
                     "callback_query",
-                    "pre_checkout_query",
+                    "inline_query",
+                    "chosen_inline_result",
                     "shipping_query",
+                    "pre_checkout_query",
+                    "poll",
+                    "poll_answer",
+                    "my_chat_member",
+                    "chat_member",
+                    "chat_join_request",
                 )
                 if getattr(update, name, None) is not None
             ),
@@ -2121,44 +2161,88 @@ def telegram_webhook():
             update_type,
         )
 
-        if update_type == "message":
-            incoming_message = update.message
+        # Не записываем текст личных сообщений в журнал приложения.
+        # Это снижает риск утечки пользовательских данных в логах Render.
 
-            logger.info(
-                "Telegram message: user_id=%s, text=%r",
-                (
-                    incoming_message.from_user.id
-                    if incoming_message.from_user
-                    else None
-                ),
-                incoming_message.text,
-            )
+        now = utc_now()
+        stale_before = (
+            datetime.now(timezone.utc) - timedelta(minutes=5)
+        ).isoformat(timespec="seconds")
 
+        # INSERT + UPDATE выполняются в одной транзакции. Повторный update
+        # со статусом failed можно обработать повторно; уже обработанный
+        # update никогда не запускается второй раз.
         with db.transaction():
-            cursor = db.execute(
+            db.execute(
                 """
                 INSERT OR IGNORE INTO inbox_updates(
                     update_id,
                     status,
-                    received_at
+                    received_at,
+                    attempts
                 )
-                VALUES (?, 'processing', ?)
+                VALUES (?, 'received', ?, 0)
                 """,
-                (update_id, utc_now()),
+                (update_id, now),
             )
 
-            inserted = cursor.rowcount == 1
+            claim = db.execute(
+                """
+                UPDATE inbox_updates
+                SET status = 'processing',
+                    processing_started_at = ?,
+                    attempts = COALESCE(attempts, 0) + 1,
+                    error = NULL
+                WHERE update_id = ?
+                  AND status != 'processed'
+                  AND (
+                      status != 'processing'
+                      OR processing_started_at IS NULL
+                      OR julianday(processing_started_at) <= julianday(?)
+                  )
+                """,
+                (now, update_id, stale_before),
+            )
 
-        if not inserted:
-            logger.info(
-                "Повторное обновление пропущено: %s",
+            claimed = claim.rowcount == 1
+
+            if not claimed:
+                existing = db.fetchone(
+                    """
+                    SELECT status
+                    FROM inbox_updates
+                    WHERE update_id = ?
+                    """,
+                    (update_id,),
+                )
+                existing_status = (
+                    existing["status"]
+                    if existing and hasattr(existing, "keys")
+                    else existing[0] if existing else None
+                )
+
+        if not claimed:
+            if existing_status == "processed":
+                logger.info(
+                    "Повторное обработанное обновление пропущено: %s",
+                    update_id,
+                )
+                return jsonify({
+                    "ok": True,
+                    "duplicate": True,
+                }), 200
+
+            # Не подтверждаем Telegram update, пока другой запрос ещё
+            # обрабатывает его. Telegram сможет повторить доставку позже.
+            logger.warning(
+                "Обновление уже обрабатывается: id=%s, status=%s",
                 update_id,
+                existing_status,
             )
-
             return jsonify({
-                "ok": True,
-                "duplicate": True,
-            }), 200
+                "ok": False,
+                "error": "Update is currently processing",
+            }), 503
 
         try:
             bot.process_new_updates([update])
@@ -2168,6 +2252,7 @@ def telegram_webhook():
                 UPDATE inbox_updates
                 SET status = 'processed',
                     processed_at = ?,
+                    processing_started_at = NULL,
                     error = NULL
                 WHERE update_id = ?
                 """,
@@ -2189,6 +2274,7 @@ def telegram_webhook():
                 """
                 UPDATE inbox_updates
                 SET status = 'failed',
+                    processing_started_at = NULL,
                     error = ?
                 WHERE update_id = ?
                 """,
