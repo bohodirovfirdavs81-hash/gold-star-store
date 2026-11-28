@@ -223,6 +223,83 @@ def home_keyboard():
     ])
 
 
+def subscription_keyboard():
+    return types.InlineKeyboardMarkup(row_width=1).add(
+        types.InlineKeyboardButton(
+            text="📢 Подписаться на канал",
+            url=CHANNEL_URL,
+        ),
+        types.InlineKeyboardButton(
+            text="✅ Проверить подписку",
+            callback_data="sub:verify",
+        ),
+    )
+
+
+def send_subscription_required(chat_id):
+    bot.send_message(
+        chat_id,
+        (
+            "🔒 <b>Для использования Gold Star Store нужна подписка.</b>\n\n"
+            "Подпишитесь на канал @GoldStarUz_News, затем нажмите "
+            "«Проверить подписку»."
+        ),
+        reply_markup=subscription_keyboard(),
+        disable_web_page_preview=True,
+    )
+
+
+def user_has_required_subscription(user_id):
+    if is_admin(user_id):
+        return True
+    return check_referral_subscription(user_id)
+
+
+def verify_subscription_for_callback(call):
+    user_id = call.from_user.id
+    try:
+        if not check_referral_subscription(user_id):
+            safe_answer(
+                call.id,
+                "Подписка не найдена. Подпишитесь на канал и повторите проверку.",
+                True,
+            )
+            return
+
+        credited = award_referral_bonus(
+            user_id,
+            "subscription",
+            250,
+            "Бонус за подписку приглашённого пользователя",
+        )
+        if credited:
+            bot.send_message(
+                user_id,
+                "✅ Подписка подтверждена! Пригласившему начислено 250 сум.",
+            )
+
+        show(
+            call,
+            (
+                f"⭐ <b>{h(config.BRAND)}</b>\n\n"
+                "✅ Подписка подтверждена.\n\n"
+                "Выберите нужный раздел:"
+            ),
+            main_keyboard(),
+        )
+        safe_answer(call.id, "Подписка подтверждена")
+    except Exception:
+        logger.exception("Ошибка общей проверки подписки")
+        safe_answer(call.id, "Не удалось проверить подписку. Попробуйте позже.", True)
+
+
+@bot.callback_query_handler(
+    func=lambda c: bool(c.data) and c.data == "sub:verify"
+)
+def subscription_verify_callback(call):
+    verify_subscription_for_callback(call)
+
+
 def notify_admins(text, reply_markup=None):
     sent = 0
 
@@ -245,6 +322,15 @@ def notify_admins(text, reply_markup=None):
     return sent
 
 
+def topup_cancel_keyboard():
+    markup = types.ReplyKeyboardMarkup(
+        resize_keyboard=True,
+        one_time_keyboard=True,
+    )
+    markup.add(types.KeyboardButton("❌ Отменить"))
+    return markup
+
+
 def ask_for_topup_receipt(message, topup_id):
     prompt = bot.send_message(
         message.chat.id,
@@ -253,10 +339,7 @@ def ask_for_topup_receipt(message, topup_id):
             "Отправьте фотографию или документ "
             "с подтверждением перевода."
         ),
-        reply_markup=types.ForceReply(
-            selective=True,
-            input_field_placeholder="Отправьте чек",
-        ),
+        reply_markup=topup_cancel_keyboard(),
     )
 
     bot.register_next_step_handler(
@@ -711,6 +794,11 @@ def main_menu_callback(call):
         user_id = call.from_user.id
         chat_id = call.message.chat.id
 
+        if not user_has_required_subscription(user_id):
+            safe_answer(call.id, "Сначала подпишитесь на обязательный канал", True)
+            send_subscription_required(chat_id)
+            return
+
         if action == "home":
             show(
                 call,
@@ -774,10 +862,7 @@ def main_menu_callback(call):
                     f"Максимальная сумма: {uzs(config.TOPUP_MAX_UZS)}\n\n"
                     "Отправьте сумму пополнения числом."
                 ),
-                reply_markup=types.ForceReply(
-                    selective=True,
-                    input_field_placeholder="Например: 50000",
-                ),
+                reply_markup=topup_cancel_keyboard(),
             )
 
             bot.register_next_step_handler(
@@ -873,86 +958,7 @@ def main_menu_callback(call):
     and c.data == "ref:verify"
 )
 def referral_verify_callback(call):
-    try:
-        invitee_id = call.from_user.id
-
-        referral = db.fetchone(
-            """
-            SELECT inviter_id, subscription_rewarded
-            FROM referrals
-            WHERE invitee_id = ?
-            """,
-            (invitee_id,),
-        )
-
-        if not referral:
-            safe_answer(
-                call.id,
-                "Реферальная ссылка не найдена.",
-                True,
-            )
-            return
-
-        if int(referral["subscription_rewarded"] or 0):
-            safe_answer(
-                call.id,
-                "Бонус за подписку уже был начислен.",
-                True,
-            )
-            return
-
-        if not check_referral_subscription(invitee_id):
-            safe_answer(
-                call.id,
-                (
-                    "Подписка не найдена. "
-                    "Подпишитесь на канал и попробуйте снова."
-                ),
-                True,
-            )
-            return
-
-        credited = award_referral_bonus(
-            invitee_id,
-            "subscription",
-            250,
-            "Бонус за подписку приглашённого пользователя",
-        )
-
-        if credited:
-            try:
-                bot.send_message(
-                    invitee_id,
-                    (
-                        "✅ Подписка подтверждена!\n\n"
-                        "Пригласившему начислено 250 сум."
-                    ),
-                )
-            except Exception:
-                logger.exception(
-                    "Не удалось уведомить приглашённого"
-                )
-
-        show(
-            call,
-            (
-                "<b>✅ Подписка подтверждена</b>\n\n"
-                "Спасибо за подписку на @GoldStarUz_News.\n\n"
-                "Пригласившему начислен бонус 250 сум, "
-                "если это первое подтверждение."
-            ),
-            home_keyboard(),
-        )
-
-        safe_answer(call.id)
-
-    except Exception:
-        logger.exception("Ошибка проверки реферальной подписки")
-        safe_answer(
-            call.id,
-            "Не удалось проверить подписку. Попробуйте позже.",
-            True,
-        )
+    verify_subscription_for_callback(call)
 
 
 # ---------------------------------------------------------
@@ -1008,29 +1014,26 @@ def start_handler(message):
             "Выберите нужный раздел:"
         )
 
-        bot.send_message(
-            message.chat.id,
-            text,
-            reply_markup=main_keyboard(),
-            disable_web_page_preview=True,
-        )
-
-        # Новый приглашённый получает отдельное сообщение
-        # с кнопкой подписки и проверки.
-        if referral_registered:
+        if user_has_required_subscription(user_id):
             bot.send_message(
                 message.chat.id,
-                (
-                    "<b>🎁 Вас пригласили в Gold Star Store!</b>\n\n"
-                    "Чтобы пригласивший получил бонус 250 сум, "
-                    "подпишитесь на наш канал и нажмите "
-                    "«Проверить подписку».\n\n"
-                    "После вашего первого успешного пополнения "
-                    "пригласившему дополнительно начислится 500 сум."
-                ),
-                reply_markup=referral_welcome_keyboard(),
+                text,
+                reply_markup=main_keyboard(),
                 disable_web_page_preview=True,
             )
+        else:
+            send_subscription_required(message.chat.id)
+            if referral_registered:
+                bot.send_message(
+                    message.chat.id,
+                    (
+                        "🎁 <b>Вас пригласили в Gold Star Store!</b>\n\n"
+                        "После подтверждения подписки пригласившему "
+                        "начислится 250 сум. После вашего первого успешного "
+                        "пополнения — ещё 500 сум."
+                    ),
+                    disable_web_page_preview=True,
+                )
 
         logger.info(
             "Ответ /start отправлен: user_id=%s",
@@ -1053,6 +1056,9 @@ def start_handler(message):
 
 @bot.message_handler(commands=["help"])
 def help_handler(message):
+    if not user_has_required_subscription(message.from_user.id):
+        send_subscription_required(message.chat.id)
+        return
     send_help_menu(message.chat.id)
 
 
@@ -1061,6 +1067,9 @@ def help_handler(message):
     and m.text.strip() in ("❓ Помощь", "Помощь")
 )
 def help_button_handler(message):
+    if not user_has_required_subscription(message.from_user.id):
+        send_subscription_required(message.chat.id)
+        return
     send_help_menu(message.chat.id)
 
 
@@ -1075,6 +1084,11 @@ def help_callback(call):
             return
 
         action = call.data.split(":", 1)[1]
+
+        if not user_has_required_subscription(call.from_user.id):
+            safe_answer(call.id, "Сначала подпишитесь на обязательный канал", True)
+            send_subscription_required(call.message.chat.id)
+            return
 
         if action == "questions":
             show(
@@ -1141,6 +1155,9 @@ def help_callback(call):
 def profile_handler(message):
     try:
         user_id = message.from_user.id
+        if not user_has_required_subscription(user_id):
+            send_subscription_required(message.chat.id)
+            return
 
         db.upsert_user(
             get_user_info(message.from_user)
@@ -1201,6 +1218,9 @@ def profile_button_handler(message):
 )
 def topup_start_handler(message):
     try:
+        if not user_has_required_subscription(message.from_user.id):
+            send_subscription_required(message.chat.id)
+            return
         db.upsert_user(
             get_user_info(message.from_user)
         )
@@ -1213,10 +1233,7 @@ def topup_start_handler(message):
                 f"Максимальная сумма: {uzs(config.TOPUP_MAX_UZS)}\n\n"
                 "Отправьте сумму пополнения числом."
             ),
-            reply_markup=types.ForceReply(
-                selective=True,
-                input_field_placeholder="Например: 50000",
-            ),
+            reply_markup=topup_cancel_keyboard(),
         )
 
         bot.register_next_step_handler(
@@ -1235,6 +1252,10 @@ def topup_start_handler(message):
 
 
 def process_topup_amount(message):
+    if (message.text or "").strip() in ("❌ Отменить", "/cancel"):
+        cancel_handler(message)
+        return
+
     if not message.text:
         bot.send_message(
             message.chat.id,
@@ -1298,10 +1319,7 @@ def process_topup_amount(message):
                 f"Ошибка: {h(exc)}\n\n"
                 "Введите корректную сумму."
             ),
-            reply_markup=types.ForceReply(
-                selective=True,
-                input_field_placeholder="Сумма в UZS",
-            ),
+            reply_markup=topup_cancel_keyboard(),
         )
 
         bot.register_next_step_handler(
@@ -1320,6 +1338,10 @@ def process_topup_amount(message):
 
 
 def process_topup_receipt(message, topup_id):
+    if (message.text or "").strip() in ("❌ Отменить", "/cancel"):
+        cancel_handler(message)
+        return
+
     try:
         file_id = None
 
@@ -1400,7 +1422,12 @@ def process_topup_receipt(message, topup_id):
                 "Заявка ожидает проверки.\n\n"
                 "Деньги пока не начислены."
             ),
-            reply_markup=home_keyboard(),
+            reply_markup=types.ReplyKeyboardRemove(),
+        )
+        bot.send_message(
+            message.chat.id,
+            "Главное меню:",
+            reply_markup=main_keyboard(),
         )
 
     except ValueError as exc:
@@ -1435,6 +1462,11 @@ def cancel_handler(message):
     bot.send_message(
         message.chat.id,
         "Текущая операция отменена.",
+        reply_markup=types.ReplyKeyboardRemove(),
+    )
+    bot.send_message(
+        message.chat.id,
+        "Главное меню:",
         reply_markup=main_keyboard(),
     )
 
@@ -1790,11 +1822,15 @@ def topup_admin_callback(call):
                     "Не удалось начислить реферальный бонус за пополнение"
                 )
 
+            wallet = db.get_wallet(result["user_id"])
+            current_balance = int(wallet["balance_uzs"] or 0) if wallet else 0
             notify(
                 result["user_id"],
                 (
-                    f"Пополнение №{topup_id} подтверждено.\n"
-                    f"Начислено: <b>{uzs(result['amount_uzs'])}</b>"
+                    "✅ <b>Пополнение успешно зачислено!</b>\n\n"
+                    f"Заявка: №{topup_id}\n"
+                    f"Начислено: <b>{uzs(result['amount_uzs'])}</b>\n"
+                    f"Текущий баланс: <b>{uzs(current_balance)}</b>"
                 ),
             )
 
@@ -2089,6 +2125,60 @@ def successful_payment_handler(message):
 # TELEGRAM WEBHOOK
 # ---------------------------------------------------------
 
+def _subscription_guard_update(update):
+    """Блокирует обычные действия пользователей без подписки.
+
+    Администраторы, /start, /cancel, проверка подписки и уже успешные
+    платежи продолжают обрабатываться.
+    """
+    message = getattr(update, "message", None)
+    callback = getattr(update, "callback_query", None)
+    payment_message = message and getattr(message, "successful_payment", None)
+    pre_checkout = getattr(update, "pre_checkout_query", None)
+
+    if pre_checkout or payment_message:
+        return False
+
+    user = None
+    chat_id = None
+    if message:
+        user = message.from_user
+        chat_id = message.chat.id
+        text_value = (message.text or "").strip()
+        if text_value.startswith("/start") or text_value.startswith("/cancel"):
+            return False
+    elif callback:
+        user = callback.from_user
+        chat_id = callback.message.chat.id if callback.message else None
+        if callback.data in ("sub:verify", "ref:verify"):
+            return False
+    else:
+        return False
+
+    if not user or is_admin(user.id):
+        return False
+
+    try:
+        if check_referral_subscription(user.id):
+            return False
+    except Exception:
+        logger.exception("Не удалось проверить подписку перед обработкой update")
+        if chat_id:
+            bot.send_message(
+                chat_id,
+                "Не удалось проверить подписку через Telegram. Попробуйте позже.",
+            )
+        if callback:
+            safe_answer(callback.id, "Не удалось проверить подписку", True)
+        return True
+
+    if chat_id:
+        send_subscription_required(chat_id)
+    if callback:
+        safe_answer(callback.id, "Сначала подпишитесь на обязательный канал", True)
+    return True
+
+
 @app.post("/telegram/webhook")
 def telegram_webhook():
     expected_secret = config.WEBHOOK_SECRET
@@ -2245,7 +2335,8 @@ def telegram_webhook():
             }), 503
 
         try:
-            bot.process_new_updates([update])
+            if not _subscription_guard_update(update):
+                bot.process_new_updates([update])
 
             db.execute(
                 """
