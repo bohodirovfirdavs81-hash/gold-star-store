@@ -24,7 +24,7 @@ import config
 
 
 _LOCAL = threading.local()
-SCHEMA_VERSION = "4"
+SCHEMA_VERSION = "5"
 
 
 _SERIAL_TABLES = {
@@ -118,13 +118,13 @@ def _prepare_sql(sql: str, params=()):
         values = (pragma.group(1),)
         return statement, values, False
 
+    ignored_insert = bool(re.search(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", statement, re.I))
     statement = re.sub(
         r"\bINSERT\s+OR\s+IGNORE\s+INTO\b",
         "INSERT INTO",
         statement,
         flags=re.IGNORECASE,
     )
-    ignored_insert = bool(re.search(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", str(sql), re.I))
     if ignored_insert and not re.search(r"\bON\s+CONFLICT\b", statement, re.I):
         statement = statement.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
 
@@ -308,6 +308,7 @@ def fetchone(sql: str, params: tuple = ()):
 
 def fetchall(sql: str, params: tuple = ()):
     return execute(sql, params).fetchall()
+
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -597,7 +598,9 @@ def init_db() -> None:
         status TEXT NOT NULL DEFAULT 'received',
         received_at TEXT NOT NULL,
         processed_at TEXT,
-        error TEXT
+        error TEXT,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        processing_started_at TEXT
     );
     """
 
@@ -768,6 +771,8 @@ def init_db() -> None:
             ("received_at", "TEXT"),
             ("processed_at", "TEXT"),
             ("error", "TEXT"),
+            ("attempts", "INTEGER NOT NULL DEFAULT 0"),
+            ("processing_started_at", "TEXT"),
         ],
     }
 
