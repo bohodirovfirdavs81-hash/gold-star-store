@@ -738,11 +738,28 @@ def help_keyboard():
     ])
 
 
-def help_topic_keyboard():
-    return kb([
-        [btn("⬅️ Назад к вопросам", "help:questions")],
-        [btn("🏠 Главное меню", "help:menu")],
-    ])
+def help_topic_keyboard(action=None):
+    markup = types.InlineKeyboardMarkup(row_width=1)
+
+    if action in ("buy", "topup", "orders") and config.WEBAPP_URL:
+        markup.add(
+            types.InlineKeyboardButton(
+                text="🛍 Открыть магазин",
+                web_app=types.WebAppInfo(url=config.WEBAPP_URL),
+            )
+        )
+
+    markup.add(
+        types.InlineKeyboardButton(
+            text="⬅️ Назад к вопросам",
+            callback_data="help:questions",
+        ),
+        types.InlineKeyboardButton(
+            text="🏠 Главное меню",
+            callback_data="help:menu",
+        ),
+    )
+    return markup
 
 
 def other_help_keyboard():
