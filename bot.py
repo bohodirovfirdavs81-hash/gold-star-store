@@ -846,7 +846,7 @@ def main_menu_callback(call):
             show(
                 call,
                 (
-                    "<b>❓ Помощь Gold Star Store</b>\n\n"
+                    "<b>❓ Помощь Gold Star</b>\n\n"
                     "Выберите вопрос, чтобы открыть подробную инструкцию."
                 ),
                 help_keyboard(),
