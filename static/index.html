@@ -20,7 +20,11 @@
           <div class="brand-sub">PREMIUM DIGITAL STORE</div>
         </div>
       </div>
-      <button id="languageBtn" class="language-btn" type="button">RU</button>
+
+      <div class="top-actions">
+        <button id="supportBtn" class="language-btn" type="button" aria-label="Поддержка">?</button>
+        <button id="languageBtn" class="language-btn" type="button">RU</button>
+      </div>
     </header>
 
     <main id="mainContent" class="main-content">
@@ -35,7 +39,7 @@
         <div class="welcome-block">
           <div class="welcome-label">ДОБРО ПОЖАЛОВАТЬ</div>
           <h1>Gold Star Store</h1>
-          <p>Покупайте цифровые товары быстро и удобно</p>
+          <p id="welcomeUserName">Добро пожаловать в Gold Star</p>
         </div>
 
         <div class="wallet-card gold-glow">
@@ -60,6 +64,22 @@
             </button>
           </div>
         </div>
+
+        <div class="trust-strip">
+          <span>⚡ Быстрая доставка</span>
+          <span>✓ Надёжность</span>
+          <span>★ Низкие цены</span>
+        </div>
+
+        <button id="homeRatingCard" class="weekly-preview" type="button" data-jump-tab="rating">
+          <span class="weekly-preview-icon">🏆</span>
+          <span class="weekly-preview-copy">
+            <strong>Топ покупатели недели</strong>
+            <small>Призовой фонд — 10 000 сум</small>
+            <small id="homeUserRating">Ваш рейтинг: данные загружаются</small>
+          </span>
+          <span class="weekly-preview-arrow">›</span>
+        </button>
 
         <div class="section-head">
           <h2>Категории</h2>
@@ -103,11 +123,13 @@
             <strong>5 000</strong>
             <small>сум</small>
           </div>
+
           <div class="prize-card">
             <span>🥈</span>
             <strong>3 000</strong>
             <small>сум</small>
           </div>
+
           <div class="prize-card">
             <span>🥉</span>
             <strong>2 000</strong>
@@ -135,13 +157,18 @@
         <div class="page-heading">
           <div class="page-icon">🎁</div>
           <h2>Бонусная программа</h2>
-          <p>Получайте дополнительные преимущества</p>
+          <p>Покупайте и приглашайте, получайте бонусы</p>
         </div>
 
         <div class="bonus-card">
-          <div class="bonus-card-title">Кешбэк</div>
-          <div class="bonus-percent">1%</div>
-          <p>Возвращаем бонусами часть суммы успешных покупок.</p>
+          <div class="bonus-card-title">Бонусы за приглашения</div>
+          <div class="bonus-percent">+750</div>
+          <p>
+            До 750 сум за приглашённого друга:
+            250 сум после запуска бота и подтверждения подписки,
+            ещё 500 сум после первого успешного пополнения.
+            Бонусы начисляются за первых 10 приглашённых друзей.
+          </p>
         </div>
 
         <div class="section-head">
@@ -179,27 +206,9 @@
         </div>
       </section>
 
-      <!-- ИСТОРИЯ -->
-      <section id="tab-history" class="tab-panel">
-        <div class="section-head">
-          <h2>История операций</h2>
-          <button id="refreshHistoryBtn" class="link-btn" type="button">
-            Обновить
-          </button>
-        </div>
-
-        <h3 class="sub-head">Пополнения</h3>
-        <div id="topupsHistoryList" class="history-list"></div>
-
-        <h3 class="sub-head">Покупки</h3>
-        <div id="ordersHistoryList" class="history-list"></div>
-
-        <h3 class="sub-head">Движение средств</h3>
-        <div id="txHistoryList" class="history-list"></div>
-      </section>
-
       <!-- ПРОФИЛЬ -->
       <section id="tab-profile" class="tab-panel">
+
         <div class="profile-card">
           <div class="profile-avatar">★</div>
           <div id="profileName" class="profile-name">Пользователь</div>
@@ -223,6 +232,44 @@
           </div>
         </div>
 
+        <!-- ИСТОРИЯ ВНУТРИ ПРОФИЛЯ -->
+        <button id="openProfileHistoryBtn" class="profile-history-button" type="button">
+          <span>🧾</span>
+          <span>
+            <strong>История операций</strong>
+            <small>Покупки и поступления</small>
+          </span>
+          <b>›</b>
+        </button>
+
+        <section id="profileHistoryPanel" class="profile-history-panel hidden">
+          <div class="section-head history-title-row">
+            <h2>История операций</h2>
+            <button id="refreshHistoryBtn" class="link-btn" type="button">
+              Обновить
+            </button>
+          </div>
+
+          <div class="filter-bar history-filter-bar">
+            <button class="chip-btn active" type="button" data-history-filter="all">
+              Все
+            </button>
+            <button class="chip-btn" type="button" data-history-filter="orders">
+              Покупки
+            </button>
+            <button class="chip-btn" type="button" data-history-filter="incoming">
+              Поступления
+            </button>
+          </div>
+
+          <div id="profileHistoryList" class="history-list">
+            <div class="empty-card">
+              <p class="muted">Операций пока нет.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- НАСТРОЙКИ -->
         <div class="section-head">
           <h2>Настройки</h2>
         </div>
@@ -258,6 +305,9 @@
               <div class="setting-title">Поддержка</div>
               <div class="muted">Помощь по заказам и платежам</div>
             </div>
+            <button id="profileSupportBtn" class="pill-gold" type="button">
+              Открыть
+            </button>
           </div>
         </div>
       </section>
@@ -271,6 +321,11 @@
         <small>Магазин</small>
       </button>
 
+      <button class="nav-btn" type="button" data-tab="catalog">
+        <span>▦</span>
+        <small>Каталог</small>
+      </button>
+
       <button class="nav-btn" type="button" data-tab="rating">
         <span>🏆</span>
         <small>Рейтинг</small>
@@ -279,11 +334,6 @@
       <button class="nav-btn" type="button" data-tab="bonuses">
         <span>🎁</span>
         <small>Бонусы</small>
-      </button>
-
-      <button class="nav-btn" type="button" data-tab="history">
-        <span>🧾</span>
-        <small>История</small>
       </button>
 
       <button class="nav-btn" type="button" data-tab="profile">
