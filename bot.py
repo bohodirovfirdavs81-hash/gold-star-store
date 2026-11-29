@@ -2436,7 +2436,7 @@ def index():
 def health():
     return jsonify({
         "ok": True,
-        "service": "Gold Star Store",
+        "service": "Gold Star",
     }), 200
 
 
