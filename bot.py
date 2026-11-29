@@ -908,7 +908,7 @@ def main_menu_callback(call):
                 call,
                 (
                     "<b>🎁 Реферальные бонусы</b>\n\n"
-                    "Приглашайте друзей в Gold Star Store:\n\n"
+                    "Приглашайте друзей в Gold Star:n\n\n"
                     "• <b>+250 сум</b> — когда друг запустит бота "
                     "и подтвердит подписку на @GoldStarUz_News.\n"
                     "• <b>+500 сум</b> — после первого успешного "
@@ -928,7 +928,7 @@ def main_menu_callback(call):
             link = referral_link(user_id)
 
             share_text = (
-                "Присоединяйся к Gold Star Store! "
+                "Присоединяйся к Gold Star! "
                 "Переходи по моей ссылке:"
             )
 
