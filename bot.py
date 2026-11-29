@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Gold Star Store — главный файл проекта.
+Gold Star — главный файл проекта.
 
 Стек:
 - Flask
