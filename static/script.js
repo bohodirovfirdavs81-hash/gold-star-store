@@ -1,68 +1,46 @@
 (() => {
   "use strict";
 
-  const tg =
-    window.Telegram && window.Telegram.WebApp
-      ? window.Telegram.WebApp
-      : null;
+  const tg = window.Telegram?.WebApp || null;
 
   if (tg) {
     tg.ready();
     tg.expand();
   }
 
-  const initData = tg ? (tg.initData || "") : "";
+  const initData = tg?.initData || "";
 
   const state = {
-    tab: "home",
+    tab: "shop",
     category: "all",
     me: null,
     categories: [],
     products: [],
     history: null,
     selectedProduct: null,
-
     submittingTopup: false,
     submittingOrder: false,
-
     pendingTopup: null,
     pendingOrder: null,
   };
 
-  function getElement(id) {
-    return document.getElementById(id);
-  }
+  const $ = (id) => document.getElementById(id);
 
   function setText(id, value) {
-    const el = getElement(id);
+    const el = $(id);
     if (el) el.textContent = String(value ?? "");
   }
 
-  function showToast(msg) {
-    const el = getElement("toast");
-    if (!el) return;
+  function formatUzs(value) {
+    const number = Number(value || 0);
 
-    el.textContent = String(msg || "Произошла ошибка");
-    el.classList.remove("hidden");
+    if (!Number.isFinite(number)) return "0 UZS";
 
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => {
-      el.classList.add("hidden");
-    }, 2800);
+    return `${number.toLocaleString("ru-RU").replace(/\u00a0/g, " ")} UZS`;
   }
 
-  function formatUzs(val) {
-    const n = Number(val || 0);
-
-    if (!Number.isFinite(n)) {
-      return "0 UZS";
-    }
-
-    return `${n.toLocaleString("ru-RU").replace(/\u00a0/g, " ")} UZS`;
-  }
-
-  function escapeHtml(str) {
-    return String(str ?? "")
+  function escapeHtml(value) {
+    return String(value ?? "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -70,81 +48,99 @@
       .replace(/'/g, "&#039;");
   }
 
-  function createIdempotencyKey(prefix) {
-    let randomPart = "";
+  function showToast(message) {
+    const el = $("toast");
+    if (!el) return;
 
-    if (
-      window.crypto &&
-      typeof window.crypto.randomUUID === "function"
-    ) {
-      randomPart = window.crypto.randomUUID();
-    } else if (
-      window.crypto &&
-      typeof window.crypto.getRandomValues === "function"
-    ) {
-      const bytes = new Uint8Array(16);
-      window.crypto.getRandomValues(bytes);
+    el.textContent = String(message || "Произошла ошибка");
+    el.classList.remove("hidden");
 
-      randomPart = Array.from(bytes)
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("");
-    } else {
-      randomPart =
-        Date.now().toString(36) +
-        "_" +
-        Math.random().toString(36).slice(2) +
-        "_" +
-        Math.random().toString(36).slice(2);
-    }
+    clearTimeout(showToast.timer);
 
-    return `${prefix}_${randomPart}`;
+    showToast.timer = setTimeout(() => {
+      el.classList.add("hidden");
+    }, 3000);
   }
 
-  async function apiRequest(path, opts = {}) {
+  function createIdempotencyKey(prefix) {
+    let random;
+
+    if (window.crypto?.randomUUID) {
+      random = window.crypto.randomUUID();
+    } else {
+      const bytes = new Uint8Array(16);
+
+      if (window.crypto?.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+        random = Array.from(bytes)
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      } else {
+        random = `${Date.now()}_${Math.random()}`;
+      }
+    }
+
+    return `${prefix}_${random}`;
+  }
+
+  async function apiRequest(path, options = {}) {
     if (!initData) {
-      throw new Error("Откройте магазин через Telegram Mini App");
+      throw new Error("Откройте магазин через Telegram");
     }
 
     const headers = {
       "Content-Type": "application/json",
-      ...(opts.headers || {}),
       "X-Telegram-Init-Data": initData,
+      ...(options.headers || {}),
     };
 
-    const resp = await fetch(path, {
-      method: opts.method || "GET",
+    const response = await fetch(path, {
+      method: options.method || "GET",
       headers,
-      body:
-        opts.body !== undefined
-          ? JSON.stringify(opts.body)
-          : undefined,
+      body: options.body !== undefined
+        ? JSON.stringify(options.body)
+        : undefined,
     });
 
-    const payload = await resp.json().catch(() => ({}));
+    const payload = await response.json().catch(() => ({}));
 
-    if (!resp.ok || payload.ok === false) {
-      const message =
+    if (!response.ok || payload.ok === false) {
+      throw new Error(
         payload.error ||
         payload.message ||
-        `Ошибка запроса (${resp.status})`;
-
-      throw new Error(message);
+        `Ошибка запроса: ${response.status}`
+      );
     }
 
-    // Новый API возвращает:
-    // { ok: true, message: "...", data: {...} }
-    // Поддерживаем и старый формат ответа.
-    if (
-      payload &&
-      Object.prototype.hasOwnProperty.call(payload, "data")
-    ) {
-      return payload.data;
-    }
+    return Object.prototype.hasOwnProperty.call(payload, "data")
+      ? payload.data
+      : payload;
+  }
 
-    return payload;
+  function showAuthNotice(message) {
+    const notice = $("authNotice");
+    if (!notice) return;
+
+    notice.textContent = message;
+    notice.classList.remove("hidden");
+  }
+
+  function hideAuthNotice() {
+    $("authNotice")?.classList.add("hidden");
   }
 
   function switchTab(tabName) {
+    const allowedTabs = [
+      "shop",
+      "catalog",
+      "rating",
+      "bonuses",
+      "history",
+      "profile",
+    ];
+
+    if (!allowedTabs.includes(tabName)) return;
+
     state.tab = tabName;
 
     document.querySelectorAll(".tab-panel").forEach((panel) => {
@@ -155,73 +151,73 @@
     });
 
     document.querySelectorAll(".nav-btn").forEach((button) => {
-      button.classList.toggle(
-        "active",
-        button.dataset.tab === tabName
-      );
+      const selected =
+        button.dataset.tab === tabName ||
+        (tabName === "catalog" && button.dataset.tab === "shop");
+
+      button.classList.toggle("active", selected);
     });
 
     if (tabName === "history" && initData) {
-      loadHistory().catch((error) => {
-        showToast(error.message);
-      });
+      loadHistory().catch((error) => showToast(error.message));
+    }
+
+    if (tabName === "rating") {
+      setText(
+        "ratingList",
+        "Рейтинг пока не подключён к серверу."
+      );
+    }
+
+    if (tabName === "bonuses") {
+      renderReferralInfo();
     }
   }
 
   function renderProfileAndWallet() {
-    const me = state.me;
-
-    if (me && me.brand) {
-      setText("brandTitle", String(me.brand).toUpperCase());
-      document.title = me.brand;
-    }
-
-    const wallet = me && me.wallet ? me.wallet : {};
+    const me = state.me || {};
+    const user = me.user || {};
+    const wallet = me.wallet || {};
+    const stats = me.stats || {};
+    const limits = me.topup_config || {};
 
     const balance = wallet.balance_uzs ?? 0;
     const bonus = wallet.bonus_uzs ?? 0;
 
-    const stats = me && me.stats ? me.stats : {};
-    const ordersCount = stats.orders_count ?? 0;
+    const fullName = [
+      user.first_name,
+      user.last_name,
+    ].filter(Boolean).join(" ") || "Пользователь";
+
+    const username = user.username
+      ? `@${user.username}`
+      : "без username";
+
+    setText("brandTitle", me.brand || "Gold Star Store");
+    setText("profileName", fullName);
+    setText(
+      "profileHandle",
+      `${username} · ID: ${user.id || "—"}`
+    );
+
+    setText("userChip", user.username ? `@${user.username}` : fullName);
 
     setText("homeBalance", formatUzs(balance));
     setText("homeBonus", formatUzs(bonus));
     setText("profileBalance", formatUzs(balance));
     setText("profileBonus", formatUzs(bonus));
-    setText("profileOrdersCount", ordersCount);
-
-    const user = me ? me.user : null;
-
-    const fullName = user
-      ? (
-          [user.first_name, user.last_name]
-            .filter(Boolean)
-            .join(" ") || "Пользователь"
-        )
-      : "Гость";
-
-    const handle =
-      user && user.username
-        ? `@${user.username}`
-        : "без username";
-
-    const uidText = user
-      ? `ID: ${user.id}`
-      : "ID: —";
 
     setText(
-      "userChip",
-      user && user.username
-        ? `@${user.username}`
-        : fullName
+      "profileOrdersCount",
+      stats.total_orders ?? 0
     );
 
-    setText("profileName", fullName);
-    setText("profileHandle", `${handle} · ${uidText}`);
-
-    if (me && me.topup_config) {
-      const min = me.topup_config.min_uzs;
-      const max = me.topup_config.max_uzs;
+    if (
+      Number.isFinite(Number(limits.minimum)) &&
+      Number.isFinite(Number(limits.maximum))
+    ) {
+      const min = Number(limits.minimum);
+      const max = Number(limits.maximum);
 
       setText(
         "settingsLimits",
@@ -236,83 +232,74 @@
   }
 
   function renderCategories() {
-    const homeCats = getElement("homeCategories");
-    const filterBar = getElement("categoryFilterBar");
+    const home = $("homeCategories");
+    const filters = $("categoryFilterBar");
 
-    if (!homeCats || !filterBar) return;
+    if (!home || !filters) return;
 
-    homeCats.innerHTML = "";
+    home.innerHTML = "";
+    filters.innerHTML = "";
 
     state.categories.forEach((category) => {
-      const tile = document.createElement("button");
+      const button = document.createElement("button");
 
-      tile.type = "button";
-      tile.className = "cat-tile";
+      button.type = "button";
+      button.className = "cat-tile";
 
-      tile.innerHTML = `
+      button.innerHTML = `
         <div class="cat-tile-title">
           ${escapeHtml(category.title)}
         </div>
         <div class="cat-tile-sub">Открыть</div>
       `;
 
-      tile.addEventListener("click", () => {
+      button.addEventListener("click", () => {
         state.category = category.slug;
         renderCatalog();
         switchTab("catalog");
       });
 
-      homeCats.appendChild(tile);
+      home.appendChild(button);
     });
-
-    filterBar.innerHTML = "";
 
     const allButton = document.createElement("button");
 
     allButton.type = "button";
-    allButton.className =
-      `chip-btn ${state.category === "all" ? "active" : ""}`;
-
-    allButton.dataset.slug = "all";
+    allButton.className = "chip-btn";
     allButton.textContent = "Все";
+    allButton.dataset.slug = "all";
 
     allButton.addEventListener("click", () => {
       state.category = "all";
       renderCatalog();
     });
 
-    filterBar.appendChild(allButton);
+    filters.appendChild(allButton);
 
     state.categories.forEach((category) => {
       const button = document.createElement("button");
 
       button.type = "button";
-      button.className =
-        `chip-btn ${
-          state.category === category.slug ? "active" : ""
-        }`;
-
-      button.dataset.slug = category.slug;
+      button.className = "chip-btn";
       button.textContent = category.title;
+      button.dataset.slug = category.slug;
 
       button.addEventListener("click", () => {
         state.category = category.slug;
         renderCatalog();
       });
 
-      filterBar.appendChild(button);
+      filters.appendChild(button);
     });
   }
 
   function buildProductCard(product) {
     const card = document.createElement("div");
-
     card.className = "product-card";
 
-    const modeLabel =
-      product.fulfillment_mode === "manual"
-        ? "Ручная"
-        : "Авто";
+    const mode = product.fulfillment_mode === "manual"
+      ? "Ручная обработка"
+      : "Автоматическая обработка";
 
     card.innerHTML = `
       <div class="product-top">
@@ -320,14 +307,12 @@
           <div class="product-title">
             ${escapeHtml(product.title)}
           </div>
-
           <div class="muted">
             ${escapeHtml(product.description || "")}
           </div>
         </div>
-
         <span class="product-mode">
-          ${escapeHtml(modeLabel)}
+          ${escapeHtml(mode)}
         </span>
       </div>
 
@@ -335,40 +320,33 @@
         <div class="product-price">
           ${formatUzs(product.price_uzs)}
         </div>
-
         <button class="btn btn-gold btn-sm" type="button">
           Купить
         </button>
       </div>
     `;
 
-    const buyButton = card.querySelector("button");
-
-    if (buyButton) {
-      buyButton.addEventListener("click", () => {
-        openOrderModal(product);
-      });
-    }
+    card.querySelector("button")?.addEventListener("click", () => {
+      openOrderModal(product);
+    });
 
     return card;
   }
 
   function renderCatalog() {
-    const popularEl = getElement("homePopular");
-    const catalogEl = getElement("catalogList");
+    const popular = $("homePopular");
+    const catalog = $("catalogList");
 
-    if (!popularEl || !catalogEl) return;
+    if (!popular || !catalog) return;
 
-    popularEl.innerHTML = "";
+    popular.innerHTML = "";
+    catalog.innerHTML = "";
 
-    state.products
-      .slice(0, 3)
-      .forEach((product) => {
-        popularEl.appendChild(buildProductCard(product));
-      });
+    state.products.slice(0, 3).forEach((product) => {
+      popular.appendChild(buildProductCard(product));
+    });
 
-    document
-      .querySelectorAll("#categoryFilterBar .chip-btn")
+    document.querySelectorAll("#categoryFilterBar .chip-btn")
       .forEach((button) => {
         button.classList.toggle(
           "active",
@@ -376,30 +354,23 @@
         );
       });
 
-    const filtered =
-      state.category === "all"
-        ? state.products
-        : state.products.filter(
-            (product) =>
-              product.category_slug === state.category
-          );
+    const products = state.category === "all"
+      ? state.products
+      : state.products.filter(
+          (product) => product.category_slug === state.category
+        );
 
-    catalogEl.innerHTML = "";
-
-    if (!filtered.length) {
-      catalogEl.innerHTML = `
+    if (!products.length) {
+      catalog.innerHTML = `
         <div class="empty-card">
-          <p class="muted">
-            В выбранной категории пока нет товаров.
-          </p>
+          <p class="muted">В этой категории пока нет товаров.</p>
         </div>
       `;
-
       return;
     }
 
-    filtered.forEach((product) => {
-      catalogEl.appendChild(buildProductCard(product));
+    products.forEach((product) => {
+      catalog.appendChild(buildProductCard(product));
     });
   }
 
@@ -418,90 +389,76 @@
       ? history.transactions
       : [];
 
-    const topupsEl = getElement("topupsHistoryList");
-    const ordersEl = getElement("ordersHistoryList");
-    const txEl = getElement("txHistoryList");
+    const topupsEl = $("topupsHistoryList");
+    const ordersEl = $("ordersHistoryList");
+    const txEl = $("txHistoryList");
 
     if (!topupsEl || !ordersEl || !txEl) return;
 
     topupsEl.innerHTML = topups.length
-      ? topups.map((topup) => `
+      ? topups.map((item) => `
           <div class="history-item">
             <div class="history-row-top">
-              <span>Заявка #${escapeHtml(topup.id)}</span>
-              <span>${formatUzs(topup.amount_uzs)}</span>
+              <span>Заявка #${escapeHtml(item.id)}</span>
+              <span>${formatUzs(item.amount_uzs)}</span>
             </div>
-
             <div class="history-meta">
-              Статус: ${escapeHtml(topup.status)}
+              Статус: ${escapeHtml(item.status || "—")}
             </div>
           </div>
         `).join("")
-      : `
-        <div class="empty-card">
-          <p class="muted">
-            Заявок на пополнение пока нет.
-          </p>
-        </div>
-      `;
+      : `<div class="empty-card"><p class="muted">Заявок пока нет.</p></div>`;
 
     ordersEl.innerHTML = orders.length
-      ? orders.map((order) => {
+      ? orders.map((item) => {
           const total =
-            order.total_price_uzs ??
-            order.total_uzs ??
+            item.total_price_uzs ??
+            item.total_uzs ??
             0;
 
           return `
             <div class="history-item">
               <div class="history-row-top">
                 <span>
-                  ${escapeHtml(order.product_title)}
-                  × ${escapeHtml(order.qty)}
+                  ${escapeHtml(item.product_title || "Заказ")}
+                  × ${escapeHtml(item.qty ?? item.quantity ?? 1)}
                 </span>
-
                 <span>${formatUzs(total)}</span>
               </div>
-
               <div class="history-meta">
-                Получатель: ${escapeHtml(order.recipient || "—")}
-                · Статус: ${escapeHtml(order.status)}
+                Получатель: ${escapeHtml(item.recipient || "—")}
+                · Статус: ${escapeHtml(item.status || "—")}
               </div>
             </div>
           `;
         }).join("")
-      : `
-        <div class="empty-card">
-          <p class="muted">Заказов пока нет.</p>
-        </div>
-      `;
+      : `<div class="empty-card"><p class="muted">Заказов пока нет.</p></div>`;
 
     txEl.innerHTML = transactions.length
-      ? transactions.map((transaction) => {
+      ? transactions.map((item) => {
           const title =
-            transaction.description ||
-            transaction.note ||
-            transaction.transaction_type ||
-            transaction.kind ||
+            item.description ||
+            item.note ||
+            item.transaction_type ||
+            item.kind ||
             "Операция";
 
           const balanceAfter =
-            transaction.balance_after ??
-            transaction.balance_after_uzs ??
+            item.balance_after ??
+            item.balance_after_uzs ??
             0;
 
           const bonusAfter =
-            transaction.bonus_after ??
-            transaction.bonus_after_uzs ??
+            item.bonus_after ??
+            item.bonus_after_uzs ??
             0;
 
           return `
             <div class="history-item">
               <div class="history-row-top">
                 <span>${escapeHtml(title)}</span>
-                <span>${formatUzs(transaction.amount_uzs)}</span>
+                <span>${formatUzs(item.amount_uzs)}</span>
               </div>
-
               <div class="history-meta">
                 Баланс после: ${formatUzs(balanceAfter)}
                 · Бонусы: ${formatUzs(bonusAfter)}
@@ -509,64 +466,51 @@
             </div>
           `;
         }).join("")
-      : `
-        <div class="empty-card">
-          <p class="muted">
-            Операций по кошельку пока нет.
-          </p>
-        </div>
-      `;
+      : `<div class="empty-card"><p class="muted">Операций пока нет.</p></div>`;
   }
 
   async function loadMeAndProducts() {
-    const authNotice = getElement("authNotice");
-
     if (!initData) {
-      if (authNotice) {
-        authNotice.classList.remove("hidden");
-      }
-
-      renderProfileAndWallet();
+      showAuthNotice("Откройте Gold Star Store через Telegram.");
       return;
     }
 
-    const [
-      meData,
-      categoriesData,
-      productsData,
-    ] = await Promise.all([
-      apiRequest("/api/me"),
-      apiRequest("/api/categories"),
-      apiRequest("/api/products"),
-    ]);
+    try {
+      const [me, categories, products] = await Promise.all([
+        apiRequest("/api/me"),
+        apiRequest("/api/categories"),
+        apiRequest("/api/products"),
+      ]);
 
-    state.me = meData || {};
+      state.me = me || {};
+      state.categories = Array.isArray(categories) ? categories : [];
+      state.products = Array.isArray(products) ? products : [];
 
-    state.categories = Array.isArray(categoriesData)
-      ? categoriesData
-      : [];
+      hideAuthNotice();
 
-    state.products = Array.isArray(productsData)
-      ? productsData
-      : [];
+      renderProfileAndWallet();
+      renderCategories();
+      renderCatalog();
+      renderReferralInfo();
+    } catch (error) {
+      showAuthNotice(error.message);
 
-    if (authNotice) {
-      authNotice.classList.add("hidden");
+      if (error.message.includes("@GoldStarUz_News")) {
+        showToast("Для доступа подпишитесь на @GoldStarUz_News");
+      }
+
+      throw error;
     }
-
-    renderProfileAndWallet();
-    renderCategories();
-    renderCatalog();
   }
 
   async function loadHistory() {
     if (!initData) return;
 
-    const historyData = await apiRequest("/api/history");
+    const result = await apiRequest("/api/history");
 
-    state.history = historyData || {
-      topups: [],
+    state.history = result || {
       orders: [],
+      topups: [],
       transactions: [],
     };
 
@@ -574,13 +518,13 @@
   }
 
   function openTopupModal() {
-    const amountInput = getElement("topupAmountInput");
-    const requisitesBox = getElement("topupRequisitesBox");
-    const modal = getElement("topupModal");
+    const modal = $("topupModal");
+    const amount = $("topupAmountInput");
+    const requisites = $("topupRequisitesBox");
 
-    if (amountInput) amountInput.value = "";
-    if (requisitesBox) requisitesBox.classList.add("hidden");
-    if (modal) modal.classList.remove("hidden");
+    if (amount) amount.value = "";
+    requisites?.classList.add("hidden");
+    modal?.classList.remove("hidden");
 
     state.pendingTopup = null;
   }
@@ -590,41 +534,30 @@
     state.pendingOrder = null;
 
     setText("orderModalTitle", product.title);
-    setText(
-      "orderModalDesc",
-      product.description || ""
-    );
-    setText(
-      "orderModalPrice",
-      formatUzs(product.price_uzs)
-    );
+    setText("orderModalDesc", product.description || "");
+    setText("orderModalPrice", formatUzs(product.price_uzs));
 
-    const qtyInput = getElement("orderQtyInput");
-    if (qtyInput) qtyInput.value = "1";
+    const qty = $("orderQtyInput");
+    if (qty) qty.value = "1";
 
-    const recipientInput = getElement("orderRecipientInput");
+    const recipient = $("orderRecipientInput");
 
-    if (
-      recipientInput &&
-      !recipientInput.value &&
-      state.me &&
-      state.me.user &&
-      state.me.user.username
-    ) {
-      recipientInput.value =
-        `@${state.me.user.username}`;
+    if (recipient && !recipient.value && state.me?.user?.username) {
+      recipient.value = `@${state.me.user.username}`;
     }
 
-    const modal = getElement("orderModal");
-    if (modal) modal.classList.remove("hidden");
+    $("orderModal")?.classList.remove("hidden");
   }
 
   function bindClick(id, callback) {
-    const element = getElement(id);
+    $(id)?.addEventListener("click", callback);
+  }
 
-    if (element) {
-      element.addEventListener("click", callback);
-    }
+  function renderReferralInfo() {
+    setText(
+      "referralStats",
+      "Статистика и персональная реферальная ссылка пока не подключены к API."
+    );
   }
 
   function initializeEvents() {
@@ -640,204 +573,178 @@
       });
     });
 
-    bindClick("goCatalogBtn", () => {
-      switchTab("catalog");
-    });
+    bindClick("goCatalogBtn", () => switchTab("catalog"));
 
-    bindClick("refreshHistoryBtn", () => {
-      loadHistory()
-        .then(() => showToast("История обновлена"))
-        .catch((error) => showToast(error.message));
+    bindClick("refreshHistoryBtn", async () => {
+      try {
+        await loadHistory();
+        showToast("История обновлена");
+      } catch (error) {
+        showToast(error.message);
+      }
     });
 
     bindClick("openTopupBtn", openTopupModal);
 
     bindClick("closeTopupModal", () => {
-      const modal = getElement("topupModal");
-      if (modal) modal.classList.add("hidden");
+      $("topupModal")?.classList.add("hidden");
     });
-
-    const submitTopupButton = getElement("submitTopupBtn");
-
-    if (submitTopupButton) {
-      submitTopupButton.addEventListener("click", async () => {
-        if (state.submittingTopup) return;
-
-        if (!initData) {
-          showToast("Откройте магазин в Telegram Mini App");
-          return;
-        }
-
-        const amountInput = getElement("topupAmountInput");
-        const amount = Number(amountInput?.value);
-
-        if (!Number.isSafeInteger(amount) || amount <= 0) {
-          showToast("Введите корректную сумму");
-          return;
-        }
-
-        state.submittingTopup = true;
-        submitTopupButton.disabled = true;
-
-        try {
-          // Повтор запроса с той же суммой использует тот же ключ.
-          // Новая сумма получает новый ключ.
-          if (
-            !state.pendingTopup ||
-            state.pendingTopup.amount !== amount
-          ) {
-            state.pendingTopup = {
-              amount,
-              key: createIdempotencyKey("topup"),
-            };
-          }
-
-          const result = await apiRequest("/api/topups", {
-            method: "POST",
-            body: {
-              amount_uzs: amount,
-              idempotency_key: state.pendingTopup.key,
-            },
-          });
-
-          const topup = result.topup || result;
-
-          setText(
-            "topupRequisitesText",
-            result.requisites || ""
-          );
-
-          const requisitesBox = getElement("topupRequisitesBox");
-
-          if (requisitesBox) {
-            requisitesBox.classList.remove("hidden");
-          }
-
-          showToast(
-            `Заявка #${topup.id} создана`
-          );
-
-          state.pendingTopup = null;
-
-          if (state.tab === "history") {
-            await loadHistory();
-          }
-        } catch (error) {
-          // Ключ сохраняется, чтобы повторный запрос
-          // не создал вторую заявку.
-          showToast(error.message);
-        } finally {
-          state.submittingTopup = false;
-          submitTopupButton.disabled = false;
-        }
-      });
-    }
 
     bindClick("closeOrderModal", () => {
-      const modal = getElement("orderModal");
-      if (modal) modal.classList.add("hidden");
+      $("orderModal")?.classList.add("hidden");
     });
 
-    const confirmOrderButton = getElement("confirmOrderBtn");
+    bindClick("profileLanguageBtn", () => {
+      $("languageBtn")?.click();
+    });
 
-    if (confirmOrderButton) {
-      confirmOrderButton.addEventListener("click", async () => {
-        if (state.submittingOrder) return;
+    bindClick("languageBtn", () => {
+      showToast("Переключение языка пока не подключено.");
+    });
 
-        if (!initData) {
-          showToast("Откройте магазин в Telegram Mini App");
-          return;
-        }
+    bindClick("inviteFriendBtn", () => {
+      showToast("Реферальная ссылка пока не предоставляется API.");
+    });
 
-        if (!state.selectedProduct) return;
+    const topupButton = $("submitTopupBtn");
 
-        const recipientInput = getElement("orderRecipientInput");
-        const qtyInput = getElement("orderQtyInput");
+    topupButton?.addEventListener("click", async () => {
+      if (state.submittingTopup) return;
 
-        const recipient = recipientInput
-          ? recipientInput.value.trim()
-          : "";
+      const amount = Number($("topupAmountInput")?.value);
 
-        const qty = Number(qtyInput?.value || 1);
+      if (!Number.isSafeInteger(amount) || amount <= 0) {
+        showToast("Введите корректную сумму");
+        return;
+      }
 
-        if (!Number.isSafeInteger(qty) || qty < 1 || qty > 50) {
-          showToast("Количество должно быть от 1 до 50");
-          return;
-        }
+      state.submittingTopup = true;
+      topupButton.disabled = true;
 
-        const productId = Number(state.selectedProduct.id);
-
-        if (!Number.isSafeInteger(productId) || productId <= 0) {
-          showToast("Некорректный товар");
-          return;
-        }
-
-        const fingerprint = JSON.stringify({
-          product_id: productId,
-          qty,
-          recipient,
-        });
-
-        // Один ключ для повторной отправки того же заказа.
-        // Новый заказ получает новый уникальный ключ.
+      try {
         if (
-          !state.pendingOrder ||
-          state.pendingOrder.fingerprint !== fingerprint
+          !state.pendingTopup ||
+          state.pendingTopup.amount !== amount
         ) {
-          state.pendingOrder = {
-            fingerprint,
-            key: createIdempotencyKey("order"),
+          state.pendingTopup = {
+            amount,
+            key: createIdempotencyKey("topup"),
           };
         }
 
-        state.submittingOrder = true;
-        confirmOrderButton.disabled = true;
+        const result = await apiRequest("/api/topups", {
+          method: "POST",
+          body: {
+            amount_uzs: amount,
+            idempotency_key: state.pendingTopup.key,
+          },
+        });
 
-        try {
-          const result = await apiRequest("/api/orders", {
-            method: "POST",
-            body: {
-              product_id: productId,
-              qty,
-              recipient,
-              idempotency_key: state.pendingOrder.key,
-            },
-          });
+        const topup = result.topup || result;
 
-          const order = result.order || result;
+        setText(
+          "topupRequisitesText",
+          result.requisites || topup.requisites || "Реквизиты не указаны."
+        );
 
-          state.pendingOrder = null;
+        $("topupRequisitesBox")?.classList.remove("hidden");
 
-          const modal = getElement("orderModal");
+        showToast(`Заявка #${topup.id} создана`);
 
-          if (modal) {
-            modal.classList.add("hidden");
-          }
+        state.pendingTopup = null;
 
-          await loadMeAndProducts();
-
-          if (state.tab === "history") {
-            await loadHistory();
-          }
-
-          showToast(`Заказ #${order.id} оформлен`);
-        } catch (error) {
-          // Не меняем ключ при ошибке:
-          // повторная отправка не должна создать дубль.
-          showToast(error.message);
-        } finally {
-          state.submittingOrder = false;
-          confirmOrderButton.disabled = false;
+        if (state.tab === "history") {
+          await loadHistory();
         }
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        state.submittingTopup = false;
+        topupButton.disabled = false;
+      }
+    });
+
+    const orderButton = $("confirmOrderBtn");
+
+    orderButton?.addEventListener("click", async () => {
+      if (state.submittingOrder) return;
+
+      if (!state.selectedProduct) {
+        showToast("Сначала выберите товар");
+        return;
+      }
+
+      const recipient = $("orderRecipientInput")?.value.trim() || "";
+      const qty = Number($("orderQtyInput")?.value || 1);
+      const productId = Number(state.selectedProduct.id);
+
+      if (!Number.isSafeInteger(qty) || qty < 1 || qty > 50) {
+        showToast("Количество должно быть от 1 до 50");
+        return;
+      }
+
+      if (!Number.isSafeInteger(productId) || productId <= 0) {
+        showToast("Некорректный товар");
+        return;
+      }
+
+      const fingerprint = JSON.stringify({
+        product_id: productId,
+        qty,
+        recipient,
       });
-    }
+
+      if (
+        !state.pendingOrder ||
+        state.pendingOrder.fingerprint !== fingerprint
+      ) {
+        state.pendingOrder = {
+          fingerprint,
+          key: createIdempotencyKey("order"),
+        };
+      }
+
+      state.submittingOrder = true;
+      orderButton.disabled = true;
+
+      try {
+        const result = await apiRequest("/api/orders", {
+          method: "POST",
+          body: {
+            product_id: productId,
+            qty,
+            recipient,
+            idempotency_key: state.pendingOrder.key,
+          },
+        });
+
+        const order = result.order || result;
+
+        state.pendingOrder = null;
+
+        $("orderModal")?.classList.add("hidden");
+
+        await loadMeAndProducts();
+
+        if (state.tab === "history") {
+          await loadHistory();
+        }
+
+        showToast(`Заказ #${order.id} оформлен`);
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        state.submittingOrder = false;
+        orderButton.disabled = false;
+      }
+    });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     initializeEvents();
 
     loadMeAndProducts().catch((error) => {
-      showToast(error.message);
+      console.error("Gold Star Store:", error);
     });
   });
 })();
