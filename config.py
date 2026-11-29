@@ -66,8 +66,11 @@ WEBAPP_URL = (
     os.getenv("WEBAPP_URL", "") or ""
 ).strip().rstrip("/")
 
+DATABASE_URL = (os.getenv("DATABASE_URL", "") or "").strip()
+
+# SQLite path is retained only for local development. Render requires DATABASE_URL.
 DATABASE_PATH = (
-    os.getenv("DATABASE_PATH", "/var/data/gold_star.db") or ""
+    os.getenv("DATABASE_PATH", "gold_star.db") or ""
 ).strip() or "gold_star.db"
 
 BRAND = (
