@@ -2,14 +2,18 @@
 """
 Gold Star Store — база данных.
 
-SQLite, WAL, вложенные транзакции и безопасные миграции.
+PostgreSQL (Neon) в production, SQLite только локально; вложенные транзакции и безопасные миграции.
 Существующие данные и балансы не удаляются и не обнуляются.
 Демонстрационные товары не создаются.
 """
 
 import json
 import os
+import re
 import sqlite3
+
+import psycopg2
+from psycopg2.extras import DictCursor
 import threading
 import time
 from contextlib import contextmanager
@@ -20,60 +24,236 @@ import config
 
 
 _LOCAL = threading.local()
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"
 
 
-def _database_path() -> str:
-    path = getattr(config, "DATABASE_PATH", None)
-
-    if not path:
-        path = os.getenv("DATABASE_PATH", "gold_star.db")
-
-    path = str(path).strip()
-
-    if not path:
-        path = "gold_star.db"
-
-    return os.path.abspath(path)
+_SERIAL_TABLES = {
+    "categories", "products", "cart_items", "wallet_transactions",
+    "topups", "wallet_orders", "legacy_orders", "legacy_order_items",
+    "payments", "admin_audit_log", "xtr_orders",
+}
 
 
-def _connect() -> sqlite3.Connection:
-    path = _database_path()
+class _Cursor:
+    """Небольшой SQLite-совместимый адаптер поверх psycopg2."""
+
+    def __init__(self, cursor):
+        self._cursor = cursor
+        self._lastrowid = None
+        self._returned_row = None
+
+    @property
+    def lastrowid(self):
+        return self._lastrowid
+
+    @property
+    def rowcount(self):
+        return self._cursor.rowcount
+
+    def execute(self, sql, params=()):
+        statement, values, wants_id = _prepare_sql(sql, params)
+        self._cursor.execute(statement, values)
+        self._lastrowid = None
+        self._returned_row = None
+        if wants_id and self._cursor.description:
+            row = self._cursor.fetchone()
+            if row is not None:
+                self._lastrowid = row["id"]
+                self._returned_row = row
+        return self
+
+    def executemany(self, sql, params):
+        statement, _, _ = _prepare_sql(sql, ())
+        self._cursor.executemany(statement, params)
+        self._lastrowid = None
+        self._returned_row = None
+        return self
+
+    def fetchone(self):
+        if self._returned_row is not None:
+            row = self._returned_row
+            self._returned_row = None
+            return row
+        return self._cursor.fetchone()
+
+    def fetchall(self):
+        rows = self._cursor.fetchall()
+        if self._returned_row is not None:
+            rows.insert(0, self._returned_row)
+            self._returned_row = None
+        return rows
+
+    def fetchmany(self, size=None):
+        if self._returned_row is not None:
+            first = self._returned_row
+            self._returned_row = None
+            rest = self._cursor.fetchmany(max(0, (size or 1) - 1))
+            return [first, *rest]
+        return self._cursor.fetchmany(size) if size else self._cursor.fetchmany()
+
+    def close(self):
+        self._cursor.close()
+
+    def __getattr__(self, name):
+        return getattr(self._cursor, name)
+
+
+def _prepare_sql(sql: str, params=()):
+    statement = str(sql).strip()
+    values = tuple(params or ())
+
+    # SQLite introspection -> PostgreSQL information_schema.
+    pragma = re.fullmatch(
+        r"PRAGMA\s+table_info\s*\(\s*[\"']?([A-Za-z_][A-Za-z0-9_]*)[\"']?\s*\)",
+        statement,
+        flags=re.IGNORECASE,
+    )
+    if pragma:
+        statement = (
+            "SELECT column_name AS name FROM information_schema.columns "
+            "WHERE table_schema = current_schema() AND table_name = %s "
+            "ORDER BY ordinal_position"
+        )
+        values = (pragma.group(1),)
+        return statement, values, False
+
+    statement = re.sub(
+        r"\bINSERT\s+OR\s+IGNORE\s+INTO\b",
+        "INSERT INTO",
+        statement,
+        flags=re.IGNORECASE,
+    )
+    ignored_insert = bool(re.search(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", str(sql), re.I))
+    if ignored_insert and not re.search(r"\bON\s+CONFLICT\b", statement, re.I):
+        statement = statement.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+
+    statement = re.sub(r"\bBEGIN\s+IMMEDIATE\b", "BEGIN", statement, flags=re.I)
+    statement = re.sub(
+        r"julianday\(\s*processing_started_at\s*\)\s*<=\s*julianday\(\s*\?\s*\)",
+        "processing_started_at::timestamptz <= %s::timestamptz",
+        statement,
+        flags=re.I,
+    )
+    statement = re.sub(r"\bAUTOINCREMENT\b", "", statement, flags=re.I)
+    statement = re.sub(
+        r"\bid\s+INTEGER\s+PRIMARY\s+KEY\s*,?",
+        "id SERIAL PRIMARY KEY,",
+        statement,
+        flags=re.I,
+    ) if re.search(r"\bid\s+INTEGER\s+PRIMARY\s+KEY\s*,?", statement, re.I) else statement
+
+    # Add RETURNING id where application code expects SQLite lastrowid.
+    insert_match = re.match(
+        r'\s*INSERT\s+INTO\s+["`]?([A-Za-z_][A-Za-z0-9_]*)',
+        statement,
+        flags=re.I,
+    )
+    wants_id = bool(
+        insert_match
+        and insert_match.group(1).lower() in _SERIAL_TABLES
+        and not re.search(r"\bRETURNING\b", statement, re.I)
+    )
+    if wants_id:
+        statement = statement.rstrip().rstrip(";") + " RETURNING id"
+
+    # Project SQL uses positional SQLite placeholders exclusively.
+    statement = statement.replace("?", "%s")
+    return statement, values, wants_id
+
+
+class _Connection:
+    def __init__(self, raw):
+        self.raw = raw
+
+    def execute(self, sql, params=()):
+        cursor = self.raw.cursor(cursor_factory=DictCursor)
+        return _Cursor(cursor).execute(sql, params)
+
+    def executemany(self, sql, params):
+        cursor = self.raw.cursor(cursor_factory=DictCursor)
+        return _Cursor(cursor).executemany(sql, params)
+
+    def executescript(self, script):
+        # Schema script contains ordinary DDL statements separated by semicolons.
+        for statement in script.split(";"):
+            if statement.strip():
+                self.execute(statement)
+
+    def cursor(self):
+        return self.raw.cursor(cursor_factory=DictCursor)
+
+    def commit(self):
+        self.raw.commit()
+
+    def rollback(self):
+        self.raw.rollback()
+
+    def close(self):
+        self.raw.close()
+
+    @property
+    def closed(self):
+        return self.raw.closed
+
+
+def _connect() -> _Connection:
+    database_url = (os.getenv("DATABASE_URL", "") or "").strip()
+    if database_url:
+        raw = psycopg2.connect(
+            database_url,
+            connect_timeout=15,
+            sslmode="require",
+            keepalives=1,
+            keepalives_idle=30,
+            keepalives_interval=10,
+            keepalives_count=3,
+        )
+        raw.autocommit = True
+        return _Connection(raw)
+
+    # Render must never silently create a fresh ephemeral SQLite database.
+    if (os.getenv("GSS_REQUIRE_DATABASE_URL", "") or os.getenv("RENDER", "")).strip().lower() in {"true", "1", "yes"}:
+        raise RuntimeError(
+            "DATABASE_URL не задан. Подключите постоянную PostgreSQL-базу; "
+            "запуск с временной SQLite-базой на Render заблокирован."
+        )
+
+    path = (os.getenv("DATABASE_PATH", "gold_star.db") or "gold_star.db").strip()
+    path = os.path.abspath(path)
     parent = os.path.dirname(path)
-
     if parent:
         os.makedirs(parent, exist_ok=True)
-
-    conn = sqlite3.connect(
-        path,
-        timeout=30.0,
-        isolation_level=None,
-        check_same_thread=False,
-    )
-
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA busy_timeout = 30000")
-    conn.execute("PRAGMA journal_mode = WAL")
-    conn.execute("PRAGMA synchronous = NORMAL")
-
-    return conn
+    # SQLite оставлена только для локальной разработки.
+    raw = sqlite3.connect(path, timeout=30.0, isolation_level=None, check_same_thread=False)
+    raw.row_factory = sqlite3.Row
+    raw.execute("PRAGMA foreign_keys = ON")
+    raw.execute("PRAGMA busy_timeout = 30000")
+    raw.execute("PRAGMA journal_mode = WAL")
+    raw.execute("PRAGMA synchronous = NORMAL")
+    return raw
 
 
-def get_connection() -> sqlite3.Connection:
+def get_connection():
     conn = getattr(_LOCAL, "connection", None)
-
-    if conn is None:
+    if conn is None or getattr(conn, "closed", False):
         conn = _connect()
         _LOCAL.connection = conn
         _LOCAL.transaction_depth = 0
-
+    elif isinstance(conn, _Connection) and getattr(_LOCAL, "transaction_depth", 0) == 0:
+        try:
+            conn.execute("SELECT 1")
+        except psycopg2.Error:
+            try:
+                conn.close()
+            except Exception:
+                pass
+            conn = _connect()
+            _LOCAL.connection = conn
     return conn
 
 
 def close_connection() -> None:
     conn = getattr(_LOCAL, "connection", None)
-
     if conn is not None:
         try:
             conn.close()
@@ -84,59 +264,40 @@ def close_connection() -> None:
 
 @contextmanager
 def transaction(immediate: bool = True):
-    """
-    Транзакция с поддержкой вложенных вызовов.
-
-    Внешняя транзакция использует BEGIN IMMEDIATE.
-    Вложенные транзакции используют SAVEPOINT.
-    """
-
+    """Транзакция с поддержкой вложенных SAVEPOINT."""
     conn = get_connection()
     depth = getattr(_LOCAL, "transaction_depth", 0)
     savepoint = f"gss_sp_{depth}"
-
     try:
         if depth == 0:
-            conn.execute(
-                "BEGIN IMMEDIATE" if immediate else "BEGIN"
-            )
+            conn.execute("BEGIN IMMEDIATE" if immediate else "BEGIN")
         else:
             conn.execute(f"SAVEPOINT {savepoint}")
-
         _LOCAL.transaction_depth = depth + 1
-
         yield conn
-
         if depth == 0:
             conn.commit()
         else:
             conn.execute(f"RELEASE SAVEPOINT {savepoint}")
-
     except BaseException:
         try:
             if depth == 0:
                 conn.rollback()
             else:
-                conn.execute(
-                    f"ROLLBACK TO SAVEPOINT {savepoint}"
-                )
-                conn.execute(
-                    f"RELEASE SAVEPOINT {savepoint}"
-                )
-        except sqlite3.Error:
+                conn.execute(f"ROLLBACK TO SAVEPOINT {savepoint}")
+                conn.execute(f"RELEASE SAVEPOINT {savepoint}")
+        except Exception:
             conn.rollback()
-
         raise
-
     finally:
         _LOCAL.transaction_depth = depth
 
 
-def execute(sql: str, params: tuple = ()) -> sqlite3.Cursor:
+def execute(sql: str, params: tuple = ()):
     return get_connection().execute(sql, params)
 
 
-def executemany(sql: str, params: list) -> sqlite3.Cursor:
+def executemany(sql: str, params: list):
     return get_connection().executemany(sql, params)
 
 
@@ -146,7 +307,6 @@ def fetchone(sql: str, params: tuple = ()):
 
 def fetchall(sql: str, params: tuple = ()):
     return execute(sql, params).fetchall()
-
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -441,6 +601,26 @@ def init_db() -> None:
     """
 
     conn = get_connection()
+
+    # Fail closed: не создавать пустую схему в случайно подключённой
+    # новой PostgreSQL-базе без явного разрешения владельца.
+    if isinstance(conn, _Connection):
+        existing_tables = conn.execute(
+            "SELECT table_name FROM information_schema.tables "
+            "WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'"
+        ).fetchall()
+        table_names = {row["table_name"] for row in existing_tables}
+        if not table_names and (os.getenv("DATABASE_INIT_ALLOWED", "") or "").lower() not in {"1", "true", "yes"}:
+            raise RuntimeError(
+                "PostgreSQL-база пуста. Для первоначального создания схемы "
+                "временно задайте DATABASE_INIT_ALLOWED=true."
+            )
+        if table_names and not {"users", "wallets", "wallet_transactions"}.issubset(table_names):
+            raise RuntimeError(
+                "В подключённой PostgreSQL-базе отсутствуют основные таблицы Gold Star Store. "
+                "Запуск остановлен, чтобы не создать новую пустую структуру поверх неверной базы."
+            )
+
     conn.executescript(schema)
 
     migrations = {
@@ -807,7 +987,7 @@ def mark_init_nonce_used(
 
         return True
 
-    except sqlite3.IntegrityError:
+    except (psycopg2.IntegrityError, sqlite3.IntegrityError):
         return False
 
 
