@@ -796,7 +796,7 @@ def send_help_menu(chat_id):
     bot.send_message(
         chat_id,
         (
-            "<b>❓ Помощь Gold Star Store</b>\n\n"
+            "<b>❓ Помощь Gold Star </b>\n\n"
             "Выберите вопрос, чтобы открыть подробную инструкцию.\n\n"
             "Если не нашли нужный ответ, нажмите "
             "«❓ Другой вопрос»."
