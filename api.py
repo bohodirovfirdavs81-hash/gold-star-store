@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Gold Star Store — API для Telegram Mini App.
+Gold Star API для Telegram Mini App.
 
 Flask Blueprint:
 - проверка Telegram WebApp initData;
@@ -325,7 +325,7 @@ def _dict_or_empty(value):
 @api.get("/health")
 def health():
     return success({
-        "service": "Gold Star Store API",
+        "service": "Gold  tar API",
         "status": "online",
     })
 
@@ -390,7 +390,7 @@ def me():
         "brand": getattr(
             config,
             "BRAND",
-            "Gold Star Store",
+            "Gold Star",
         ),
         "user": dict(user),
         "wallet": wallet_data,
