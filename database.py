@@ -24,7 +24,7 @@ import config
 
 
 _LOCAL = threading.local()
-SCHEMA_VERSION = "5"
+SCHEMA_VERSION = "6"
 
 
 _SERIAL_TABLES = {
@@ -338,6 +338,83 @@ def _ensure_columns(
             _add_column(table, name, definition)
 
 
+def _ensure_telegram_id_bigint() -> None:
+    """
+    Переводит Telegram ID на BIGINT в PostgreSQL.
+    Перед изменением типов временно снимает внешние ключи затронутых таблиц
+    и затем восстанавливает их с исходными определениями.
+    SQLite для локальной разработки не требует этой миграции.
+    """
+    conn = get_connection()
+    if not isinstance(conn, _Connection):
+        return
+
+    affected_tables = [
+        "users",
+        "cart_items",
+        "wallets",
+        "wallet_transactions",
+        "topups",
+        "wallet_orders",
+        "legacy_orders",
+        "payments",
+    ]
+
+    constraints = fetchall(
+        """
+        SELECT t.relname AS table_name,
+               c.conname AS constraint_name,
+               pg_get_constraintdef(c.oid) AS definition
+        FROM pg_constraint c
+        JOIN pg_class t ON t.oid = c.conrelid
+        JOIN pg_namespace n ON n.oid = t.relnamespace
+        WHERE c.contype = 'f'
+          AND n.nspname = current_schema()
+          AND t.relname = ANY(?)
+        ORDER BY t.relname, c.conname
+        """,
+        (affected_tables,),
+    )
+
+    # Identifiers come from PostgreSQL's own catalog, not user input.
+    from psycopg2.extensions import quote_ident
+
+    for row in constraints:
+        table = quote_ident(row["table_name"], conn.raw)
+        constraint = quote_ident(row["constraint_name"], conn.raw)
+        execute(f"ALTER TABLE {table} DROP CONSTRAINT {constraint}")
+
+    columns_to_change = [
+        ("users", "telegram_id"),
+        ("cart_items", "user_id"),
+        ("wallets", "user_id"),
+        ("wallet_transactions", "user_id"),
+        ("topups", "user_id"),
+        ("topups", "admin_id"),
+        ("wallet_orders", "user_id"),
+        ("legacy_orders", "user_id"),
+        ("payments", "user_id"),
+        ("admin_audit_log", "admin_id"),
+        ("fsm_states", "user_id"),
+        ("used_init_nonces", "user_id"),
+    ]
+
+    for table_name, column_name in columns_to_change:
+        execute(
+            f"ALTER TABLE {table_name} "
+            f"ALTER COLUMN {column_name} TYPE BIGINT "
+            f"USING {column_name}::BIGINT"
+        )
+
+    for row in constraints:
+        table = quote_ident(row["table_name"], conn.raw)
+        constraint = quote_ident(row["constraint_name"], conn.raw)
+        execute(
+            f"ALTER TABLE {table} ADD CONSTRAINT {constraint} "
+            f"{row['definition']}"
+        )
+
+
 def _backfill_timestamps() -> None:
     timestamp = now()
 
@@ -390,7 +467,7 @@ def init_db() -> None:
     );
 
     CREATE TABLE IF NOT EXISTS users (
-        telegram_id INTEGER PRIMARY KEY,
+        telegram_id BIGINT PRIMARY KEY,
         username TEXT,
         first_name TEXT,
         last_name TEXT,
@@ -433,7 +510,7 @@ def init_db() -> None:
 
     CREATE TABLE IF NOT EXISTS cart_items (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
+        user_id BIGINT NOT NULL,
         product_id INTEGER NOT NULL,
         qty INTEGER NOT NULL DEFAULT 1,
         recipient TEXT NOT NULL DEFAULT '',
@@ -449,7 +526,7 @@ def init_db() -> None:
     );
 
     CREATE TABLE IF NOT EXISTS wallets (
-        user_id INTEGER PRIMARY KEY,
+        user_id BIGINT PRIMARY KEY,
         balance_uzs INTEGER NOT NULL DEFAULT 0,
         bonus_uzs INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL,
@@ -462,7 +539,7 @@ def init_db() -> None:
 
     CREATE TABLE IF NOT EXISTS wallet_transactions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
+        user_id BIGINT NOT NULL,
         transaction_type TEXT NOT NULL,
         amount_uzs INTEGER NOT NULL,
         balance_delta INTEGER NOT NULL DEFAULT 0,
@@ -480,12 +557,12 @@ def init_db() -> None:
 
     CREATE TABLE IF NOT EXISTS topups (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
+        user_id BIGINT NOT NULL,
         amount_uzs INTEGER NOT NULL,
         status TEXT NOT NULL DEFAULT 'pending',
         receipt_file_id TEXT,
         receipt_note TEXT NOT NULL DEFAULT '',
-        admin_id INTEGER,
+        admin_id BIGINT,
         admin_comment TEXT NOT NULL DEFAULT '',
         payment_reference TEXT,
         idempotency_key TEXT,
@@ -499,7 +576,7 @@ def init_db() -> None:
 
     CREATE TABLE IF NOT EXISTS wallet_orders (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
+        user_id BIGINT NOT NULL,
         product_id INTEGER NOT NULL,
         product_title TEXT NOT NULL,
         qty INTEGER NOT NULL DEFAULT 1,
@@ -523,7 +600,7 @@ def init_db() -> None:
 
     CREATE TABLE IF NOT EXISTS legacy_orders (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
+        user_id BIGINT NOT NULL,
         status TEXT NOT NULL DEFAULT 'pending',
         total_uzs INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
@@ -547,7 +624,7 @@ def init_db() -> None:
 
     CREATE TABLE IF NOT EXISTS payments (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
+        user_id BIGINT NOT NULL,
         order_id INTEGER,
         payment_type TEXT NOT NULL,
         provider TEXT NOT NULL,
@@ -566,7 +643,7 @@ def init_db() -> None:
 
     CREATE TABLE IF NOT EXISTS admin_audit_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        admin_id INTEGER NOT NULL,
+        admin_id BIGINT NOT NULL,
         action TEXT NOT NULL,
         target_type TEXT,
         target_id TEXT,
@@ -582,12 +659,12 @@ def init_db() -> None:
 
     CREATE TABLE IF NOT EXISTS used_init_nonces (
         nonce TEXT PRIMARY KEY,
-        user_id INTEGER,
+        user_id BIGINT,
         created_at REAL NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS fsm_states (
-        user_id INTEGER PRIMARY KEY,
+        user_id BIGINT PRIMARY KEY,
         state TEXT NOT NULL,
         data TEXT NOT NULL DEFAULT '{}',
         updated_at TEXT NOT NULL
@@ -626,6 +703,7 @@ def init_db() -> None:
             )
 
     conn.executescript(schema)
+    _ensure_telegram_id_bigint()
 
     migrations = {
         "users": [
