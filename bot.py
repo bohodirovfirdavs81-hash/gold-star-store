@@ -1158,7 +1158,7 @@ def help_callback(call):
         show(
             call,
             topic["text"],
-            help_topic_keyboard(),
+            help_topic_keyboard(action),
         )
 
         safe_answer(call.id)
