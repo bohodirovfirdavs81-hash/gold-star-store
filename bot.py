@@ -253,7 +253,7 @@ def send_subscription_required(chat_id):
     bot.send_message(
         chat_id,
         (
-            "🔒 <b>Для использования Gold Star Store нужна подписка.</b>\n\n"
+            "🔒 <b>Для использования Gold Star нужна подписка.</b>\n\n"
             "Подпишитесь на канал @GoldStarUz_News, затем нажмите "
             "«Проверить подписку»."
         ),
