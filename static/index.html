@@ -1,271 +1,377 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Shop Mini App</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#090909">
+  <title>Gold Star Store</title>
+
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    :root {
-      --bg: #0e0e10;
-      --card: #1a1a1f;
-      --card-2: #24242b;
-      --accent: #f5b700;
-      --text: #ffffff;
-      --muted: #9e9ea8;
-    }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
-    .container { padding: 14px; max-width: 520px; margin: 0 auto; }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .pill-btn { background: var(--card); color: var(--text); border: 1px solid #2e2e38; border-radius: 12px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
-    .balance-card { background: linear-gradient(135deg, #232016, #18181d); border: 1px solid #352d14; border-radius: 18px; padding: 16px; margin-bottom: 12px; }
-    .balance-row { display: flex; justify-content: space-between; align-items: center; }
-    .balance-val { font-size: 28px; font-weight: 700; margin: 6px 0 12px; }
-    .badge { background: rgba(245,183,0,.16); color: var(--accent); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-    .btn-primary { width: 100%; background: var(--accent); color: #111; border: none; border-radius: 12px; padding: 12px; font-weight: 700; font-size: 15px; cursor: pointer; }
-    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-    .feature { background: var(--card); border-radius: 12px; padding: 10px 8px; text-align: center; font-size: 12px; color: var(--muted); }
-    .sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-    .sub-tab { flex: 1; background: var(--card); color: var(--muted); border: none; border-radius: 10px; padding: 9px; font-weight: 600; cursor: pointer; }
-    .sub-tab.active { background: var(--accent); color: #111; }
-    .item-card { background: var(--card); border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .item-price { background: var(--card-2); color: var(--accent); padding: 7px 11px; border-radius: 10px; font-weight: 700; font-size: 13px; border: none; cursor: pointer; }
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #141418; border-top: 1px solid #25252e; display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 4px; }
-    .nav-btn { background: none; border: none; color: var(--muted); font-size: 12px; cursor: pointer; padding: 6px 0; }
-    .nav-btn.active { color: var(--accent); font-weight: 700; }
-    .hidden { display: none; }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: flex-end; z-index: 50; }
-    .modal-backdrop.open { display: flex; }
-    .modal { background: var(--card); width: 100%; border-radius: 20px 20px 0 0; padding: 18px; }
-    input { width: 100%; background: var(--card-2); color: #fff; border: 1px solid #343440; border-radius: 10px; padding: 11px; font-size: 15px; margin: 10px 0; }
-    .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .preset { background: var(--card-2); color: #fff; border: none; border-radius: 10px; padding: 9px; cursor: pointer; font-weight: 600; }
-  </style>
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <div class="container">
-    <div class="top-bar">
-      <div>
-        <div style="font-size:12px;color:var(--muted)" id="greeting">Добро пожаловать</div>
-        <div style="font-weight:700" id="userName">Загрузка...</div>
-      </div>
-      <div style="display:flex;gap:8px">
-        <button class="pill-btn" onclick="cycleLang()" id="langBtn">RU</button>
-        <button class="pill-btn" onclick="openSupport()">🎧</button>
-      </div>
-    </div>
+  <div class="app-shell">
 
-    <!-- Вкладка 1: Магазин -->
-    <div id="tab-shop">
-      <div class="balance-card">
-        <div class="balance-row">
-          <span style="font-size:12px;color:var(--muted)">БАЛАНС</span>
-          <span class="badge">Кешбэк 1%</span>
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-badge">★</div>
+        <div>
+          <div id="brandTitle" class="brand-title">GOLD STAR</div>
+          <div class="brand-sub">PREMIUM DIGITAL STORE</div>
         </div>
-        <div class="balance-val" id="balanceText">0 сум</div>
-        <button class="btn-primary" onclick="openTopup()">+ Пополнить баланс</button>
+      </div>
+      <button id="languageBtn" class="language-btn" type="button">RU</button>
+    </header>
+
+    <main id="mainContent" class="main-content">
+
+      <div id="authNotice" class="banner banner-warn hidden">
+        Откройте магазин через Telegram Mini App и подпишитесь на обязательный канал.
       </div>
 
-      <div class="features">
-        <div class="feature">⚡ Быстрая доставка</div>
-        <div class="feature">🛡️ Надёжно</div>
-        <div class="feature">💎 Низкие цены</div>
-      </div>
+      <!-- МАГАЗИН -->
+      <section id="tab-shop" class="tab-panel active">
 
-      <div class="sub-tabs">
-        <button class="sub-tab active" onclick="switchCat('stars', this)">Stars</button>
-        <button class="sub-tab" onclick="switchCat('gifts', this)">Gifts</button>
-        <button class="sub-tab" onclick="switchCat('premium', this)">Premium</button>
-      </div>
+        <div class="welcome-block">
+          <div class="welcome-label">ДОБРО ПОЖАЛОВАТЬ</div>
+          <h1>Gold Star Store</h1>
+          <p>Покупайте цифровые товары быстро и удобно</p>
+        </div>
 
-      <input id="targetInput" placeholder="@username получателя (необязательно)" />
-      <div id="catalogList"></div>
-    </div>
+        <div class="wallet-card gold-glow">
+          <div class="wallet-top">
+            <span class="wallet-label">Основной баланс</span>
+            <span class="wallet-star">★</span>
+          </div>
 
-    <!-- Вкладка 2: Рейтинг -->
-    <div id="tab-rating" class="hidden">
-      <h3>Рейтинг недели</h3>
-      <div id="leaderboardList"></div>
-    </div>
+          <div id="homeBalance" class="wallet-amount">0 UZS</div>
 
-    <!-- Вкладка 3: Бонусы -->
-    <div id="tab-bonus" class="hidden">
-      <h3>Бонусы и рефералы</h3>
-      <div class="balance-card">
-        <div>Кешбэк: <strong id="cashbackVal">0 сум</strong></div>
-        <div style="margin-top:6px">За приглашения: <strong id="refBonusVal">0 сум</strong></div>
-        <button class="btn-primary" style="margin-top:12px" onclick="copyRefLink()">Скопировать реферальную ссылку</button>
-      </div>
-    </div>
+          <div class="wallet-bonus-row">
+            <span>Бонусный баланс</span>
+            <strong id="homeBonus">0 UZS</strong>
+          </div>
 
-    <!-- Вкладка 4: История -->
-    <div id="tab-history" class="hidden">
-      <h3>История</h3>
-      <div id="historyList"></div>
-    </div>
-  </div>
+          <div class="wallet-actions">
+            <button id="openTopupBtn" class="btn btn-gold" type="button">
+              + Пополнить
+            </button>
+            <button id="goCatalogBtn" class="btn btn-ghost" type="button">
+              Каталог
+            </button>
+          </div>
+        </div>
 
-  <!-- Модалка пополнения -->
-  <div class="modal-backdrop" id="topupModal">
-    <div class="modal">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong>Пополнить баланс</strong>
-        <button class="pill-btn" onclick="closeTopup()">✕</button>
-      </div>
-      <input type="number" id="topupAmount" placeholder="Минимум 10 000 сум" min="10000" step="1000" />
-      <div class="presets">
-        <button class="preset" onclick="setAmt(10000)">10 000</button>
-        <button class="preset" onclick="setAmt(20000)">20 000</button>
-        <button class="preset" onclick="setAmt(50000)">50 000</button>
-        <button class="preset" onclick="setAmt(75000)">75 000</button>
-        <button class="preset" onclick="setAmt(100000)">100 000</button>
-      </div>
-      <button class="btn-primary" onclick="submitTopup()">Продолжить</button>
-    </div>
-  </div>
+        <div class="section-head">
+          <h2>Категории</h2>
+          <span class="muted">Выберите товар</span>
+        </div>
 
-  <div class="bottom-nav">
-    <button class="nav-btn active" onclick="switchTab('shop', this)">Магазин</button>
-    <button class="nav-btn" onclick="switchTab('rating', this)">Рейтинг</button>
-    <button class="nav-btn" onclick="switchTab('bonus', this)">Бонусы</button>
-    <button class="nav-btn" onclick="switchTab('history', this)">История</button>
-  </div>
+        <div id="homeCategories" class="quick-grid"></div>
 
-  <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) tg.expand();
+        <div class="section-head">
+          <h2>Популярные товары</h2>
+          <button class="link-btn" type="button" data-jump-tab="catalog">
+            Все товары →
+          </button>
+        </div>
 
-    const tgUser = tg?.initDataUnsafe?.user || { id: 1001, first_name: "Пользователь", username: "user" };
-    let state = null;
-    let currentCat = "stars";
-    const langs = ["RU", "UZ", "EN"];
-    let langIdx = 0;
+        <div id="homePopular" class="product-list"></div>
+      </section>
 
-    async function loadState() {
-      const res = await fetch(`/api/state?user_id=${tgUser.id}&name=${encodeURIComponent(tgUser.first_name)}`);
-      state = await res.json();
-      renderAll();
-    }
+      <!-- КАТАЛОГ -->
+      <section id="tab-catalog" class="tab-panel">
+        <div class="section-head">
+          <h2>Каталог</h2>
+          <span class="muted">Gold Star</span>
+        </div>
 
-    function fmt(n) {
-      return Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ") + " сум";
-    }
+        <div id="categoryFilterBar" class="filter-bar"></div>
+        <div id="catalogList" class="product-list"></div>
+      </section>
 
-    function renderAll() {
-      document.getElementById("userName").textContent = state.user.name;
-      document.getElementById("balanceText").textContent = fmt(state.user.balance);
-      document.getElementById("cashbackVal").textContent = fmt(state.user.cashback_total);
-      document.getElementById("refBonusVal").textContent = fmt(state.user.referral_bonus_total);
-      renderCatalog();
-      renderLeaderboard();
-      renderHistory();
-    }
+      <!-- РЕЙТИНГ -->
+      <section id="tab-rating" class="tab-panel">
+        <div class="page-heading">
+          <div class="page-icon">🏆</div>
+          <h2>Рейтинг пользователей</h2>
+          <p>Самые активные покупатели Gold Star</p>
+        </div>
 
-    function renderCatalog() {
-      const box = document.getElementById("catalogList");
-      const items = state.catalog[currentCat] || [];
-      box.innerHTML = items.map(item => {
-        const disabled = item.available === false;
-        const label = disabled ? "Временно нет" : fmt(item.price);
-        return `
-          <div class="item-card">
+        <div class="rating-prizes">
+          <div class="prize-card">
+            <span>🥇</span>
+            <strong>5 000</strong>
+            <small>сум</small>
+          </div>
+          <div class="prize-card">
+            <span>🥈</span>
+            <strong>3 000</strong>
+            <small>сум</small>
+          </div>
+          <div class="prize-card">
+            <span>🥉</span>
+            <strong>2 000</strong>
+            <small>сум</small>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2>Таблица лидеров</h2>
+        </div>
+
+        <div id="ratingList" class="history-list">
+          <div class="empty-card">
+            <div class="empty-icon">🏆</div>
+            <h3>Рейтинг загружается</h3>
+            <p class="muted">
+              Здесь будут отображаться реальные результаты пользователей.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- БОНУСЫ -->
+      <section id="tab-bonuses" class="tab-panel">
+        <div class="page-heading">
+          <div class="page-icon">🎁</div>
+          <h2>Бонусная программа</h2>
+          <p>Получайте дополнительные преимущества</p>
+        </div>
+
+        <div class="bonus-card">
+          <div class="bonus-card-title">Кешбэк</div>
+          <div class="bonus-percent">1%</div>
+          <p>Возвращаем бонусами часть суммы успешных покупок.</p>
+        </div>
+
+        <div class="section-head">
+          <h2>Приглашайте друзей</h2>
+        </div>
+
+        <div class="referral-card">
+          <div class="referral-reward">
             <div>
-              <div style="font-weight:700">${item.title} ${item.badge ? `<span class="badge">${item.badge}</span>` : ""}</div>
-              ${item.sub ? `<div style="font-size:12px;color:var(--muted)">${item.sub}</div>` : ""}
+              <strong>250 сум</strong>
+              <span>После запуска бота и подтверждения подписки другом</span>
             </div>
-            <button class="item-price" ${disabled ? "disabled" : ""} onclick="buyItem('${item.title}', ${item.price})">${label}</button>
+            <div class="reward-icon">👤</div>
           </div>
-        `;
-      }).join("");
-    }
 
-    function renderLeaderboard() {
-      const box = document.getElementById("leaderboardList");
-      box.innerHTML = state.leaderboard.map((u, i) => `
-        <div class="item-card">
-          <div><strong>#${i + 1}</strong> ${u.name}</div>
-          <div style="color:var(--accent);font-weight:700">${fmt(u.spent_week)}</div>
-        </div>
-      `).join("") || `<div class="item-card">Пока нет покупок за неделю</div>`;
-    }
-
-    function renderHistory() {
-      const box = document.getElementById("historyList");
-      box.innerHTML = state.orders.map(o => `
-        <div class="item-card">
-          <div>
-            <div style="font-weight:700">${o.title} ${o.target ? `— @${o.target.replace(/^@/, "")}` : ""}</div>
-            <div style="font-size:12px;color:var(--muted)">${o.status} · ${o.ts}</div>
+          <div class="referral-reward">
+            <div>
+              <strong>500 сум</strong>
+              <span>После первого успешного пополнения приглашённого друга</span>
+            </div>
+            <div class="reward-icon">💰</div>
           </div>
-          <div style="font-weight:700;color:${o.amount >= 0 ? "#38d996" : "#ff6b6b"}">${o.amount >= 0 ? "+" : ""}${fmt(o.amount)}</div>
+
+          <button id="inviteFriendBtn" class="btn btn-gold full-w" type="button">
+            Пригласить друга
+          </button>
         </div>
-      `).join("") || `<div class="item-card">История пока пуста</div>`;
-    }
 
-    function switchCat(cat, btn) {
-      currentCat = cat;
-      document.querySelectorAll(".sub-tab").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderCatalog();
-    }
+        <div class="section-head">
+          <h2>Мои приглашения</h2>
+        </div>
 
-    function switchTab(tab, btn) {
-      ["shop", "rating", "bonus", "history"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
-      });
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-    }
+        <div id="referralStats" class="empty-card">
+          <p class="muted">Загрузка статистики приглашений...</p>
+        </div>
+      </section>
 
-    function openTopup() { document.getElementById("topupModal").classList.add("open"); }
-    function closeTopup() { document.getElementById("topupModal").classList.remove("open"); }
-    function setAmt(v) { document.getElementById("topupAmount").value = v; }
+      <!-- ИСТОРИЯ -->
+      <section id="tab-history" class="tab-panel">
+        <div class="section-head">
+          <h2>История операций</h2>
+          <button id="refreshHistoryBtn" class="link-btn" type="button">
+            Обновить
+          </button>
+        </div>
 
-    async function submitTopup() {
-      const amount = Number(document.getElementById("topupAmount").value);
-      const res = await fetch("/api/topup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: tgUser.id, amount })
-      });
-      const data = await res.json();
-      if (!data.ok) return alert(data.error || "Ошибка");
-      closeTopup();
-      await loadState();
-    }
+        <h3 class="sub-head">Пополнения</h3>
+        <div id="topupsHistoryList" class="history-list"></div>
 
-    async function buyItem(title, price) {
-      const target = document.getElementById("targetInput").value;
-      const res = await fetch("/api/buy", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: tgUser.id, title, price, target })
-      });
-      const data = await res.json();
-      if (!data.ok) return alert(data.error || "Ошибка");
-      await loadState();
-    }
+        <h3 class="sub-head">Покупки</h3>
+        <div id="ordersHistoryList" class="history-list"></div>
 
-    function cycleLang() {
-      langIdx = (langIdx + 1) % langs.length;
-      const l = langs[langIdx];
-      document.getElementById("langBtn").textContent = l;
-      const greetings = { RU: "Добро пожаловать", UZ: "Xush kelibsiz", EN: "Welcome" };
-      document.getElementById("greeting").textContent = greetings[l];
-    }
+        <h3 class="sub-head">Движение средств</h3>
+        <div id="txHistoryList" class="history-list"></div>
+      </section>
 
-    function openSupport() {
-      if (tg?.openTelegramLink) tg.openTelegramLink("https://t.me/your_support_username");
-    }
+      <!-- ПРОФИЛЬ -->
+      <section id="tab-profile" class="tab-panel">
+        <div class="profile-card">
+          <div class="profile-avatar">★</div>
+          <div id="profileName" class="profile-name">Пользователь</div>
+          <div id="profileHandle" class="muted">ID: —</div>
 
-    function copyRefLink() {
-      const link = `https://t.me/${state.bot_username}?start=ref_${tgUser.id}`;
-      navigator.clipboard?.writeText(link);
-      alert("Ссылка скопирована: " + link);
-    }
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="muted">Баланс</div>
+              <div id="profileBalance" class="stat-val">0 UZS</div>
+            </div>
 
-    loadState();
-  </script>
+            <div class="stat-box">
+              <div class="muted">Бонусы</div>
+              <div id="profileBonus" class="stat-val">0 UZS</div>
+            </div>
+
+            <div class="stat-box">
+              <div class="muted">Заказы</div>
+              <div id="profileOrdersCount" class="stat-val">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2>Настройки</h2>
+        </div>
+
+        <div class="settings-card">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Язык интерфейса</div>
+              <div class="muted">Русский / O‘zbekcha / English</div>
+            </div>
+            <button id="profileLanguageBtn" class="pill-gold" type="button">
+              RU
+            </button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Валюта</div>
+              <div class="muted">Узбекский сум</div>
+            </div>
+            <span class="pill-gold">UZS</span>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Лимиты пополнения</div>
+              <div id="settingsLimits" class="muted">Загрузка...</div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Поддержка</div>
+              <div class="muted">Помощь по заказам и платежам</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+    <nav class="bottom-nav" aria-label="Главная навигация">
+      <button class="nav-btn active" type="button" data-tab="shop">
+        <span>🛍</span>
+        <small>Магазин</small>
+      </button>
+
+      <button class="nav-btn" type="button" data-tab="rating">
+        <span>🏆</span>
+        <small>Рейтинг</small>
+      </button>
+
+      <button class="nav-btn" type="button" data-tab="bonuses">
+        <span>🎁</span>
+        <small>Бонусы</small>
+      </button>
+
+      <button class="nav-btn" type="button" data-tab="history">
+        <span>🧾</span>
+        <small>История</small>
+      </button>
+
+      <button class="nav-btn" type="button" data-tab="profile">
+        <span>👤</span>
+        <small>Профиль</small>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ПОПОЛНЕНИЕ -->
+  <div id="topupModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Пополнение баланса</h3>
+        <button id="closeTopupModal" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <p id="topupLimitsHint" class="muted"></p>
+
+      <label class="field-label" for="topupAmountInput">
+        Сумма в UZS
+      </label>
+
+      <input
+        id="topupAmountInput"
+        class="input"
+        type="number"
+        min="1"
+        step="1"
+        placeholder="Например, 50000"
+      >
+
+      <button id="submitTopupBtn" class="btn btn-gold full-w" type="button">
+        Создать заявку
+      </button>
+
+      <div id="topupRequisitesBox" class="req-box hidden">
+        <div class="req-title">Реквизиты для перевода</div>
+        <pre id="topupRequisitesText" class="req-pre"></pre>
+        <p class="muted">
+          После перевода отправьте чек в чат с ботом.
+          Средства зачисляются после проверки администратором.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ПОКУПКА -->
+  <div id="orderModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="orderModalTitle">Оформление заказа</h3>
+        <button id="closeOrderModal" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <p id="orderModalDesc" class="muted"></p>
+      <div id="orderModalPrice" class="modal-price">0 UZS</div>
+
+      <label class="field-label" for="orderRecipientInput">
+        @username получателя
+      </label>
+      <input
+        id="orderRecipientInput"
+        class="input"
+        type="text"
+        placeholder="@username"
+      >
+
+      <label class="field-label" for="orderQtyInput">
+        Количество
+      </label>
+      <input
+        id="orderQtyInput"
+        class="input"
+        type="number"
+        min="1"
+        max="50"
+        value="1"
+      >
+
+      <button id="confirmOrderBtn" class="btn btn-gold full-w" type="button">
+        Оплатить с баланса
+      </button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/script.js"></script>
 </body>
 </html>
