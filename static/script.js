@@ -193,7 +193,7 @@
       ? `@${user.username}`
       : "без username";
 
-    setText("brandTitle", me.brand || "Gold Star Store");
+    setText("brandTitle", me.brand || "Gold Star");
     setText("profileName", fullName);
     setText(
       "profileHandle",
