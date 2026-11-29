@@ -82,13 +82,20 @@ app.register_blueprint(api.api)
 # DATABASE INITIALIZATION
 # ---------------------------------------------------------
 
+
+# ---------------------------------------------------------
+# DATABASE INITIALIZATION
+# ---------------------------------------------------------
+
 db.init_db()
 
-# Надёжный журнал Telegram updates. Таблица создаётся отдельно,
-# чтобы файл bot.py не зависел от наличия этой таблицы в старой БД.
+# ---------------------------------------------------------
+# TELEGRAM UPDATES: SAFE DATABASE MIGRATION
+# ---------------------------------------------------------
+
 db.execute("""
 CREATE TABLE IF NOT EXISTS inbox_updates (
-    update_id INTEGER PRIMARY KEY,
+    update_id BIGINT PRIMARY KEY,
     status TEXT NOT NULL DEFAULT 'received',
     received_at TEXT NOT NULL,
     processed_at TEXT,
@@ -98,30 +105,24 @@ CREATE TABLE IF NOT EXISTS inbox_updates (
 )
 """)
 
-# Мягкая миграция уже существующей таблицы: добавляем только новые
-# служебные поля, не удаляя и не изменяя существующие данные.
-_inbox_columns = {
-    row[1]
-    for row in db.execute("PRAGMA table_info(inbox_updates)").fetchall()
-}
-if "attempts" not in _inbox_columns:
-    db.execute(
-        "ALTER TABLE inbox_updates "
-        "ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0"
-    )
-if "processing_started_at" not in _inbox_columns:
-    db.execute(
-        "ALTER TABLE inbox_updates "
-        "ADD COLUMN processing_started_at TEXT"
-    )
+db.execute("""
+ALTER TABLE inbox_updates
+ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0
+""")
 
-# Реферальная система.
-# Каждый приглашённый пользователь может быть привязан
-# только к одному пригласившему.
+db.execute("""
+ALTER TABLE inbox_updates
+ADD COLUMN IF NOT EXISTS processing_started_at TEXT
+""")
+
+# ---------------------------------------------------------
+# REFERRAL SYSTEM: TELEGRAM ID MIGRATION
+# ---------------------------------------------------------
+
 db.execute("""
 CREATE TABLE IF NOT EXISTS referrals (
-    invitee_id INTEGER PRIMARY KEY,
-    inviter_id INTEGER NOT NULL,
+    invitee_id BIGINT PRIMARY KEY,
+    inviter_id BIGINT NOT NULL,
     subscription_rewarded INTEGER NOT NULL DEFAULT 0,
     first_topup_rewarded INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
@@ -129,8 +130,20 @@ CREATE TABLE IF NOT EXISTS referrals (
 )
 """)
 
-logger.info("База данных инициализирована")
+db.execute("""
+ALTER TABLE referrals
+ALTER COLUMN invitee_id TYPE BIGINT
+""")
 
+db.execute("""
+ALTER TABLE referrals
+ALTER COLUMN inviter_id TYPE BIGINT
+""")
+
+logger.info(
+    "База данных инициализирована. "
+    "Миграции inbox_updates и referrals проверены."
+)
 
 # ---------------------------------------------------------
 # HELPERS
