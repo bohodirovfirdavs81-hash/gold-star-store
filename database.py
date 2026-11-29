@@ -111,6 +111,7 @@ def _prepare_sql(sql: str, params=()):
     if pragma:
         statement = (
             "SELECT ordinal_position - 1 AS cid, column_name AS name "
+            "FROM information_schema.columns "
             "WHERE table_schema = current_schema() AND table_name = %s "
             "ORDER BY ordinal_position"
         )
