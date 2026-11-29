@@ -471,7 +471,7 @@
 
   async function loadMeAndProducts() {
     if (!initData) {
-      showAuthNotice("Откройте Gold Star Store через Telegram.");
+      showAuthNotice("Откройте Gold Star через Telegram.");
       return;
     }
 
@@ -744,7 +744,7 @@
     initializeEvents();
 
     loadMeAndProducts().catch((error) => {
-      console.error("Gold Star Store:", error);
+      console.error("Gold Star:error);
     });
   });
 })();
