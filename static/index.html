@@ -29,48 +29,51 @@
     </header>
 
     <main>
-      <section class="balance-card">
-        <div class="balance-top">
-          <span class="muted-label">ОСНОВНОЙ БАЛАНС</span>
-          <span class="cashback">Кешбэк 1% <span>›</span></span>
-        </div>
 
-        <div class="balance-value">
-          <strong id="balanceValue">0</strong>
-          <span>сум</span>
-        </div>
-
-        <button class="primary-button" id="topupButton">
-          <span>＋</span> Пополнить баланс
-        </button>
-      </section>
-
-      <section class="advantages">
-        <div class="advantage">
-          <span class="advantage-icon">✓</span>
-          <span>Быстрая доставка</span>
-        </div>
-        <div class="advantage">
-          <span class="advantage-icon">◆</span>
-          <span>Надёжно</span>
-        </div>
-        <div class="advantage">
-          <span class="advantage-icon">₽</span>
-          <span>Низкие цены</span>
-        </div>
-      </section>
-
-      <section class="rating-preview">
-        <div class="rating-icon">🏆</div>
-        <div class="rating-info">
-          <div class="rating-title">Топ-3 покупателя недели</div>
-          <div class="rating-bonus">Бонус 10 000 сум</div>
-          <div class="rating-position" id="ratingPosition">Ваш рейтинг: —</div>
-        </div>
-        <span class="rating-arrow">›</span>
-      </section>
-
+      <!-- МАГАЗИН: баланс теперь находится внутри этого раздела -->
       <section class="catalog-section" id="shopSection">
+
+        <section class="balance-card" id="mainBalanceCard">
+          <div class="balance-top">
+            <span class="muted-label">ОСНОВНОЙ БАЛАНС</span>
+            <span class="cashback">Кешбэк 1% <span>›</span></span>
+          </div>
+
+          <div class="balance-value">
+            <strong id="balanceValue">0</strong>
+            <span>сум</span>
+          </div>
+
+          <button class="primary-button" id="topupButton">
+            <span>＋</span> Пополнить баланс
+          </button>
+        </section>
+
+        <section class="advantages">
+          <div class="advantage">
+            <span class="advantage-icon">✓</span>
+            <span>Быстрая доставка</span>
+          </div>
+          <div class="advantage">
+            <span class="advantage-icon">◆</span>
+            <span>Надёжно</span>
+          </div>
+          <div class="advantage">
+            <span class="advantage-icon">₽</span>
+            <span>Низкие цены</span>
+          </div>
+        </section>
+
+        <section class="rating-preview">
+          <div class="rating-icon">🏆</div>
+          <div class="rating-info">
+            <div class="rating-title">Топ-3 покупателя недели</div>
+            <div class="rating-bonus">Бонус 10 000 сум</div>
+            <div class="rating-position" id="ratingPosition">Ваш рейтинг: —</div>
+          </div>
+          <span class="rating-arrow">›</span>
+        </section>
+
         <div class="category-tabs">
           <button class="category-tab active" data-category="stars">⭐ Stars</button>
           <button class="category-tab" data-category="gifts">🎁 Gifts</button>
@@ -85,14 +88,17 @@
         <div class="products" id="products">
           <div class="loading">Загрузка товаров...</div>
         </div>
+
       </section>
 
+      <!-- РЕЙТИНГ -->
       <section class="content-section hidden" id="ratingSection">
         <h2>🏆 Рейтинг покупателей</h2>
         <p class="section-description">Топ-3 покупателя недели получают бонусы.</p>
         <div class="empty-state">Рейтинг пока недоступен.</div>
       </section>
 
+      <!-- БОНУСЫ -->
       <section class="content-section hidden" id="bonusesSection">
         <h2>🎁 Бонусы</h2>
         <div class="info-card">
@@ -102,6 +108,7 @@
         </div>
       </section>
 
+      <!-- ПРОФИЛЬ -->
       <section class="content-section hidden" id="profileSection">
         <h2>Профиль</h2>
         <div class="profile-card">
@@ -122,6 +129,7 @@
         <button class="profile-action" id="profileSupportButton">Поддержка <span>›</span></button>
       </section>
 
+      <!-- ИСТОРИЯ -->
       <section class="content-section hidden" id="historySection">
         <div class="section-heading">
           <h2>История операций</h2>
@@ -131,8 +139,10 @@
           <div class="loading">Загрузка истории...</div>
         </div>
       </section>
+
     </main>
 
+    <!-- НИЖНЯЯ НАВИГАЦИЯ -->
     <nav class="bottom-nav">
       <button class="nav-item active" data-page="shopSection">
         <span>▦</span><small>Магазин</small>
@@ -151,6 +161,7 @@
       </button>
     </nav>
 
+    <!-- МОДАЛЬНОЕ ОКНО -->
     <div class="modal hidden" id="modal">
       <div class="modal-panel">
         <button class="modal-close" id="modalClose">×</button>
@@ -159,6 +170,7 @@
     </div>
 
     <div class="toast" id="toast"></div>
+
   </div>
 
   <script src="/static/script.js"></script>
