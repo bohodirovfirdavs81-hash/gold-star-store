@@ -1655,3 +1655,29 @@ body {
     font-size: 15px;
   }
 }
+
+
+.modal-panel {
+  position: relative;
+  isolation: isolate;
+}
+
+.modal-close {
+  position: absolute !important;
+  top: 10px !important;
+  right: 12px !important;
+  z-index: 9999 !important;
+  width: 42px !important;
+  height: 42px !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+  font-size: 29px !important;
+  color: #fff !important;
+  background: #292033 !important;
+  border: 1px solid rgba(255,255,255,.3) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 4px 15px rgba(0,0,0,.35) !important;
+  cursor: pointer;
+}
