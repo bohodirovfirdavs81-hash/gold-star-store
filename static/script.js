@@ -13,20 +13,20 @@
     } catch (_) {}
   }
 
-  const $ = (selector, root = document) =>
-    root.querySelector(selector);
-
-  const $$ = (selector, root = document) =>
-    [...root.querySelectorAll(selector)];
-
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const API = "/api";
 
   const state = {
-    tab: "home",
-    categories: [],
+    profile: null,
     products: [],
-    category: "all",
-    profile: null
+    category: "stars"
+  };
+
+  const CATEGORY_TITLES = {
+    stars: "Telegram Stars",
+    gifts: "Telegram Gifts",
+    premium: "Telegram Premium"
   };
 
   function money(value) {
@@ -49,28 +49,25 @@
     })[char]);
   }
 
-  function unwrap(payload) {
-    return payload?.data ?? payload;
-  }
-
   function toast(message) {
     const element = $("#toast");
+    if (!element) return;
 
-    element.textContent = message;
+    element.textContent = String(message || "");
     element.classList.add("show");
 
     clearTimeout(toast.timer);
 
     toast.timer = setTimeout(() => {
       element.classList.remove("show");
-    }, 2600);
+    }, 2800);
   }
 
   function makeIdempotencyKey() {
     return "gss-" +
       Date.now().toString(36) +
       "-" +
-      Math.random().toString(36).slice(2, 10);
+      Math.random().toString(36).slice(2, 11);
   }
 
   async function api(path, options = {}) {
@@ -94,15 +91,15 @@
       headers
     });
 
-    let body = {};
+    let payload = {};
 
     try {
-      body = await response.json();
+      payload = await response.json();
     } catch (_) {}
 
     if (response.status === 403) {
       const error = new Error(
-        body.error ||
+        payload.error ||
         "Подпишитесь на обязательный канал @GoldStarUz_News."
       );
 
@@ -110,74 +107,21 @@
       throw error;
     }
 
-    if (!response.ok || body.ok === false) {
+    if (!response.ok || payload.ok === false) {
       throw new Error(
-        body.error ||
-        body.message ||
-        `Ошибка запроса: ${response.status}`
+        payload.error ||
+        payload.message ||
+        `Ошибка сервера (${response.status})`
       );
     }
 
-    return unwrap(body);
-  }
-
-  function showAccess(message, retry = false) {
-    [
-      "homeScreen",
-      "catalogScreen",
-      "ratingScreen",
-      "bonusesScreen",
-      "profileScreen"
-    ].forEach(id => {
-      $("#" + id).classList.add("hidden");
-    });
-
-    $("#accessScreen").classList.remove("hidden");
-    $("#accessMessage").textContent = message;
-    $("#retryButton").classList.toggle("hidden", !retry);
-  }
-
-  function showTab(tab) {
-    state.tab = tab;
-
-    const screens = {
-      home: "homeScreen",
-      catalog: "catalogScreen",
-      rating: "ratingScreen",
-      bonuses: "bonusesScreen",
-      profile: "profileScreen"
-    };
-
-    Object.entries(screens).forEach(([key, id]) => {
-      $("#" + id).classList.toggle("hidden", key !== tab);
-    });
-
-    $("#accessScreen").classList.add("hidden");
-
-    $$(".nav-item").forEach(button => {
-      button.classList.toggle(
-        "active",
-        button.dataset.tab === tab
-      );
-    });
-
-    if (tab === "catalog" && !state.products.length) {
-      loadProducts();
-    }
-
-    if (tab === "profile") {
-      renderProfile();
-    }
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
+    return payload.data ?? payload;
   }
 
   function getUser(profile) {
     return profile?.user ||
-      profile?.telegram_user ||
+      profile?.profile?.user ||
+      profile?.profile ||
       profile ||
       {};
   }
@@ -204,139 +148,108 @@
 
     const balance = money(getBalance(state.profile));
 
-    const orders =
-      state.profile?.orders_count ??
-      state.profile?.order_count ??
-      state.profile?.stats?.orders_count ??
-      "—";
+    const orders = state.profile.orders_count ??
+      state.profile.order_count ??
+      state.profile.stats?.orders_count ??
+      0;
 
-    const spentValue =
-      state.profile?.spent_total ??
-      state.profile?.total_spent ??
-      state.profile?.stats?.spent_total;
+    const bonuses = state.profile.bonus_balance ??
+      state.profile.bonuses ??
+      state.profile.wallet?.bonus_balance ??
+      0;
 
-    const spent = spentValue == null
-      ? "—"
-      : money(spentValue);
+    if ($("#balanceValue")) {
+      $("#balanceValue").textContent = balance;
+    }
 
-    $("#profileName").textContent = name;
+    if ($("#profileName")) {
+      $("#profileName").textContent = name;
+    }
 
-    $("#profileUsername").textContent =
-      user.username
-        ? "@" + user.username
-        : "Telegram аккаунт";
+    if ($("#profileId")) {
+      $("#profileId").textContent =
+        "Telegram ID: " + (user.telegram_id || user.id || "—");
+    }
 
-    $("#profileAvatar").textContent =
-      (name.trim()[0] || "G").toUpperCase();
+    if ($("#profileAvatar")) {
+      $("#profileAvatar").textContent =
+        (name[0] || "G").toUpperCase();
+    }
 
-    $("#welcomeName").textContent =
-      `Здравствуйте, ${name.split(" ")[0]}`;
+    if ($("#profileBalance")) {
+      $("#profileBalance").textContent = balance + " сум";
+    }
 
-    $("#balanceValue").textContent = balance;
+    if ($("#ordersCount")) {
+      $("#ordersCount").textContent = String(orders);
+    }
 
-    $("#ordersCount").textContent = orders;
+    if ($("#profileBonuses")) {
+      $("#profileBonuses").textContent =
+        money(bonuses) + " сум";
+    }
 
-    $("#spentValue").textContent =
-      spent === "—" ? "—" : spent + " сум";
+    const subtitle = $(".brand-subtitle");
 
-    $("#profileBalance").textContent =
-      balance + " сум";
-
-    $("#profileOrders").textContent = orders;
-
-    $("#profileSpent").textContent =
-      spent === "—" ? "—" : spent + " сум";
-  }
-
-  async function loadMe() {
-    try {
-      state.profile = await api("/me");
-
-      renderProfile();
-
-      return true;
-
-    } catch (error) {
-      if (error.subscription) {
-        showAccess(
-          "Чтобы пользоваться Gold Star, подпишитесь на @GoldStarUz_News, затем нажмите «Повторить».",
-          true
-        );
-      } else {
-        showAccess(
-          error.message ||
-          "Не удалось загрузить профиль.",
-          true
-        );
-      }
-
-      return false;
+    if (subtitle) {
+      subtitle.textContent =
+        "Добро пожаловать, " + name.split(" ")[0];
     }
   }
 
-  function categoryId(category) {
-    return String(
-      category?.id ??
-      category?.category_id ??
-      category?.slug ??
-      category?.name ??
-      ""
-    );
-  }
-
-  function categoryName(category) {
-    return String(
-      category?.title ??
-      category?.name ??
-      category?.label ??
-      "Категория"
-    );
-  }
-
-  async function loadCategories() {
-    try {
-      const data = await api("/categories");
-
-      state.categories = Array.isArray(data)
-        ? data
-        : data?.items || data?.categories || [];
-
-    } catch (error) {
-      state.categories = [];
-
-      toast("Ошибка категорий: " + error.message);
-    }
-
-    renderCategories();
-  }
-
-  function renderCategories() {
-    const list = $("#categoryList");
-
-    const items = [
-      {
-        id: "all",
-        name: "Все"
-      },
-      ...state.categories.map(category => ({
-        id: categoryId(category),
-        name: categoryName(category)
-      }))
+  function showPage(pageId) {
+    const pages = [
+      "shopSection",
+      "ratingSection",
+      "bonusesSection",
+      "profileSection",
+      "historySection"
     ];
 
-    list.innerHTML = items.map(category => `
-      <button
-        class="category-chip ${
-          String(state.category) === String(category.id)
-            ? "active"
-            : ""
-        }"
-        data-category="${escapeHTML(category.id)}"
-        type="button"
-      >
-        ${escapeHTML(category.name)}
-      </button>
-    `).join("");
+    pages.forEach(id => {
+      const element = $("#" + id);
+
+      if (element) {
+        element.classList.toggle("hidden", id !== pageId);
+      }
+    });
+
+    $$(".nav-item").forEach(button => {
+      const target = button.dataset.page;
+
+      const active = pageId === "historySection"
+        ? target === "profileSection"
+        : target === pageId;
+
+      button.classList.toggle("active", active);
+    });
+
+    if (pageId === "historySection") {
+      loadHistory();
+    }
+  }
+
+  function openModal(title, html) {
+    const modal = $("#modal");
+    const content = $("#modalContent");
+
+    if (!modal || !content) return;
+
+    content.innerHTML =
+      `<h3>${escapeHTML(title)}</h3>${html}`;
+
+    modal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeModal() {
+    $("#modal")?.classList.add("hidden");
+    document.body.style.overflow = "";
+  }
+
+  async function loadProfile() {
+    state.profile = await api("/me");
+    renderProfile();
   }
 
   function productId(product) {
@@ -348,15 +261,14 @@
   function productTitle(product) {
     return product?.title ??
       product?.name ??
-      product?.product_name ??
       "Товар";
   }
 
-  function productDescription(product) {
-    return product?.description ??
-      product?.short_description ??
-      product?.subtitle ??
-      "Цифровой товар Gold Star";
+  function productPrice(product) {
+    return product?.price_uzs ??
+      product?.price ??
+      product?.price_sum ??
+      null;
   }
 
   function productQuantity(product) {
@@ -368,223 +280,200 @@
       "";
   }
 
-  function productPrice(product) {
-    return product?.price_uzs ??
-      product?.price ??
-      product?.price_sum ??
-      product?.cost ??
-      product?.amount_uzs ??
-      null;
-  }
-
-  async function loadProducts() {
-    $("#catalogCount").textContent = "Загрузка товаров…";
-
-    try {
-      const query = state.category === "all"
-        ? ""
-        : "?category=" + encodeURIComponent(state.category);
-
-      const data = await api("/products" + query);
-
-      state.products = Array.isArray(data)
-        ? data
-        : data?.items || data?.products || [];
-
-      renderProducts();
-
-    } catch (error) {
-      $("#catalogCount").textContent =
-        "Не удалось загрузить каталог";
-
-      $("#productGrid").innerHTML = "";
-
-      $("#catalogEmpty").classList.remove("hidden");
-
-      $("#catalogEmpty").querySelector("b").textContent =
-        "Ошибка загрузки";
-
-      $("#catalogEmpty").querySelector("small").textContent =
-        error.message;
-    }
-  }
-
   function renderProducts() {
-    const grid = $("#productGrid");
+    const container = $("#products");
 
-    const filtered = state.category === "all"
-      ? state.products
-      : state.products.filter(product =>
-          String(
-            product.category_id ??
-            product.category ??
-            product.category_slug ??
-            ""
-          ) === String(state.category)
-        );
+    if (!container) return;
 
-    $("#catalogCount").textContent =
-      `${filtered.length} товаров`;
+    if (!state.products.length) {
+      container.innerHTML =
+        '<div class="empty-state">В этой категории пока нет товаров.</div>';
+      return;
+    }
 
-    $("#catalogEmpty").classList.toggle(
-      "hidden",
-      filtered.length !== 0
-    );
-
-    grid.innerHTML = filtered.map((product, index) => {
+    container.innerHTML = state.products.map((product, index) => {
+      const title = productTitle(product);
       const quantity = productQuantity(product);
       const price = productPrice(product);
+      const premium = /premium/i.test(title);
 
-      const unit = product.unit ??
-        product.type_label ??
-        (
-          String(productTitle(product))
-            .toLowerCase()
-            .includes("star")
-            ? "Stars"
-            : ""
-        );
+      const unit = product.unit ||
+        product.type_label ||
+        (premium ? "Premium" : "Stars");
 
       return `
         <button
           class="product-card"
-          data-product-index="${index}"
           type="button"
+          data-product-index="${index}"
         >
-          <span class="product-symbol">
-            ${/premium/i.test(productTitle(product)) ? "✦" : "★"}
-          </span>
-
-          <span class="product-name">
-            ${escapeHTML(productTitle(product))}
-          </span>
-
-          <span class="product-desc">
-            ${escapeHTML(productDescription(product))}
-          </span>
-
-          <span class="product-meta">
-            <span>
-              ${
-                quantity !== ""
-                  ? `
-                    <b class="product-qty">
-                      ${escapeHTML(quantity)}
-                    </b>
-                    ${
-                      unit
-                        ? `<small class="product-unit">${escapeHTML(unit)}</small>`
-                        : ""
-                    }
-                  `
-                  : ""
-              }
+          <div class="product-amount">
+            <span class="product-star">
+              ${premium ? "✦" : "★"}
             </span>
 
-            <span class="price-pill">
-              ${
-                price !== null
-                  ? money(price) + " сум"
-                  : "Цена уточняется"
-              }
+            <span class="product-quantity">
+              ${escapeHTML(quantity !== "" ? quantity : title)}
             </span>
+          </div>
+
+          <div class="product-label">
+            ${escapeHTML(unit)}
+          </div>
+
+          <span class="product-price">
+            ${price == null ? "Цена уточняется" : money(price) + " сум"}
           </span>
         </button>
       `;
     }).join("");
 
-    $$(".product-card", grid).forEach(button => {
+    $$(".product-card", container).forEach(button => {
       button.addEventListener("click", () => {
         const product =
-          filtered[Number(button.dataset.productIndex)];
+          state.products[Number(button.dataset.productIndex)];
 
-        openProduct(product);
+        if (product) openProduct(product);
       });
     });
   }
 
-  function openModal(title, content, eyebrow = "GOLD STAR") {
-    $("#modalTitle").textContent = title;
-    $("#modalEyebrow").textContent = eyebrow;
-    $("#modalContent").innerHTML = content;
+  async function loadProducts() {
+    const container = $("#products");
 
-    $("#modalBackdrop").classList.remove("hidden");
+    if (container) {
+      container.innerHTML =
+        '<div class="loading">Загрузка товаров...</div>';
+    }
 
-    document.body.style.overflow = "hidden";
+    try {
+      const query =
+        "?category=" + encodeURIComponent(state.category);
+
+      const data = await api("/products" + query);
+
+      state.products = Array.isArray(data)
+        ? data
+        : data.items || data.products || [];
+
+      renderProducts();
+
+    } catch (error) {
+      if (container) {
+        container.innerHTML =
+          `<div class="empty-state">${escapeHTML(error.message)}</div>`;
+      }
+
+      if (error.subscription) {
+        showSubscriptionNotice();
+      }
+    }
   }
 
-  function closeModal() {
-    $("#modalBackdrop").classList.add("hidden");
-    document.body.style.overflow = "";
+  function selectCategory(category) {
+    state.category = category;
+
+    $$(".category-tab").forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.category === category
+      );
+    });
+
+    const title = $("#catalogTitle");
+
+    if (title) {
+      title.textContent =
+        CATEGORY_TITLES[category] || "Каталог";
+    }
+
+    loadProducts();
   }
 
-  function openProduct(product) {
-    const price = productPrice(product);
-    const id = productId(product);
-
+  function showSubscriptionNotice() {
     openModal(
-      "Оформление заказа",
+      "Требуется подписка",
       `
-        <div class="product-detail">
-          <span class="product-symbol">★</span>
-          <div>
-            <b>${escapeHTML(productTitle(product))}</b>
-            <p>${escapeHTML(productDescription(product))}</p>
-          </div>
-        </div>
-
-        <label class="field-label" for="orderQuantity">
-          Количество
-        </label>
-
-        <input
-          class="field"
-          id="orderQuantity"
-          type="number"
-          min="1"
-          max="100"
-          value="1"
-          inputmode="numeric"
-        >
-
-        <label class="field-label" for="recipientInput">
-          Получатель (Telegram ID или username)
-        </label>
-
-        <input
-          class="field"
-          id="recipientInput"
-          type="text"
-          placeholder="@username или Telegram ID"
-          autocomplete="off"
-        >
-
-        <p class="modal-note">
-          ${
-            price !== null
-              ? `Цена за единицу: ${money(price)} сум. Итоговую сумму рассчитает сервер.`
-              : "Стоимость и доступность проверяются сервером."
-          }
+        <p>
+          Для использования Gold Star подпишитесь на канал
+          <b>@GoldStarUz_News</b>, затем откройте приложение снова.
         </p>
 
-        <button class="primary-button" id="submitOrder">
-          Подтвердить заказ
+        <button class="primary-button" id="openChannelButton">
+          Открыть канал
         </button>
       `
     );
 
-    $("#submitOrder").addEventListener("click", async () => {
-      const quantity = Number($("#orderQuantity").value);
+    $("#openChannelButton")?.addEventListener("click", () => {
+      const url = "https://t.me/GoldStarUz_News";
 
-      const recipient =
-        $("#recipientInput").value.trim();
+      if (tg?.openTelegramLink) {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, "_blank", "noopener");
+      }
+    });
+  }
 
-      if (
-        !Number.isInteger(quantity) ||
-        quantity < 1 ||
-        quantity > 100
-      ) {
-        toast("Укажите количество от 1 до 100.");
+  function openProduct(product) {
+    const id = productId(product);
+    const title = productTitle(product);
+    const price = productPrice(product);
+
+    openModal(
+      "Оформление заказа",
+      `
+        <p><b>${escapeHTML(title)}</b></p>
+
+        <p class="section-description">
+          ${
+            price == null
+              ? "Цена будет проверена сервером."
+              : "Цена за единицу: " + money(price) + " сум."
+          }
+        </p>
+
+        <label for="orderQty">Количество</label>
+
+        <input
+          id="orderQty"
+          type="number"
+          min="1"
+          max="50"
+          value="1"
+          inputmode="numeric"
+        >
+
+        <label for="orderRecipient">
+          Получатель (@username или Telegram ID)
+        </label>
+
+        <input
+          id="orderRecipient"
+          type="text"
+          placeholder="@username"
+          autocomplete="off"
+        >
+
+        <button class="primary-button" id="confirmOrder">
+          Подтвердить заказ
+        </button>
+
+        <p class="section-description">
+          Заказ будет оформлен с основного баланса.
+        </p>
+      `
+    );
+
+    $("#confirmOrder")?.addEventListener("click", async event => {
+      const button = event.currentTarget;
+
+      const quantity = Number($("#orderQty")?.value);
+      const recipient = $("#orderRecipient")?.value.trim() || "";
+
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
+        toast("Укажите количество от 1 до 50.");
         return;
       }
 
@@ -593,15 +482,13 @@
         return;
       }
 
-      if (id === undefined || id === null) {
-        toast("У товара отсутствует идентификатор.");
+      if (id == null) {
+        toast("У товара отсутствует ID.");
         return;
       }
 
-      const button = $("#submitOrder");
-
       button.disabled = true;
-      button.textContent = "Отправка…";
+      button.textContent = "Отправка...";
 
       try {
         const result = await api("/orders", {
@@ -618,11 +505,11 @@
         closeModal();
 
         toast(
-          result?.message ||
-          "Заказ отправлен."
+          result.message ||
+          "Заявка на заказ принята."
         );
 
-        await loadMe();
+        await loadProfile();
 
       } catch (error) {
         toast(error.message);
@@ -634,69 +521,65 @@
   }
 
   function openTopup() {
-    const min =
+    const min = Number(
       state.profile?.topup_min_uzs ??
       state.profile?.topup_min ??
-      1000;
+      5000
+    );
 
-    const max =
+    const max = Number(
       state.profile?.topup_max_uzs ??
       state.profile?.topup_max ??
-      "";
+      10000000
+    );
 
     openModal(
       "Пополнение баланса",
       `
-        <label class="field-label" for="topupAmount">
+        <label for="topupAmount">
           Сумма пополнения, сум
         </label>
 
         <input
-          class="field"
           id="topupAmount"
           type="number"
-          min="${Number(min) || 1000}"
-          ${max ? `max="${Number(max)}"` : ""}
+          min="${min}"
+          max="${max}"
           placeholder="Например, 50 000"
           inputmode="numeric"
         >
 
-        <p class="modal-note">
-          Минимальная сумма: ${money(min)} сум.
-          ${
-            max
-              ? `Максимальная: ${money(max)} сум.`
-              : ""
-          }
+        <p class="section-description">
+          Минимум ${money(min)} сум ·
+          Максимум ${money(max)} сум.
         </p>
 
-        <button class="primary-button" id="submitTopup">
+        <button class="primary-button" id="createTopup">
           Создать заявку
         </button>
 
-        <p class="modal-note">
-          Это заявка на ручное пополнение,
-          а не автоматическая оплата картой.
+        <p class="section-description">
+          Это заявка на ручное пополнение.
+          Баланс зачисляется после проверки оплаты.
         </p>
       `
     );
 
-    $("#submitTopup").addEventListener("click", async () => {
-      const amount = Number($("#topupAmount").value);
+    $("#createTopup")?.addEventListener("click", async event => {
+      const button = event.currentTarget;
+      const amount = Number($("#topupAmount")?.value);
 
       if (
         !Number.isInteger(amount) ||
-        amount < Number(min) ||
-        (max && amount > Number(max))
+        amount < min ||
+        amount > max
       ) {
         toast("Проверьте сумму пополнения.");
         return;
       }
 
-      const button = $("#submitTopup");
-
       button.disabled = true;
-      button.textContent = "Создание заявки…";
+      button.textContent = "Создание...";
 
       try {
         const result = await api("/topups", {
@@ -708,11 +591,11 @@
           })
         });
 
-        const topup = result?.topup || result;
+        const topup = result.topup || result;
 
         const requisites =
-          result?.requisites ??
-          result?.payment_details ??
+          result.requisites ??
+          result.payment_details ??
           "";
 
         const requisitesText =
@@ -723,44 +606,33 @@
         openModal(
           "Заявка создана",
           `
-            <div class="notice-card">
-              <span class="notice-icon">✓</span>
-              <div>
-                <b>Заявка на пополнение создана</b>
-                <p>
-                  Сумма: ${money(amount)} сум.
-                  ID заявки:
-                  ${escapeHTML(topup?.id ?? topup?.topup_id ?? "—")}.
-                </p>
-              </div>
-            </div>
+            <p>
+              Заявка №${escapeHTML(topup.id ?? topup.topup_id ?? "—")}
+              создана на сумму <b>${money(amount)} сум</b>.
+            </p>
 
             ${
               requisitesText
                 ? `
-                  <label class="field-label">
-                    Реквизиты для оплаты
-                  </label>
-
-                  <div class="field" style="white-space:pre-wrap;overflow-wrap:anywhere">
+                  <p style="white-space:pre-wrap;overflow-wrap:anywhere">
                     ${escapeHTML(requisitesText)}
-                  </div>
+                  </p>
                 `
                 : `
-                  <p class="modal-note">
-                    Реквизиты не переданы сервером.
+                  <p>
+                    Реквизиты не получены от сервера.
                     Обратитесь в поддержку.
                   </p>
                 `
             }
 
-            <button class="primary-button" id="topupDone">
+            <button class="primary-button" id="topupClose">
               Понятно
             </button>
           `
         );
 
-        $("#topupDone").addEventListener("click", closeModal);
+        $("#topupClose")?.addEventListener("click", closeModal);
 
       } catch (error) {
         toast(error.message);
@@ -771,16 +643,17 @@
     });
   }
 
-  async function openHistory() {
-    openModal(
-      "История операций",
-      `<p class="modal-note">Загрузка истории…</p>`
-    );
+  async function loadHistory() {
+    const list = $("#historyList");
+
+    if (!list) return;
+
+    list.innerHTML =
+      '<div class="loading">Загрузка истории...</div>';
 
     try {
       const data = await api("/history");
-
-      const normalized = [];
+      const entries = [];
 
       [
         "orders",
@@ -789,95 +662,62 @@
         "wallet_transactions"
       ].forEach(key => {
         if (Array.isArray(data?.[key])) {
-          data[key].forEach(item => {
-            normalized.push({
-              ...item,
-              _kind: key
-            });
-          });
+          data[key].forEach(item => entries.push(item));
         }
       });
 
-      const items = normalized.length
-        ? normalized
+      const items = entries.length
+        ? entries
         : Array.isArray(data)
           ? data
-          : data?.items || data?.history || [];
+          : data.items || data.history || [];
 
       if (!items.length) {
-        $("#modalContent").innerHTML = `
-          <div class="empty-state">
-            <span>▤</span>
-            <b>История пока пуста</b>
-            <small>Здесь появятся ваши операции.</small>
-          </div>
-        `;
-
+        list.innerHTML =
+          '<div class="empty-state">История пока пуста.</div>';
         return;
       }
 
-      $("#modalContent").innerHTML = `
-        <div class="history-list">
-          ${items.slice(0, 50).map(item => {
-            const label =
-              item.title ||
-              item.product_name ||
-              item.type ||
-              item.status ||
-              "Операция";
+      list.innerHTML = items.slice(0, 50).map(item => {
+        const title =
+          item.title ||
+          item.product_name ||
+          item.type ||
+          item.status ||
+          "Операция";
 
-            const amount =
-              item.amount_uzs ??
-              item.amount ??
-              item.total_price ??
-              item.price ??
-              "";
+        const amount =
+          item.amount_uzs ??
+          item.amount ??
+          item.total_price ??
+          item.price;
 
-            const date =
-              item.created_at ||
-              item.created ||
-              item.date ||
-              "";
+        const date =
+          item.created_at ||
+          item.created ||
+          item.date ||
+          "";
 
-            return `
-              <div class="history-item">
-                <div>
-                  <b>${escapeHTML(label)}</b>
-                  <small>
-                    ${escapeHTML(date)}
-                    ${item.id ? " · #" + escapeHTML(item.id) : ""}
-                  </small>
-                </div>
+        return `
+          <div class="history-item">
+            <strong>${escapeHTML(title)}</strong>
 
-                <strong>
-                  ${amount !== "" ? money(amount) + " сум" : "—"}
-                </strong>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
+            <span>
+              ${escapeHTML(date)} ·
+              ${amount == null ? "—" : money(amount) + " сум"}
+            </span>
+          </div>
+        `;
+      }).join("");
 
     } catch (error) {
-      $("#modalContent").innerHTML = `
-        <div class="notice-card">
-          <span class="notice-icon">!</span>
-          <div>
-            <b>Не удалось загрузить историю</b>
-            <p>${escapeHTML(error.message)}</p>
-          </div>
-        </div>
-      `;
+      list.innerHTML =
+        `<div class="empty-state">${escapeHTML(error.message)}</div>`;
     }
   }
 
   function support() {
-    const url =
-      window.GOLD_STAR_SUPPORT_URL ||
-      document.querySelector(
-        'meta[name="gold-star-support"]'
-      )?.content ||
-      "";
+    const url = window.GOLD_STAR_SUPPORT_URL || "";
 
     if (url) {
       if (tg?.openTelegramLink && url.startsWith("https://t.me/")) {
@@ -894,93 +734,184 @@
     openModal(
       "Поддержка",
       `
-        <div class="notice-card">
-          <span class="notice-icon">◉</span>
-          <div>
-            <b>Связь с поддержкой</b>
-            <p>
-              Ссылка поддержки пока не настроена.
-              Её необходимо добавить в конфигурацию интерфейса.
-            </p>
-          </div>
-        </div>
+        <p>Ссылка поддержки ещё не настроена.</p>
 
-        <button class="secondary-button" id="supportClose">
+        <p class="section-description">
+          Добавьте адрес аккаунта поддержки
+          в настройку GOLD_STAR_SUPPORT_URL.
+        </p>
+
+        <button class="primary-button" id="supportOkay">
           Закрыть
         </button>
       `
     );
 
-    $("#supportClose").addEventListener("click", closeModal);
+    $("#supportOkay")?.addEventListener("click", closeModal);
+  }
+
+  async function inviteFriend() {
+    const username = window.GOLD_STAR_BOT_USERNAME || "";
+
+    if (!username) {
+      openModal(
+        "Приглашение друга",
+        `
+          <p>
+            Ссылка приглашения пока не настроена.
+            Укажите username бота в параметре
+            GOLD_STAR_BOT_USERNAME.
+          </p>
+
+          <button class="primary-button" id="inviteClose">
+            Закрыть
+          </button>
+        `
+      );
+
+      $("#inviteClose")?.addEventListener("click", closeModal);
+      return;
+    }
+
+    const user = getUser(state.profile);
+    const userId = user.telegram_id || user.id;
+
+    if (!userId) {
+      toast("Не удалось получить Telegram ID.");
+      return;
+    }
+
+    const link =
+      `https://t.me/${username.replace(/^@/, "")}?start=ref_${userId}`;
+
+    try {
+      const shareUrl =
+        "https://t.me/share/url?url=" +
+        encodeURIComponent(link) +
+        "&text=" +
+        encodeURIComponent("Присоединяйся к Gold Star!");
+
+      if (tg?.openTelegramLink) {
+        tg.openTelegramLink(shareUrl);
+      } else if (navigator.share) {
+        await navigator.share({
+          title: "Gold Star",
+          text: "Присоединяйся к Gold Star!",
+          url: link
+        });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(link);
+        toast("Ссылка приглашения скопирована.");
+      } else {
+        toast("Не удалось скопировать ссылку.");
+      }
+
+    } catch (_) {
+      toast("Не удалось открыть отправку приглашения.");
+    }
   }
 
   function bindEvents() {
     $$(".nav-item").forEach(button => {
       button.addEventListener("click", () => {
-        showTab(button.dataset.tab);
+        showPage(button.dataset.page || "shopSection");
       });
     });
 
-    $$("[data-tab]").forEach(button => {
-      if (!button.classList.contains("nav-item")) {
-        button.addEventListener("click", () => {
-          showTab(button.dataset.tab);
-        });
-      }
+    $$(".category-tab").forEach(button => {
+      button.addEventListener("click", () => {
+        selectCategory(button.dataset.category);
+      });
     });
 
-    $$("[data-action='topup']").forEach(button => {
-      button.addEventListener("click", openTopup);
+    $("#topupButton")?.addEventListener("click", openTopup);
+
+    $("#supportButton")?.addEventListener("click", support);
+
+    $("#profileSupportButton")?.addEventListener("click", support);
+
+    $("#inviteButton")?.addEventListener("click", inviteFriend);
+
+    $("#historyButton")?.addEventListener("click", () => {
+      showPage("historySection");
     });
 
-    $$("[data-action='history']").forEach(button => {
-      button.addEventListener("click", openHistory);
+    $("#backProfile")?.addEventListener("click", () => {
+      showPage("profileSection");
     });
 
-    $("#supportButton").addEventListener("click", support);
-    $("#profileSupport").addEventListener("click", support);
+    $("#modalClose")?.addEventListener("click", closeModal);
 
-    $("#closeModal").addEventListener("click", closeModal);
-
-    $("#modalBackdrop").addEventListener("click", event => {
-      if (event.target === $("#modalBackdrop")) {
+    $("#modal")?.addEventListener("click", event => {
+      if (event.target === $("#modal")) {
         closeModal();
       }
     });
 
-    $("#refreshProducts").addEventListener("click", loadProducts);
-
-    $("#categoryList").addEventListener("click", event => {
-      const button = event.target.closest("[data-category]");
-
-      if (!button) return;
-
-      state.category = button.dataset.category;
-
-      renderCategories();
-      loadProducts();
+    $(".rating-preview")?.addEventListener("click", () => {
+      showPage("ratingSection");
     });
 
-    $("#retryButton").addEventListener("click", boot);
+    $("#detailsButton")?.addEventListener("click", () => {
+      openModal(
+        "Каталог Gold Star",
+        `
+          <p>
+            Выберите категорию: Stars, Gifts или Premium.
+            Доступные товары и цены загружаются с сервера.
+          </p>
 
-    $("#languageButton").addEventListener("click", () => {
-      toast("Переключение языков пока не подключено.");
+          <button class="primary-button" id="detailsOkay">
+            Понятно
+          </button>
+        `
+      );
+
+      $("#detailsOkay")?.addEventListener("click", closeModal);
+    });
+
+    $("#languageButton")?.addEventListener("click", () => {
+      openModal(
+        "Язык интерфейса",
+        `
+          <p>
+            Переключение RU / UZ / EN пока не подключено
+            к серверным настройкам.
+          </p>
+
+          <button class="primary-button" id="languageOkay">
+            Закрыть
+          </button>
+        `
+      );
+
+      $("#languageOkay")?.addEventListener("click", closeModal);
     });
   }
 
   async function boot() {
-    showAccess("Проверяем доступ к Gold Star…");
+    bindEvents();
 
-    const authorized = await loadMe();
+    try {
+      await loadProfile();
+      await loadProducts();
+      showPage("shopSection");
 
-    if (!authorized) return;
+    } catch (error) {
+      if (error.subscription) {
+        showSubscriptionNotice();
+      } else {
+        const products = $("#products");
 
-    await loadCategories();
+        if (products) {
+          products.innerHTML =
+            `<div class="empty-state">${escapeHTML(error.message)}</div>`;
+        }
 
-    showTab("home");
+        toast("Не удалось подключиться к Gold Star API.");
+      }
+    }
   }
 
-  bindEvents();
   boot();
-
 })();
