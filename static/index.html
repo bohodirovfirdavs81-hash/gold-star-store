@@ -1,442 +1,196 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#0b0713">
-  <meta name="color-scheme" content="dark">
-  <title>Gold Star — Telegram Store</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <link rel="stylesheet" href="/static/style.css">
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#09090b">
+<title>Gold Star Store</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#09090b;--surface:#151518;--surface2:#1c1c20;--line:#303035;--white:#f5f5f7;--muted:#96969e;--gold:#f5c542;--gold2:#e9b94f;--green:#48c99a;--danger:#ff7777}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--white);font:16px "Yandex Sans","YS Text",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}button{color:inherit;border:0;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+.app{width:min(100%,480px);min-height:100vh;margin:auto;padding:12px 16px calc(104px + env(safe-area-inset-bottom));background:var(--bg)}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:7px 0 19px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:42px;height:42px;border-radius:15px;background:linear-gradient(145deg,#f8d978,#c88b1d);display:grid;place-items:center;color:#17130a;font-size:24px;font-weight:900;box-shadow:0 5px 20px #e6ad3325}
+.brand-name{font-weight:800;letter-spacing:.4px;font-size:15px}.brand-caption{font-size:10px;color:var(--muted);letter-spacing:1.2px;margin-top:3px}
+.top-actions{display:flex;gap:7px}.top-btn{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:10px 12px;font-size:13px;font-weight:650}
+.page{display:none}.page.active{display:block}
+.welcome{padding:4px 2px 16px}.eyebrow{font-size:11px;letter-spacing:1.6px;color:var(--muted);font-weight:650}.welcome h1{font-size:27px;line-height:1.2;margin:6px 0 4px;font-weight:750}.welcome p{margin:0;color:var(--muted);font-size:14px}
+.wallet{position:relative;overflow:hidden;border:1px solid #38332a;border-radius:27px;padding:20px;background:radial-gradient(circle at 100% 0,#49371955,transparent 42%),linear-gradient(145deg,#202023,#141416);box-shadow:0 13px 35px #0006}
+.wallet:after{content:"✦";position:absolute;right:13px;top:-29px;font-size:125px;color:#f5c5420c;transform:rotate(14deg);pointer-events:none}
+.wallet-head{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.wallet-label{font-size:12px;color:#b8b8bd;letter-spacing:1.5px;font-weight:650}
+.cashback-link{background:#ffffff0c;border:1px solid #ffffff18;border-radius:30px;padding:8px 11px;color:#fff;font-size:11px;font-weight:600}
+.balance-value{font-size:43px;line-height:1.15;font-weight:800;letter-spacing:-1.5px;margin:13px 0 5px;position:relative;z-index:1;font-variant-numeric:tabular-nums}
+.balance-value small{font-size:15px;letter-spacing:0;font-weight:600;color:#dedee1}
+.bonus-line{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin:8px 0 17px;position:relative;z-index:1}
+.bonus-line strong{color:#fff;font-weight:650}
+.primary{width:100%;background:var(--gold);color:#17130a;border-radius:16px;padding:15px 16px;font-weight:750;font-size:15px;box-shadow:0 7px 20px #f5c54220;position:relative;z-index:1}
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 16px}
+.trust-item{min-height:73px;background:var(--surface);border:1px solid #242428;border-radius:17px;padding:11px 5px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#e5e5e7;font-size:11px;font-weight:600}
+.trust-item i{font-style:normal;color:var(--gold);font-size:17px}
+.week-card{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:linear-gradient(110deg,#211d14,#171719 70%);border:1px solid #4a3a20;border-radius:21px;padding:14px;margin:3px 0 22px}
+.week-icon{width:43px;height:43px;flex:none;border-radius:14px;background:#392d17;display:grid;place-items:center;font-size:23px}
+.week-copy{flex:1;min-width:0}.week-copy strong{display:block;font-size:13px;line-height:1.35;font-weight:700}.week-copy small{display:block;color:#b5b2aa;font-size:10px;line-height:1.5;margin-top:4px}.week-arrow{font-size:25px;color:#c9b37e}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:19px 2px 11px}
+.section-head h2{font-size:19px;margin:0;font-weight:700}.section-head .hint{font-size:11px;color:var(--muted)}
+.link{background:transparent;color:var(--gold);font-size:11px;font-weight:600;padding:4px 0}
+.category-tabs{display:flex;gap:6px;padding:5px;background:#17171a;border:1px solid #29292e;border-radius:17px;margin:0 0 13px}
+.category-tabs button{flex:1;min-width:0;padding:11px 4px;border-radius:12px;background:transparent;color:#a4a4aa;font-size:13px;font-weight:600;transition:background .18s,color .18s}
+.category-tabs button.active{background:#29292d;color:#fff;box-shadow:inset 0 0 0 1px #414147}
+.product-list{display:grid;gap:9px}
+.product-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid #29292e;border-radius:18px;padding:13px;transition:transform .12s,border-color .12s}
+.product-card:active{transform:scale(.985);border-color:#777}
+.product-icon{width:43px;height:43px;flex:none;border-radius:14px;background:#242126;display:grid;place-items:center;font-size:23px}
+.product-info{flex:1;min-width:0}.product-quantity{font:700 23px/1.1 Roboto,Arial,sans-serif;color:#fff;letter-spacing:-.4px}.product-name{font-size:12px;color:#fff;margin-top:4px;font-weight:450}.product-description{font-size:11px;color:var(--muted);margin-top:3px}
+.price-pill{border:1px solid #77777d;border-radius:12px;padding:9px 10px;color:#fff;font-size:13px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.product-card.generic .product-icon{background:#222}.product-card.generic .product-quantity{font:650 14px "Yandex Sans","YS Text",Inter,system-ui,sans-serif;letter-spacing:0}
+.empty{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.5}
+.custom-card{margin-top:13px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:15px}
+.custom-card h3{font-size:13px;margin:0 0 5px}.custom-card p{font-size:11px;color:var(--muted);margin:0 0 10px}
+.field{width:100%;background:#0d0d10;border:1px solid #39393f;border-radius:13px;color:#fff;padding:13px;outline:none}
+.field:focus{border-color:#a88a42}.custom-row{display:flex;gap:8px}.custom-row .field{min-width:0}.custom-row button{flex:none;padding:0 15px;border-radius:13px;background:#29292d;color:#fff;font-weight:650}
+.page-title{padding:8px 1px 15px}.page-title h1{font-size:25px;margin:0 0 6px}.page-title p{font-size:12px;color:var(--muted);line-height:1.5;margin:0}
+.prizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.prize{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:13px 5px;text-align:center}
+.prize span{display:block;font-size:22px}.prize b{display:block;font-size:17px;margin-top:5px}.prize small{font-size:10px;color:var(--muted)}
+.info-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0}
+.info-card h3{font-size:14px;margin:0 0 8px}.muted{color:var(--muted)}.small{font-size:11px;line-height:1.5}
+.bonus-total{font-size:34px;font-weight:800;letter-spacing:-1px;margin:7px 0}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:9px}.mini-card{background:#202024;border-radius:14px;padding:12px}.mini-card span{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}.mini-card b{font-size:13px}
+.reward-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}.reward-row:last-child{border:0}.reward-row b{display:block;font-size:13px}.reward-row small{display:block;color:var(--muted);font-size:10px;line-height:1.45;margin-top:4px}
+.progress{height:8px;background:#333338;border-radius:9px;overflow:hidden;margin:10px 0}.progress i{display:block;height:100%;width:0;background:var(--gold)}
+.profile-hero{background:linear-gradient(145deg,#202023,#151517);border:1px solid var(--line);border-radius:22px;padding:18px;text-align:center}
+.avatar{width:64px;height:64px;margin:0 auto 10px;border-radius:22px;background:linear-gradient(145deg,#e7bd50,#8b641e);display:grid;place-items:center;color:#17130a;font-size:28px;font-weight:800}
+.profile-name{font-size:18px;font-weight:700}.profile-id{font-size:10px;color:var(--muted);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:16px}.stat{background:#242428;border-radius:13px;padding:10px 4px}.stat small{display:block;color:var(--muted);font-size:9px}.stat b{display:block;font-size:12px;margin-top:5px;overflow-wrap:anywhere}
+.menu-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:12px 0}
+.menu-row{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:transparent;padding:15px;border-bottom:1px solid var(--line)}.menu-row:last-child{border:0}.menu-icon{width:34px;height:34px;border-radius:11px;background:#252529;display:grid;place-items:center}.menu-copy{flex:1}.menu-copy b{display:block;font-size:12px}.menu-copy small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.menu-arrow{color:#888;font-size:20px}
+.history-filters{display:flex;gap:7px;margin:12px 0}.history-filters button{background:#202024;border:1px solid var(--line);border-radius:20px;padding:9px 13px;color:#aaa;font-size:11px}.history-filters button.active{background:#35302a;color:#fff;border-color:#766033}
+.history-item{padding:13px 0;border-bottom:1px solid var(--line)}.history-item:last-child{border:0}.history-top{display:flex;justify-content:space-between;gap:8px;font-size:12px}.history-meta{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.5}
+.bottom-nav{position:fixed;z-index:5;bottom:calc(8px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(448px,calc(100% - 20px));display:grid;grid-template-columns:repeat(5,1fr);padding:7px;background:#1a1a1eeb;border:1px solid #38383d;border-radius:22px;backdrop-filter:blur(18px);box-shadow:0 10px 32px #000b}
+.nav-btn{background:transparent;color:#85858d;border-radius:15px;padding:7px 1px 6px;display:flex;flex-direction:column;align-items:center;gap:4px}.nav-btn span{font-size:19px;line-height:1}.nav-btn small{font-size:9px;font-weight:550}.nav-btn.active{color:var(--gold);background:#2b2923}
+.modal{position:fixed;inset:0;z-index:10;background:#000b;display:flex;align-items:flex-end;justify-content:center;padding-top:25px}.modal.hidden{display:none}.sheet{width:min(480px,100%);max-height:88vh;overflow:auto;background:#19191d;border:1px solid #3a3a40;border-bottom:0;border-radius:25px 25px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom))}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.sheet-head h2{font-size:19px;margin:0}.close{width:42px;height:42px;min-width:42px;border-radius:50%;background:#48484f;border:1px solid #777780;color:#fff;font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;box-shadow:0 0 0 2px #ffffff12}.sheet .field{margin:7px 0 13px}.field-label{display:block;font-size:11px;color:#c4c4c9;margin-top:12px}.sheet .primary{margin-top:12px}.requisites{background:#101013;border:1px solid var(--line);border-radius:14px;padding:13px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.toast{position:fixed;z-index:20;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 36px);background:#303035;color:#fff;border:1px solid #55555c;border-radius:13px;padding:11px 15px;font-size:12px;box-shadow:0 8px 25px #0009}.toast.hidden{display:none}
+.notice{background:#342b19;border:1px solid #6e572b;color:#f2d994;border-radius:14px;padding:12px;font-size:11px;line-height:1.5;margin-bottom:12px}.hidden{display:none!important}
+@media(min-width:481px){body{background:#050506}.app{border-left:1px solid #17171a;border-right:1px solid #17171a}}
+</style>
 </head>
-
 <body>
-<div class="app">
-
-  <header class="header">
-    <div class="brand">
-      <div class="brand-icon">G</div>
-      <div class="brand-copy">
-        <div class="brand-name">Gold Star</div>
-        <div class="brand-subtitle">PREMIUM TELEGRAM STORE</div>
-      </div>
-    </div>
-
-    <div class="header-actions">
-      <button class="icon-button" id="supportButton" aria-label="Поддержка">
-        <svg viewBox="0 0 24 24">
-          <path d="M4 13v-2a8 8 0 0 1 16 0v2"/>
-          <path d="M4 12h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2z"/>
-          <path d="M20 12h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2z"/>
-          <path d="M17 19c-.8 1-2 1.5-4 1.5"/>
-        </svg>
-      </button>
-
-      <button class="language-button" id="languageButton">
-        🇷🇺 RU
-      </button>
-    </div>
-  </header>
-
-  <main>
-
-    <!-- ГЛАВНАЯ -->
-    <section class="catalog-section" id="shopSection">
-
-      <section class="hero-banner">
-        <div class="hero-glow hero-glow-one"></div>
-        <div class="hero-glow hero-glow-two"></div>
-
-        <div class="hero-content">
-          <div class="hero-label">
-            <span class="hero-label-dot"></span>
-            GOLD STAR STORE
-          </div>
-
-          <h1>
-            Gold Star
-            <span>Store</span>
-          </h1>
-
-          <p>
-            Звёзды, подарки и Premium —
-            всё необходимое в одном магазине.
-          </p>
-
-          <div class="hero-bottom">
-            <span class="hero-caption">Быстро. Удобно. Надёжно.</span>
-            <span class="hero-star">✦</span>
-          </div>
-        </div>
-
-        <div class="hero-art" aria-hidden="true">
-          <div class="hero-orbit orbit-one"></div>
-          <div class="hero-orbit orbit-two"></div>
-          <div class="hero-main-star">★</div>
-          <div class="hero-small-star star-one">✦</div>
-          <div class="hero-small-star star-two">✧</div>
-          <div class="hero-small-star star-three">✦</div>
-        </div>
-      </section>
-
-      <!-- БАЛАНС -->
-      <section class="balance-card" id="mainBalanceCard">
-        <div class="balance-top">
-          <span class="muted-label">МОЙ БАЛАНС</span>
-          <span class="cashback">CASHBACK <span>1%</span></span>
-        </div>
-
-        <div class="balance-value">
-          <strong id="balanceValue">0</strong>
-          <span>сум</span>
-        </div>
-
-        <div class="balance-footer">
-          <span class="balance-hint">Доступно для покупок</span>
-          <span class="balance-decoration">✦</span>
-        </div>
-
-        <button class="primary-button" id="topupButton">
-          <span>＋</span>
-          Пополнить баланс
-        </button>
-      </section>
-
-      <!-- ПРЕИМУЩЕСТВА -->
-      <section class="advantages">
-        <div class="advantage">
-          <span class="advantage-icon">✦</span>
-          <span>Быстрая доставка</span>
-        </div>
-
-        <div class="advantage">
-          <span class="advantage-icon">◇</span>
-          <span>Надёжно</span>
-        </div>
-
-        <div class="advantage">
-          <span class="advantage-icon">$</span>
-          <span>Низкие цены</span>
-        </div>
-      </section>
-
-      <!-- РЕЙТИНГ -->
-      <section class="rating-preview">
-        <div class="rating-icon">🏆</div>
-
-        <div class="rating-info">
-          <div class="rating-title">Топ-3 покупателя недели</div>
-          <div class="rating-bonus">Бонус 10 000 сум</div>
-          <div class="rating-position" id="ratingPosition">
-            Ваш рейтинг: —
-          </div>
-        </div>
-
-        <span class="rating-arrow">›</span>
-      </section>
-
-      <!-- ВЫБОР КАТЕГОРИИ -->
-      <div class="catalog-intro">
-        <div>
-          <div class="eyebrow">GOLD STAR PRODUCTS</div>
-          <h2>Выбери свой продукт</h2>
-        </div>
-        <div class="catalog-decoration">✦</div>
-      </div>
-
-      <div class="category-showcase">
-
-        <button class="category-card category-stars" data-category="stars" type="button">
-          <span class="category-art">★</span>
-          <span class="category-card-title">Stars</span>
-          <span class="category-card-description">Telegram Stars</span>
-          <span class="category-card-arrow">↗</span>
-        </button>
-
-        <button class="category-card category-gifts" data-category="gifts" type="button">
-          <span class="category-art">🎁</span>
-          <span class="category-card-title">Gifts</span>
-          <span class="category-card-description">Telegram Gifts</span>
-          <span class="category-card-arrow">↗</span>
-        </button>
-
-        <button class="category-card category-premium" data-category="premium" type="button">
-          <span class="category-art">♛</span>
-          <span class="category-card-title">Premium</span>
-          <span class="category-card-description">Premium подписка</span>
-          <span class="category-card-arrow">↗</span>
-        </button>
-
-        <button class="category-card category-bonuses" id="homeBonusesButton" type="button">
-          <span class="category-art">✧</span>
-          <span class="category-card-title">Bonuses</span>
-          <span class="category-card-description">Бонусы и приглашения</span>
-          <span class="category-card-arrow">↗</span>
-        </button>
-
-      </div>
-
-      <!-- ПРИГЛАШЕНИЕ -->
-      <section class="invite-preview">
-        <div class="invite-preview-content">
-          <div class="eyebrow">GOLD STAR BONUS</div>
-          <h3>Приглашай друзей</h3>
-
-          <p>
-            Делись своим приглашением
-            и получай бонусы за друзей.
-          </p>
-
-          <button class="invite-preview-button" id="homeInviteButton" type="button">
-            Мои бонусы <span>↗</span>
-          </button>
-        </div>
-
-        <div class="invite-preview-art" aria-hidden="true">
-          <div class="invite-ring"></div>
-          <div class="invite-gift">🎁</div>
-          <div class="invite-spark">✦</div>
-        </div>
-      </section>
-
-    </section>
-
-    <!-- ОТДЕЛЬНЫЙ КАТАЛОГ -->
-    <section class="content-section hidden" id="catalogSection">
-
-      <div class="page-heading">
-        <div class="eyebrow">GOLD STAR PRODUCTS</div>
-        <h2>Каталог</h2>
-        <p class="section-description">
-          Выбери категорию и подходящий товар.
-        </p>
-      </div>
-
-      <div class="products-heading">
-        <div>
-          <div class="eyebrow">ВЫБИРАЙ И ПОКУПАЙ</div>
-          <h2 id="catalogTitle">Telegram Stars</h2>
-        </div>
-
-        <button class="details-button" id="detailsButton">
-          Преимущества ⓘ
-        </button>
-      </div>
-
-      <div class="category-tabs">
-        <button class="category-tab active" data-category="stars" type="button">
-          ⭐ Stars
-        </button>
-
-        <button class="category-tab" data-category="gifts" type="button">
-          🎁 Gifts
-        </button>
-
-        <button class="category-tab" data-category="premium" type="button">
-          💎 Premium
-        </button>
-      </div>
-
-      <div class="products" id="products">
-        <div class="loading">Загрузка товаров...</div>
-      </div>
-
-    </section>
-
-    <!-- РЕЙТИНГ -->
-    <section class="content-section hidden" id="ratingSection">
-      <div class="page-heading">
-        <div class="eyebrow">GOLD STAR COMMUNITY</div>
-        <h2>🏆 Рейтинг покупателей</h2>
-        <p class="section-description">
-          Топ-3 покупателя недели получают бонусы.
-        </p>
-      </div>
-
-      <div class="rating-prizes">
-        <div class="prize-card prize-first">
-          <span class="prize-icon">🥇</span>
-          <strong>5 000 сум</strong>
-          <span>1 место</span>
-        </div>
-
-        <div class="prize-card prize-second">
-          <span class="prize-icon">🥈</span>
-          <strong>3 000 сум</strong>
-          <span>2 место</span>
-        </div>
-
-        <div class="prize-card prize-third">
-          <span class="prize-icon">🥉</span>
-          <strong>2 000 сум</strong>
-          <span>3 место</span>
-        </div>
-      </div>
-
-      <div class="empty-state">
-        Рейтинг пока недоступен.
-      </div>
-    </section>
-
-    <!-- БОНУСЫ -->
-    <section class="content-section hidden" id="bonusesSection">
-      <div class="page-heading">
-        <div class="eyebrow">GOLD STAR REWARDS</div>
-        <h2>🎁 Бонусы</h2>
-        <p class="section-description">
-          Получай дополнительные бонусы,
-          приглашая друзей в Gold Star.
-        </p>
-      </div>
-
-      <div class="bonus-hero">
-        <div class="bonus-hero-art">🎁</div>
-        <div class="bonus-hero-label">REFERRAL PROGRAM</div>
-        <h3>Приглашай друзей</h3>
-
-        <p>
-          Отправь другу свою ссылку.
-          Выполняя условия программы,
-          ты получишь бонусы на свой счёт.
-        </p>
-
-        <button class="primary-button" id="inviteButton">
-          Пригласить друга
-        </button>
-      </div>
-
-      <div class="info-card">
-        <div class="info-title">Как получить бонусы?</div>
-
-        <p>
-          250 сум — после запуска бота приглашённым другом
-          и подтверждения подписки.
-        </p>
-
-        <p>
-          500 сум — после первого успешного
-          пополнения кошелька приглашённым другом.
-        </p>
-      </div>
-    </section>
-
-    <!-- ПРОФИЛЬ -->
-    <section class="content-section hidden" id="profileSection">
-      <div class="page-heading">
-        <div class="eyebrow">PERSONAL ACCOUNT</div>
-        <h2>Мой профиль</h2>
-      </div>
-
-      <div class="profile-card">
-        <div class="profile-avatar" id="profileAvatar">G</div>
-
-        <div class="profile-user-info">
-          <div class="profile-name" id="profileName">Пользователь</div>
-          <div class="profile-id" id="profileId">Telegram ID: —</div>
-        </div>
-
-        <div class="profile-status">✦</div>
-      </div>
-
-      <div class="profile-stats">
-        <div>
-          <span>Баланс</span>
-          <strong id="profileBalance">0 сум</strong>
-        </div>
-
-        <div>
-          <span>Заказы</span>
-          <strong id="ordersCount">0</strong>
-        </div>
-
-        <div>
-          <span>Бонусы</span>
-          <strong id="profileBonuses">0 сум</strong>
-        </div>
-      </div>
-
-      <div class="profile-menu">
-        <button class="profile-action" id="historyButton">
-          <span>История операций</span>
-          <span>›</span>
-        </button>
-
-        <button class="profile-action" id="profileSupportButton">
-          <span>Поддержка</span>
-          <span>›</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- ИСТОРИЯ -->
-    <section class="content-section hidden" id="historySection">
-      <div class="section-heading">
-        <h2>История операций</h2>
-
-        <button class="details-button" id="backProfile">
-          Назад
-        </button>
-      </div>
-
-      <div id="historyList" class="history-list">
-        <div class="loading">Загрузка истории...</div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- НИЖНЕЕ МЕНЮ -->
-  <nav class="bottom-nav">
-
-    <button class="nav-item active" data-page="shopSection" type="button">
-      <span>▦</span>
-      <small>Магазин</small>
-    </button>
-
-    <button class="nav-item" data-page="catalogSection" data-open-catalog="true" type="button">
-      <span>◇</span>
-      <small>Каталог</small>
-    </button>
-
-    <button class="nav-item" data-page="ratingSection" type="button">
-      <span>♛</span>
-      <small>Рейтинг</small>
-    </button>
-
-    <button class="nav-item" data-page="bonusesSection" type="button">
-      <span>✧</span>
-      <small>Бонусы</small>
-    </button>
-
-    <button class="nav-item" data-page="profileSection" type="button">
-      <span>♙</span>
-      <small>Профиль</small>
-    </button>
-
-  </nav>
-
-  <!-- МОДАЛЬНОЕ ОКНО -->
-  <div class="modal hidden" id="modal">
-    <div class="modal-panel">
-
-      <button class="modal-close" id="modalClose" aria-label="Закрыть">
-        ×
-      </button>
-
-      <div id="modalContent"></div>
-
-    </div>
+<main class="app">
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">★</div><div><div class="brand-name">GOLD STAR</div><div class="brand-caption">DIGITAL STORE</div></div></div>
+  <div class="top-actions"><button id="languageBtn" class="top-btn" type="button">🇷🇺 RU</button><button id="supportBtn" class="top-btn" type="button" aria-label="Поддержка">♧</button></div>
+</header>
+
+<div id="authNotice" class="notice hidden">Откройте Gold Star Store через Telegram Mini App.</div>
+
+<section id="tab-shop" class="page active">
+  <div class="welcome"><div class="eyebrow">ДОБРО ПОЖАЛОВАТЬ</div><h1>Gold Star Store</h1><p id="welcomeUserName">Ваш магазин Telegram Stars, Gifts и Premium</p></div>
+  <div class="wallet">
+    <div class="wallet-head"><span class="wallet-label">БАЛАНС</span><button id="cashbackInfoBtn" class="cashback-link" type="button">Кешбэк 1% ›</button></div>
+    <div class="balance-value"><span id="homeBalance">0 UZS</span></div>
+    <div class="bonus-line"><span>Бонусный баланс</span><strong id="homeBonus">0 UZS</strong></div>
+    <button id="openTopupBtn" class="primary" type="button">＋ Пополнить баланс</button>
   </div>
+  <div class="trust"><div class="trust-item"><i>🚀</i>Быстрая доставка</div><div class="trust-item"><i>🛡️</i>Надёжно</div><div class="trust-item"><i>💛</i>Низкие цены</div></div>
+  <button id="homeRatingCard" class="week-card" type="button" data-jump-tab="rating"><span class="week-icon">🏆</span><span class="week-copy"><strong>Топ-3 покупателям недели — бонус 10 000 сум</strong><small>1 место — 5 000 · 2 место — 3 000 · 3 место — 2 000 сум</small><small id="homeUserRating">Ваш рейтинг: данные загружаются</small></span><span class="week-arrow">›</span></button>
+  <div class="section-head"><h2>Категории</h2><span class="hint">Выберите направление</span></div>
+  <div id="homeCategories" class="product-list"></div>
+  <div class="section-head"><h2>Популярные товары</h2><button class="link" type="button" data-jump-tab="catalog">Весь каталог →</button></div>
+  <div id="homePopular" class="product-list"><div class="empty">Загрузка каталога...</div></div>
+</section>
 
-  <div class="toast" id="toast"></div>
+<section id="tab-catalog" class="page">
+  <div class="page-title"><h1>Каталог</h1><p>Выберите цифровой товар для заказа</p></div>
+  <div id="categoryFilterBar" class="category-tabs"></div>
+  <div id="catalogList" class="product-list"><div class="empty">Загрузка каталога...</div></div>
+</section>
 
-</div>
+<section id="tab-rating" class="page">
+  <div class="page-title"><h1>Рейтинг покупателей</h1><p>Еженедельный конкурс Gold Star. Итоги подводятся каждый понедельник в 00:00.</p></div>
+  <div class="prizes"><div class="prize"><span>🥇</span><b>5 000</b><small>сум</small></div><div class="prize"><span>🥈</span><b>3 000</b><small>сум</small></div><div class="prize"><span>🥉</span><b>2 000</b><small>сум</small></div></div>
+  <div class="info-card"><h3>Таблица лидеров</h3><div id="ratingList" class="empty">Данные рейтинга пока не предоставляются сервером. Здесь появятся реальные позиции покупателей.</div></div>
+</section>
 
-<script src="/static/script.js"></script>
+<section id="tab-bonuses" class="page">
+  <div class="page-title"><h1>Бонусная программа</h1><p>Получайте бонусы за покупки и приглашайте друзей.</p></div>
+  <div class="info-card"><div class="muted small">РЕФЕРАЛЬНОЕ ВОЗНАГРАЖДЕНИЕ</div><div class="bonus-total">До 750 сум</div><p class="muted small">За каждого из первых 10 приглашённых друзей, выполнивших условия.</p>
+    <div class="reward-row"><div><b>+250 сум</b><small>Друг запустил бота и подтвердил подписку на канал</small></div><span>①</span></div>
+    <div class="reward-row"><div><b>+500 сум</b><small>Друг впервые успешно пополнил баланс</small></div><span>②</span></div>
+  </div>
+  <div class="info-card"><h3>Кешбэк 1%</h3><p class="muted small">Кешбэк предусмотрен для успешных покупок. Начисление должно подтверждаться сервером; пополнения баланса не являются покупками.</p></div>
+  <div class="info-card"><h3>Мои приглашения</h3><div id="referralStats" class="muted small">Статистика приглашений пока не подключена к Mini App API.</div><button id="inviteFriendBtn" class="primary" type="button" style="margin-top:14px">Пригласить друга</button></div>
+</section>
+
+<section id="tab-profile" class="page">
+  <div class="profile-hero"><div id="profileAvatar" class="avatar">★</div><div id="profileName" class="profile-name">Пользователь</div><div id="profileHandle" class="profile-id">ID: —</div>
+    <div class="stats"><div class="stat"><small>Баланс</small><b id="profileBalance">0 UZS</b></div><div class="stat"><small>Бонусы</small><b id="profileBonus">0 UZS</b></div><div class="stat"><small>Заказы</small><b id="profileOrdersCount">0</b></div></div>
+  </div>
+  <div class="section-head"><h2>Мой аккаунт</h2></div>
+  <div class="menu-card">
+    <button id="openProfileHistoryBtn" class="menu-row" type="button"><span class="menu-icon">▤</span><span class="menu-copy"><b>История операций</b><small>Покупки, пополнения и начисления</small></span><span class="menu-arrow">›</span></button>
+    <button id="profileLanguageBtn" class="menu-row" type="button"><span class="menu-icon">文</span><span class="menu-copy"><b>Язык интерфейса</b><small>Русский / O‘zbekcha / English</small></span><span class="menu-arrow">RU ›</span></button>
+    <button id="profileSupportBtn" class="menu-row" type="button"><span class="menu-icon">♧</span><span class="menu-copy"><b>Поддержка</b><small>Помощь по заказам и платежам</small></span><span class="menu-arrow">›</span></button>
+  </div>
+  <div class="info-card"><h3>Параметры кошелька</h3><div id="settingsLimits" class="muted small">Лимиты пополнения загружаются...</div></div>
+</section>
+
+<section id="tab-history" class="page">
+  <div class="page-title"><button id="backToProfileBtn" class="link" type="button">← Профиль</button><h1>История операций</h1><p>Все покупки, пополнения и движения по кошельку.</p></div>
+  <div class="history-filters"><button class="active" type="button" data-history-filter="all">Все</button><button type="button" data-history-filter="orders">Покупки</button><button type="button" data-history-filter="incoming">Поступления</button></div>
+  <div class="info-card"><div id="profileHistoryList"><div class="empty">История загружается...</div></div><button id="refreshHistoryBtn" class="link" type="button" style="margin-top:10px">Обновить историю</button></div>
+</section>
+
+<nav class="bottom-nav" aria-label="Главная навигация">
+  <button class="nav-btn active" type="button" data-tab="shop"><span>⌂</span><small>Магазин</small></button>
+  <button class="nav-btn" type="button" data-tab="catalog"><span>▦</span><small>Каталог</small></button>
+  <button class="nav-btn" type="button" data-tab="rating"><span>♜</span><small>Рейтинг</small></button>
+  <button class="nav-btn" type="button" data-tab="bonuses"><span>✧</span><small>Бонусы</small></button>
+  <button class="nav-btn" type="button" data-tab="profile"><span>◉</span><small>Профиль</small></button>
+</nav>
+</main>
+
+<div id="topupModal" class="modal hidden" role="dialog" aria-modal="true"><div class="sheet"><div class="sheet-head"><h2>Пополнение баланса</h2><button id="closeTopupModal" class="close" type="button">×</button></div><p id="topupLimitsHint" class="muted small">Введите сумму пополнения в UZS.</p><label class="field-label" for="topupAmountInput">Сумма пополнения</label><input id="topupAmountInput" class="field" type="number" min="1" step="1" placeholder="Например, 50000"><button id="submitTopupBtn" class="primary" type="button">Создать заявку</button><div id="topupRequisitesBox" class="hidden"><h3 style="font-size:13px;margin:16px 0 8px">Реквизиты для перевода</h3><pre id="topupRequisitesText" class="requisites"></pre><p class="muted small">Переведите точную сумму и отправьте чек в чат с ботом. Зачисление выполняется после проверки.</p></div></div></div>
+
+<div id="orderModal" class="modal hidden" role="dialog" aria-modal="true"><div class="sheet"><div class="sheet-head"><h2 id="orderModalTitle">Оформление заказа</h2><button id="closeOrderModal" class="close" type="button">×</button></div><p id="orderModalDesc" class="muted small"></p><div id="orderModalPrice" style="font-size:24px;font-weight:800;margin:12px 0">0 UZS</div><label class="field-label" for="orderRecipientInput">Telegram username получателя</label><input id="orderRecipientInput" class="field" type="text" placeholder="@username"><label class="field-label" for="orderQtyInput">Количество</label><input id="orderQtyInput" class="field" type="number" min="1" max="50" value="1"><button id="confirmOrderBtn" class="primary" type="button">Оплатить с баланса</button><p class="muted small" style="margin-top:10px">Проверьте получателя перед подтверждением заказа.</p></div></div>
+<div id="infoModal" class="modal hidden" role="dialog" aria-modal="true"><div class="sheet"><div class="sheet-head"><h2 id="infoTitle">Информация</h2><button id="closeInfoModal" class="close" type="button">×</button></div><div id="infoBody" class="muted small"></div></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+(() => {
+"use strict";
+const tg=window.Telegram?.WebApp||null;if(tg){tg.ready();tg.expand();}
+const initData=tg?.initData||"";
+const state={tab:"shop",category:"all",me:null,categories:[],products:[],history:null,selectedProduct:null,historyFilter:"all",pendingTopup:null,pendingOrder:null,submittingTopup:false,submittingOrder:false};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+const money=v=>`${Number(v||0).toLocaleString("ru-RU").replace(/\u00a0/g," ")} UZS`;
+function toast(msg){const el=$("toast");el.textContent=String(msg||"Ошибка");el.classList.remove("hidden");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.add("hidden"),3200);}
+function idempotency(prefix){return prefix+"_"+(crypto.randomUUID?crypto.randomUUID():Date.now()+"_"+Math.random().toString(16).slice(2));}
+async function api(path,options={}){if(!initData)throw new Error("Откройте магазин через Telegram Mini App.");const headers={"Content-Type":"application/json","X-Telegram-Init-Data":initData,...(options.headers||{})};const res=await fetch(path,{method:options.method||"GET",headers,body:options.body?JSON.stringify(options.body):undefined});const payload=await res.json().catch(()=>({}));if(!res.ok||payload.ok===false)throw new Error(payload.error||payload.message||("Ошибка запроса "+res.status));return Object.prototype.hasOwnProperty.call(payload,"data")?payload.data:payload;}
+function showPage(tab){if(!["shop","catalog","rating","bonuses","profile","history"].includes(tab))return;state.tab=tab;document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="tab-"+tab));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab||(tab==="history"&&b.dataset.tab==="profile")));if(tab==="history")loadHistory().catch(e=>toast(e.message));}
+function setText(id,value){if($(id))$(id).textContent=String(value??"");}
+function updateMe(){const me=state.me||{},u=me.user||{},w=me.wallet||{},stats=me.stats||{},limits=me.topup_config||{};const name=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Пользователь";setText("welcomeUserName",name);setText("profileName",name);setText("profileHandle",(u.username?"@"+u.username:"Пользователь")+" · ID: "+(u.id||"—"));setText("profileAvatar",(u.first_name||"G").trim().charAt(0).toUpperCase());setText("homeBalance",money(w.balance_uzs));setText("homeBonus",money(w.bonus_uzs));setText("profileBalance",money(w.balance_uzs));setText("profileBonus",money(w.bonus_uzs));setText("profileOrdersCount",stats.total_orders??0);if(Number.isFinite(Number(limits.minimum))&&Number.isFinite(Number(limits.maximum))){setText("settingsLimits","От "+money(limits.minimum)+" до "+money(limits.maximum));setText("topupLimitsHint","Допустимая сумма: от "+money(limits.minimum)+" до "+money(limits.maximum)+".");}}
+function categoryEmoji(c){const s=(String(c.slug||"")+" "+String(c.title||"")).toLowerCase();if(/star|stars|стар|зв[её]зд/.test(s))return"🌟";if(/gift|гифт|подар/.test(s))return"🎁";if(/premium|премиум|премиум/.test(s))return"👑";return"✨";}
+function renderCategories(){const home=$("homeCategories"),filters=$("categoryFilterBar");home.innerHTML="";filters.innerHTML="";state.categories.forEach(c=>{const b=document.createElement("button");b.className="product-card generic";b.type="button";b.innerHTML=`<span class="product-icon">${categoryEmoji(c)}</span><span class="product-info"><span class="product-quantity">${esc(c.title)}</span><span class="product-name">Открыть категорию</span></span><span class="price-pill">→</span>`;b.addEventListener("click",()=>{state.category=c.slug;renderCatalog();showPage("catalog");});home.appendChild(b);});const all=document.createElement("button");all.type="button";all.textContent="Все";all.dataset.slug="all";all.className="active";all.addEventListener("click",()=>{state.category="all";renderCatalog();});filters.appendChild(all);state.categories.forEach(c=>{const b=document.createElement("button");b.type="button";b.textContent=c.title;b.dataset.slug=c.slug;b.addEventListener("click",()=>{state.category=c.slug;renderCatalog();});filters.appendChild(b);});}
+function productIcon(p){const s=(String(p.title||"")+" "+String(p.category_slug||"")+" "+String(p.category_title||"")).toLowerCase();if(/star|stars|стар|зв[её]зд/.test(s))return"🌟";if(/gift|гифт|подар/.test(s))return"🎁";if(/premium|премиум/.test(s))return"👑";return"✨";}
+function buildProduct(p){const card=document.createElement("button");card.type="button";card.className="product-card";const title=String(p.title||"Товар");const match=title.match(/\b(\d{1,5})\b/);const quantity=match?match[1]:title;const label=match?(title.toLowerCase().includes("star")?"Stars":(p.category_title||"Товар")):(p.category_title||"Цифровой товар");card.innerHTML=`<span class="product-icon">${productIcon(p)}</span><span class="product-info"><span class="product-quantity">${esc(quantity)}</span><span class="product-name">${esc(label)}</span>${p.description?`<span class="product-description">${esc(p.description)}</span>`:""}</span><span class="price-pill">${money(p.price_uzs)}</span>`;card.addEventListener("click",()=>openOrder(p));return card;}
+function renderProducts(){const popular=$("homePopular"),list=$("catalogList");popular.innerHTML="";list.innerHTML="";const filtered=state.category==="all"?state.products:state.products.filter(p=>p.category_slug===state.category);state.products.slice(0,3).forEach(p=>popular.appendChild(buildProduct(p)));document.querySelectorAll("#categoryFilterBar button").forEach(b=>b.classList.toggle("active",b.dataset.slug===state.category));if(!filtered.length){list.innerHTML='<div class="empty">В этой категории пока нет товаров.</div>';return;}filtered.forEach(p=>list.appendChild(buildProduct(p)));}
+async function loadAll(){if(!initData){$("authNotice").classList.remove("hidden");return;}const [me,cats,products]=await Promise.all([api("/api/me"),api("/api/categories"),api("/api/products")]);state.me=me||{};state.categories=Array.isArray(cats)?cats:[];state.products=Array.isArray(products)?products:[];$("authNotice").classList.add("hidden");updateMe();renderCategories();renderProducts();}
+function openOrder(p){state.selectedProduct=p;state.pendingOrder=null;setText("orderModalTitle",p.title||"Оформление заказа");setText("orderModalDesc",p.description||"Проверьте товар и получателя.");setText("orderModalPrice",money(p.price_uzs));$("orderQtyInput").value="1";const username=state.me?.user?.username;$("orderRecipientInput").value=username?"@"+username:"";$("orderModal").classList.remove("hidden");}
+async function loadHistory(){const data=await api("/api/history");state.history=data||{orders:[],topups:[],transactions:[]};renderHistory();}
+function renderHistory(){const h=state.history||{},orders=Array.isArray(h.orders)?h.orders:[],topups=Array.isArray(h.topups)?h.topups:[],tx=Array.isArray(h.transactions)?h.transactions:[];let items=[];if(state.historyFilter==="all"||state.historyFilter==="orders")items.push(...orders.map(x=>({kind:"order",date:x.created_at||x.created||"",title:(x.product_title||"Заказ")+" × "+(x.qty??x.quantity??1),amount:x.total_price_uzs??x.total_uzs??0,status:x.status||"—",recipient:x.recipient||""})));if(state.historyFilter==="all"||state.historyFilter==="incoming")items.push(...topups.map(x=>({kind:"topup",date:x.created_at||"",title:"Пополнение баланса",amount:x.amount_uzs||0,status:x.status||"—"})),...tx.map(x=>({kind:"tx",date:x.created_at||"",title:x.description||x.note||x.transaction_type||"Операция",amount:x.amount_uzs||0,status:"Проводка"})));items.sort((a,b)=>String(b.date).localeCompare(String(a.date)));$("profileHistoryList").innerHTML=items.length?items.map(x=>`<div class="history-item"><div class="history-top"><b>${esc(x.title)}</b><b>${money(x.amount)}</b></div><div class="history-meta">${esc(x.date)} · ${esc(x.status)}${x.recipient?" · Получатель: "+esc(x.recipient):""}</div></div>`).join(""):'<div class="empty">Операций по выбранному фильтру пока нет.</div>';}
+function openInfo(title,body){setText("infoTitle",title);$("infoBody").textContent=body;$("infoModal").classList.remove("hidden");}
+function close(id){$(id).classList.add("hidden");}
+function bind(){document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.tab)));document.querySelectorAll("[data-jump-tab]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.jumpTab)));$("backToProfileBtn").onclick=()=>showPage("profile");$("openProfileHistoryBtn").onclick=()=>{state.historyFilter="all";document.querySelectorAll("[data-history-filter]").forEach(b=>b.classList.toggle("active",b.dataset.historyFilter==="all"));showPage("history");};document.querySelectorAll("[data-history-filter]").forEach(b=>b.onclick=()=>{state.historyFilter=b.dataset.historyFilter;document.querySelectorAll("[data-history-filter]").forEach(x=>x.classList.toggle("active",x===b));renderHistory();});$("refreshHistoryBtn").onclick=()=>loadHistory().then(()=>toast("История обновлена")).catch(e=>toast(e.message));$("openTopupBtn").onclick=()=>{$("topupAmountInput").value="";$("topupRequisitesBox").classList.add("hidden");state.pendingTopup=null;$("topupModal").classList.remove("hidden");};$("closeTopupModal").onclick=()=>close("topupModal");$("closeOrderModal").onclick=()=>close("orderModal");$("closeInfoModal").onclick=()=>close("infoModal");$("cashbackInfoBtn").onclick=()=>openInfo("Кешбэк 1%","Кешбэк 1% предусмотрен за успешные покупки. Начисление должно быть выполнено сервером после подтверждения заказа. Пополнение баланса не считается покупкой.");$("languageBtn").onclick=()=>toast("Выбор языка будет подключён отдельно.");$("profileLanguageBtn").onclick=()=>$("languageBtn").click();$("supportBtn").onclick=()=>$("profileSupportBtn").click();$("profileSupportBtn").onclick=()=>toast("Откройте чат поддержки через Telegram-бота.");$("inviteFriendBtn").onclick=()=>toast("Реферальная ссылка пока не предоставляется API.");$("submitTopupBtn").onclick=async()=>{if(state.submittingTopup)return;const amount=Number($("topupAmountInput").value);if(!Number.isSafeInteger(amount)||amount<=0){toast("Введите корректную сумму.");return;}const btn=$("submitTopupBtn");state.submittingTopup=true;btn.disabled=true;try{if(!state.pendingTopup||state.pendingTopup.amount!==amount)state.pendingTopup={amount,key:idempotency("topup")};const result=await api("/api/topups",{method:"POST",body:{amount_uzs:amount,idempotency_key:state.pendingTopup.key}});const topup=result.topup||result;$("topupRequisitesText").textContent=result.requisites||topup.requisites||"Реквизиты не указаны. Обратитесь к администратору."; $("topupRequisitesBox").classList.remove("hidden");state.pendingTopup=null;toast("Заявка #"+(topup.id??"создана")+" создана.");}catch(e){toast(e.message);}finally{state.submittingTopup=false;btn.disabled=false;}};$("confirmOrderBtn").onclick=async()=>{if(state.submittingOrder||!state.selectedProduct)return;const recipient=$("orderRecipientInput").value.trim(),qty=Number($("orderQtyInput").value||1),productId=Number(state.selectedProduct.id);if(!Number.isSafeInteger(qty)||qty<1||qty>50){toast("Количество должно быть от 1 до 50.");return;}if(!Number.isSafeInteger(productId)||productId<=0){toast("Некорректный товар.");return;}const fingerprint=JSON.stringify({product_id:productId,qty,recipient});if(!state.pendingOrder||state.pendingOrder.fingerprint!==fingerprint)state.pendingOrder={fingerprint,key:idempotency("order")};const btn=$("confirmOrderBtn");state.submittingOrder=true;btn.disabled=true;try{const result=await api("/api/orders",{method:"POST",body:{product_id:productId,qty,recipient,idempotency_key:state.pendingOrder.key}});state.pendingOrder=null;close("orderModal");await loadAll();toast("Заказ #"+((result.order||result).id??"оформлен")+" создан.");}catch(e){toast(e.message);}finally{state.submittingOrder=false;btn.disabled=false;}};document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.add("hidden");}));}
+document.addEventListener("DOMContentLoaded",()=>{bind();loadAll().catch(e=>{console.error("Gold Star Store:",e);$("authNotice").textContent=e.message;$("authNotice").classList.remove("hidden");});});
+})();
+</script>
 </body>
-</html>
+                                                                        </html>
