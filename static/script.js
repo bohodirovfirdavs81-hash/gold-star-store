@@ -42,6 +42,7 @@
         ["◆", "Платный контент", "Получайте доступ к публикациям и материалам за Stars."]
       ]
     },
+
     gifts: {
       title: "Зачем нужны Gifts?",
       subtitle: "Подарки, которые можно отправлять в Telegram",
@@ -54,6 +55,7 @@
         ["◇", "Коллекционные подарки", "Отдельные подарки имеют коллекционные свойства."]
       ]
     },
+
     premium: {
       title: "Что даёт Premium?",
       subtitle: "Дополнительные возможности Telegram",
@@ -452,20 +454,22 @@
   }
 
   function selectCategory(category) {
+    if (!CATEGORY_TITLES[category]) return;
+
     state.category = category;
 
-    $$(".category-tab").forEach(button => {
-      button.classList.toggle(
-        "active",
-        button.dataset.category === category
-      );
+    // Синхронизируем большие карточки и маленькие вкладки.
+    $$("[data-category]").forEach(button => {
+      const active = button.dataset.category === category;
+
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
     });
 
     const title = $("#catalogTitle");
 
     if (title) {
-      title.textContent =
-        CATEGORY_TITLES[category] || "Каталог";
+      title.textContent = CATEGORY_TITLES[category];
     }
 
     loadProducts();
@@ -895,13 +899,42 @@
   function bindEvents() {
     $$(".nav-item").forEach(button => {
       button.addEventListener("click", () => {
-        showPage(button.dataset.page || "shopSection");
+        const page = button.dataset.page || "shopSection";
+
+        showPage(page);
+
+        // Вкладка «Каталог» открывает магазин и прокручивает к товарам.
+        if (button.dataset.openCatalog === "true") {
+          requestAnimationFrame(() => {
+            const target = $("#catalogTitle") ||
+              $("#products") ||
+              $(".catalog-intro");
+
+            target?.scrollIntoView({
+              behavior: "smooth",
+              block: "start"
+            });
+          });
+        }
       });
     });
 
-    $$(".category-tab").forEach(button => {
+    // Обрабатываем и вкладки, и большие карточки категорий.
+    $$("[data-category]").forEach(button => {
       button.addEventListener("click", () => {
         selectCategory(button.dataset.category);
+
+        // Большая карточка категории переводит пользователя к каталогу.
+        if (button.classList.contains("category-card")) {
+          showPage("shopSection");
+
+          requestAnimationFrame(() => {
+            $("#catalogTitle")?.scrollIntoView({
+              behavior: "smooth",
+              block: "start"
+            });
+          });
+        }
       });
     });
 
@@ -956,6 +989,9 @@
 
   async function boot() {
     bindEvents();
+
+    // Начальное состояние всех категорий.
+    selectCategory("stars");
 
     try {
       await loadProfile();
