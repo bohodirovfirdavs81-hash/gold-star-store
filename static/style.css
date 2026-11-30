@@ -723,3 +723,146 @@ body {
 .profile-stats strong {
   font-size: 13px;
 }
+
+/* Информационные окна категорий Gold Star */
+
+.modal-panel:has(.benefit-sheet) {
+  padding: 24px 18px 26px;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(205, 158, 54, .12),
+      transparent 48%
+    ),
+    #151515;
+  border-color: #55421f;
+}
+
+.modal-panel:has(.benefit-sheet) h3 {
+  display: none;
+}
+
+.benefit-sheet {
+  padding-top: 5px;
+}
+
+.benefit-hero {
+  position: relative;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 8px;
+  border: 1px solid rgba(220, 177, 82, .2);
+  border-radius: 17px;
+  background: linear-gradient(145deg, #282113, #171717 72%);
+}
+
+.benefit-hero-orbit {
+  position: absolute;
+  width: 116px;
+  height: 116px;
+  border: 1px solid rgba(231, 189, 88, .22);
+  border-radius: 50%;
+  box-shadow: 0 0 35px rgba(231, 189, 88, .09);
+}
+
+.benefit-hero-symbol {
+  position: relative;
+  z-index: 1;
+  color: #f0cb70;
+  font-size: 57px;
+  line-height: 1.15;
+  text-shadow: 0 0 24px rgba(231, 189, 88, .25);
+}
+
+.benefit-hero-label {
+  position: relative;
+  z-index: 1;
+  margin-top: 5px;
+  color: #b99a56;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.benefit-subtitle {
+  margin: 8px 0 15px;
+  color: #aaa;
+  text-align: center;
+  font-size: 11px;
+}
+
+.benefit-list {
+  display: grid;
+  gap: 9px;
+  margin-bottom: 17px;
+}
+
+.benefit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  padding: 9px 10px;
+  border: 1px solid #2c2a25;
+  border-radius: 12px;
+  background: linear-gradient(100deg, #1d1b17, #171717);
+}
+
+.benefit-icon {
+  flex: 0 0 43px;
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(231, 189, 88, .24);
+  border-radius: 12px;
+  background: #2b2417;
+  color: #e7bd58;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.benefit-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.benefit-title {
+  margin-bottom: 4px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.benefit-description {
+  color: #a5a5a5;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.benefit-cta {
+  min-height: 47px;
+  border-radius: 12px;
+  font-size: 13px;
+  box-shadow: 0 5px 18px rgba(204, 157, 54, .12);
+}
+
+@media (max-width: 360px) {
+  .modal-panel:has(.benefit-sheet) {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+
+  .benefit-row {
+    gap: 9px;
+    padding: 8px;
+  }
+
+  .benefit-description {
+    font-size: 9px;
+  }
+}
