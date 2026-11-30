@@ -139,8 +139,8 @@ def _insert_payment(values: dict) -> int:
 
 def init_payments() -> None:
     """
-    Вызывать после db.init_db().
-    Создаёт вспомогательные таблицы, не затрагивая старые данные.
+    Создаёт таблицы Telegram Stars и безопасно проверяет тип user_id.
+    Существующие заказы и платежи не удаляются.
     """
 
     db.execute(
@@ -161,7 +161,7 @@ def init_payments() -> None:
         CREATE TABLE IF NOT EXISTS xtr_orders (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             payment_id INTEGER NOT NULL UNIQUE,
-            user_id INTEGER NOT NULL,
+            user_id BIGINT NOT NULL,
             product_id INTEGER NOT NULL,
             product_title TEXT NOT NULL,
             qty INTEGER NOT NULL DEFAULT 1,
@@ -179,16 +179,34 @@ def init_payments() -> None:
         """
     )
 
+    # В PostgreSQL проверяем тип существующей колонки.
+    # Миграция выполняется только при необходимости.
+    if isinstance(db.get_connection(), db._Connection):
+        column = db.fetchone(
+            """
+            SELECT data_type
+            FROM information_schema.columns
+            WHERE table_schema = current_schema()
+              AND table_name = 'xtr_orders'
+              AND column_name = 'user_id'
+            """
+        )
+
+        if column and str(column["data_type"]).lower() != "bigint":
+            db.execute(
+                """
+                ALTER TABLE xtr_orders
+                ALTER COLUMN user_id TYPE BIGINT
+                USING user_id::BIGINT
+                """
+            )
+
     db.execute(
         """
         CREATE INDEX IF NOT EXISTS idx_xtr_orders_user
         ON xtr_orders(user_id, created_at)
         """
     )
-
-
-def _ensure_xtr_tables() -> None:
-    init_payments()
 
 
 # ============================================================
