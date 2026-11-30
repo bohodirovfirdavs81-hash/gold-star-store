@@ -1,13 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --bg: #090909;
-  --panel: #151515;
-  --panel2: #1b1b1b;
-  --gold: #e7bd58;
-  --white: #ffffff;
-  --muted: #888888;
-  --border: #303030;
+  --bg: #090611;
+  --panel: #151020;
+  --panel2: #1d1530;
+  --gold: #f4c65e;
+  --gold-light: #ffe29a;
+  --white: #fff;
+  --muted: #aaa1bd;
+  --border: rgba(190, 139, 255, .16);
+  --purple: #9b55ff;
+  --purple-light: #c18aff;
 }
 
 * {
@@ -15,12 +18,21 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  background: var(--bg);
+}
+
 body {
   margin: 0;
-  background: var(--bg);
   color: var(--white);
   font-family: 'Manrope', sans-serif;
-  font-size: 13px;
+  font-size: 14px;
+  background:
+    radial-gradient(ellipse at 50% -15%, rgba(115, 43, 190, .32), transparent 52%),
+    radial-gradient(ellipse at 100% 35%, rgba(93, 34, 154, .12), transparent 38%),
+    radial-gradient(ellipse at 0% 75%, rgba(81, 34, 130, .12), transparent 38%),
+    #090611;
+  min-height: 100vh;
 }
 
 button {
@@ -35,44 +47,65 @@ button {
   max-width: 520px;
   min-height: 100vh;
   margin: auto;
-  padding: 17px 15px 100px;
+  padding: 17px 15px 105px;
+  position: relative;
+  isolation: isolate;
 }
+
+/* Фоновое свечение */
+
+.app::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  width: 340px;
+  height: 340px;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(132, 58, 218, .13), transparent 70%);
+  filter: blur(22px);
+}
+
+/* Шапка */
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
 }
 
 .brand-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 43px;
+  height: 43px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, #f4d477, #a77b24);
-  color: #17120a;
-  font-size: 22px;
+  background: linear-gradient(145deg, #ffe49b, #d69a30 55%, #87551b);
+  color: #201329;
+  font-size: 23px;
   font-weight: 800;
+  box-shadow: 0 0 24px rgba(244, 198, 94, .22), inset 0 1px 2px #fff8;
 }
 
 .brand-name {
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 800;
-  letter-spacing: -.5px;
+  letter-spacing: -.6px;
 }
 
 .brand-subtitle {
-  color: var(--muted);
-  font-size: 11px;
-  margin-top: 2px;
+  color: #b5a8c9;
+  font-size: 12px;
+  margin-top: 3px;
 }
 
 .header-actions {
@@ -83,14 +116,15 @@ button {
 
 .icon-button,
 .language-button {
-  height: 35px;
+  height: 37px;
   border: 1px solid var(--border);
-  background: var(--panel);
-  border-radius: 10px;
+  background: rgba(27, 19, 43, .8);
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
 }
 
 .icon-button {
-  width: 36px;
+  width: 38px;
   display: grid;
   place-items: center;
 }
@@ -107,67 +141,101 @@ button {
 
 .language-button {
   padding: 0 11px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 800;
 }
 
+/* Баланс */
+
 .balance-card {
-  background: linear-gradient(135deg, #1b1b1b, #111111);
-  border: 1px solid #292929;
-  border-radius: 16px;
-  padding: 17px;
+  position: relative;
+  overflow: hidden;
+  padding: 19px;
+  border-radius: 20px;
+  border: 1px solid rgba(196, 150, 255, .25);
+  background:
+    radial-gradient(ellipse at 90% 0%, rgba(173, 101, 255, .32), transparent 48%),
+    radial-gradient(ellipse at 0% 100%, rgba(95, 45, 154, .25), transparent 55%),
+    linear-gradient(135deg, #251638, #171020 60%, #100c19);
+  box-shadow:
+    0 12px 35px rgba(0, 0, 0, .28),
+    inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+.balance-card::after {
+  content: "✦";
+  position: absolute;
+  right: 22px;
+  top: 45px;
+  font-size: 75px;
+  color: rgba(255, 220, 145, .12);
+  text-shadow: 0 0 35px rgba(201, 147, 255, .35);
+  pointer-events: none;
 }
 
 .balance-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  position: relative;
+  z-index: 1;
 }
 
 .muted-label {
-  font-size: 10px;
-  color: #999;
-  font-weight: 700;
-  letter-spacing: .65px;
+  font-size: 11px;
+  color: #c2b3d5;
+  font-weight: 800;
+  letter-spacing: .7px;
 }
 
 .cashback {
-  color: var(--gold);
-  font-size: 11px;
-  font-weight: 700;
+  color: var(--gold-light);
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .cashback span {
-  font-size: 17px;
+  font-size: 18px;
   margin-left: 3px;
 }
 
 .balance-value {
   display: flex;
   align-items: baseline;
-  gap: 7px;
-  margin: 11px 0 15px;
+  gap: 8px;
+  margin: 13px 0 17px;
+  position: relative;
+  z-index: 1;
 }
 
 .balance-value strong {
-  font-size: 30px;
+  font-size: 35px;
   font-weight: 800;
-  letter-spacing: -1.2px;
+  letter-spacing: -1.4px;
 }
 
 .balance-value span {
-  color: #a1a1a1;
-  font-size: 12px;
+  color: #c4b6d5;
+  font-size: 13px;
 }
 
 .primary-button {
   width: 100%;
-  min-height: 42px;
-  border-radius: 11px;
-  background: linear-gradient(100deg, #eac766, #c99b38);
-  color: #17120a;
+  min-height: 45px;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #ffe49a, #efbd4e 55%, #d99b31);
+  color: #25172b;
   font-weight: 800;
-  font-size: 12px;
+  font-size: 13px;
+  box-shadow: 0 5px 18px rgba(226, 172, 68, .2), inset 0 1px 0 #fff9;
+  transition: transform .15s, filter .15s;
+  position: relative;
+  z-index: 1;
+}
+
+.primary-button:active {
+  transform: scale(.98);
+  filter: brightness(.95);
 }
 
 .primary-button span {
@@ -176,52 +244,61 @@ button {
   margin-right: 5px;
 }
 
+/* Преимущества */
+
 .advantages {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 7px;
   margin: 13px 0;
 }
 
 .advantage {
-  min-height: 42px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  border: 1px solid #252525;
-  border-radius: 10px;
-  background: #111;
-  color: #c5c5c5;
+  border: 1px solid rgba(190, 139, 255, .13);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(37, 26, 55, .9), rgba(20, 15, 30, .9));
+  color: #d8cce8;
   font-size: 9px;
   white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
 }
 
 .advantage-icon {
   color: var(--gold);
   font-weight: 800;
-  font-size: 12px;
+  font-size: 13px;
 }
+
+/* Рейтинг */
 
 .rating-preview {
   display: flex;
   align-items: center;
-  gap: 11px;
-  background: #171510;
-  border: 1px solid #40351e;
-  border-radius: 13px;
-  padding: 12px;
+  gap: 12px;
+  background:
+    radial-gradient(ellipse at 0% 50%, rgba(196, 139, 48, .17), transparent 65%),
+    linear-gradient(120deg, #241a2d, #171020);
+  border: 1px solid rgba(244, 198, 94, .24);
+  border-radius: 16px;
+  padding: 13px;
   margin-bottom: 20px;
+  box-shadow: 0 7px 22px rgba(0,0,0,.16);
 }
 
 .rating-icon {
-  width: 37px;
-  height: 37px;
+  width: 42px;
+  height: 42px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
-  background: #292113;
-  font-size: 20px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #49351b, #241a24);
+  font-size: 22px;
+  box-shadow: 0 0 20px rgba(244, 198, 94, .12);
 }
 
 .rating-info {
@@ -229,85 +306,98 @@ button {
 }
 
 .rating-title {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
 }
 
 .rating-bonus {
   color: var(--gold);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 800;
   margin-top: 3px;
 }
 
 .rating-position {
-  color: #888;
-  font-size: 10px;
+  color: #a99bb9;
+  font-size: 11px;
   margin-top: 4px;
 }
 
 .rating-arrow {
-  font-size: 22px;
-  color: #888;
+  font-size: 23px;
+  color: #b7a5ca;
 }
+
+/* Категории */
 
 .category-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
-  margin-bottom: 19px;
+  gap: 8px;
+  margin-bottom: 20px;
 }
 
 .category-tab {
-  min-height: 39px;
-  background: #151515;
-  border: 1px solid #2a2a2a;
-  border-radius: 10px;
-  color: #c6c6c6;
-  font-size: 11px;
-  font-weight: 700;
+  min-height: 43px;
+  background: linear-gradient(145deg, #21182f, #151020);
+  border: 1px solid rgba(190, 139, 255, .17);
+  border-radius: 13px;
+  color: #d2c5e3;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+  transition: .2s;
 }
 
 .category-tab.active {
-  background: #282113;
-  color: var(--gold);
-  border-color: #82672e;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(188, 130, 255, .25), transparent 80%),
+    linear-gradient(145deg, #4a2b70, #29183f);
+  color: #ffe19a;
+  border-color: rgba(205, 157, 255, .55);
+  box-shadow: 0 0 20px rgba(151, 82, 222, .2), inset 0 1px 0 #fff2;
 }
+
+/* Заголовки и товары */
 
 .section-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 13px;
 }
 
 .section-heading h2,
 .content-section h2 {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 800;
   margin: 0;
 }
 
 .details-button {
   background: transparent;
-  color: #999;
-  font-size: 10px;
+  color: #c5a9ed;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .products {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
+  gap: 10px;
 }
 
 .product-card {
   min-width: 0;
-  min-height: 116px;
-  padding: 13px;
-  background: linear-gradient(145deg, #191919, #111);
-  border: 1px solid #2b2b2b;
-  border-radius: 13px;
+  min-height: 120px;
+  padding: 14px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(148, 79, 208, .15), transparent 65%),
+    linear-gradient(145deg, #21182f, #15101f);
+  border: 1px solid rgba(190, 139, 255, .18);
+  border-radius: 16px;
   text-align: left;
+  box-shadow: 0 7px 20px rgba(0,0,0,.15), inset 0 1px 0 rgba(255,255,255,.035);
   transition: border-color .15s, transform .15s;
 }
 
@@ -316,42 +406,43 @@ button {
 }
 
 .product-card:hover {
-  border-color: #8b6d2e;
+  border-color: rgba(244, 198, 94, .5);
 }
 
 .product-amount {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .product-star {
   color: var(--gold);
-  font-size: 19px;
+  font-size: 20px;
+  text-shadow: 0 0 15px rgba(244, 198, 94, .35);
 }
 
 .product-quantity {
-  font-family: 'Roboto', sans-serif;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -.6px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -.7px;
 }
 
 .product-label {
-  color: #a2a2a2;
-  font-size: 10px;
-  margin: 1px 0 11px 27px;
+  color: #b4a5c6;
+  font-size: 11px;
+  margin: 2px 0 12px 28px;
 }
 
 .product-price {
   display: inline-flex;
   align-items: center;
-  padding: 5px 9px;
-  border: 1px solid #555;
-  border-radius: 7px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #fff;
+  padding: 6px 10px;
+  border: 1px solid rgba(244, 198, 94, .25);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold-light);
+  background: rgba(244, 198, 94, .07);
 }
 
 .loading,
@@ -359,37 +450,41 @@ button {
   grid-column: 1 / -1;
   padding: 28px 12px;
   text-align: center;
-  color: #888;
+  color: #a99bb9;
   font-size: 12px;
 }
+
+/* Остальные разделы */
 
 .content-section {
   margin-top: 20px;
 }
 
 .section-description {
-  color: #999;
+  color: #b3a6c3;
   font-size: 12px;
+  line-height: 1.6;
 }
 
 .info-card,
 .profile-card,
 .profile-stats {
-  background: var(--panel);
+  background: linear-gradient(145deg, #21182f, #15101f);
   border: 1px solid var(--border);
-  border-radius: 13px;
-  padding: 14px;
+  border-radius: 16px;
+  padding: 15px;
   margin-top: 13px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
 }
 
 .info-title {
   font-weight: 800;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .info-card p {
-  color: #aaa;
-  line-height: 1.6;
+  color: #b7a9c8;
+  line-height: 1.65;
 }
 
 .profile-card {
@@ -399,24 +494,26 @@ button {
 }
 
 .profile-avatar {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #342916;
-  color: var(--gold);
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #ffe49a, #b67a27);
+  color: #21142a;
   display: grid;
   place-items: center;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 800;
+  box-shadow: 0 0 20px rgba(244, 198, 94, .15);
 }
 
 .profile-name {
   font-weight: 800;
+  font-size: 15px;
 }
 
 .profile-id {
-  color: #888;
-  font-size: 10px;
+  color: #a99bb9;
+  font-size: 11px;
   margin-top: 4px;
 }
 
@@ -433,7 +530,7 @@ button {
 }
 
 .profile-stats span {
-  color: #888;
+  color: #aa9bbd;
   font-size: 10px;
 }
 
@@ -445,16 +542,16 @@ button {
   display: flex;
   width: 100%;
   justify-content: space-between;
-  padding: 15px 4px;
+  padding: 16px 5px;
   background: transparent;
-  border-bottom: 1px solid #242424;
+  border-bottom: 1px solid rgba(190, 139, 255, .13);
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .profile-action span {
-  color: #888;
-  font-size: 18px;
+  color: var(--gold);
+  font-size: 19px;
 }
 
 .history-list {
@@ -462,11 +559,11 @@ button {
 }
 
 .history-item {
-  background: var(--panel);
+  background: linear-gradient(145deg, #21182f, #15101f);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px;
-  margin-bottom: 8px;
+  border-radius: 13px;
+  padding: 13px;
+  margin-bottom: 9px;
 }
 
 .history-item strong {
@@ -475,9 +572,11 @@ button {
 }
 
 .history-item span {
-  color: #888;
+  color: #aa9bbd;
   font-size: 10px;
 }
+
+/* Нижняя навигация */
 
 .bottom-nav {
   position: fixed;
@@ -487,12 +586,14 @@ button {
   transform: translateX(-50%);
   width: 100%;
   max-width: 520px;
-  min-height: 67px;
+  min-height: 70px;
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-  background: rgba(13, 13, 13, .97);
-  border-top: 1px solid #292929;
+  background: rgba(15, 10, 24, .94);
+  border-top: 1px solid rgba(190, 139, 255, .18);
+  backdrop-filter: blur(18px);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
+  box-shadow: 0 -8px 30px rgba(0,0,0,.2);
 }
 
 .nav-item {
@@ -502,7 +603,7 @@ button {
   justify-content: center;
   gap: 3px;
   background: transparent;
-  color: #777;
+  color: #8e829e;
 }
 
 .nav-item span {
@@ -510,17 +611,20 @@ button {
 }
 
 .nav-item small {
-  font-size: 9px;
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .nav-item.active {
   color: var(--gold);
+  text-shadow: 0 0 15px rgba(244, 198, 94, .28);
 }
 
 .hidden {
   display: none !important;
 }
+
+/* Модальные окна */
 
 .modal {
   position: fixed;
@@ -529,7 +633,8 @@ button {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(0,0,0,.7);
+  background: rgba(4, 2, 9, .78);
+  backdrop-filter: blur(7px);
 }
 
 .modal-panel {
@@ -538,10 +643,13 @@ button {
   max-width: 520px;
   max-height: 82vh;
   overflow-y: auto;
-  padding: 25px 18px 28px;
-  background: #171717;
-  border: 1px solid #333;
-  border-radius: 20px 20px 0 0;
+  padding: 27px 18px 30px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(139, 70, 204, .2), transparent 60%),
+    #191224;
+  border: 1px solid rgba(190, 139, 255, .25);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 40px rgba(0,0,0,.35);
 }
 
 .modal-close {
@@ -549,31 +657,36 @@ button {
   top: 12px;
   right: 14px;
   background: transparent;
-  color: #aaa;
-  font-size: 24px;
+  color: #c5b6d5;
+  font-size: 25px;
 }
 
 .modal-panel h3 {
-  font-size: 17px;
+  font-size: 18px;
   margin: 0 30px 16px 0;
 }
 
 .modal-panel p {
-  color: #aaa;
-  line-height: 1.6;
+  color: #c0b2d0;
+  line-height: 1.65;
 }
 
 .modal-panel input {
   width: 100%;
-  min-height: 43px;
+  min-height: 44px;
   margin: 8px 0 12px;
   padding: 0 12px;
   color: #fff;
-  background: #101010;
-  border: 1px solid #393939;
-  border-radius: 9px;
+  background: #100b18;
+  border: 1px solid rgba(190, 139, 255, .25);
+  border-radius: 11px;
   outline: none;
   font: inherit;
+}
+
+.modal-panel input:focus {
+  border-color: var(--purple-light);
+  box-shadow: 0 0 0 3px rgba(155, 85, 255, .12);
 }
 
 .modal-panel .primary-button {
@@ -583,12 +696,13 @@ button {
 .toast {
   position: fixed;
   z-index: 20;
-  bottom: 85px;
+  bottom: 88px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 10px 16px;
-  border-radius: 9px;
-  background: #292929;
+  padding: 11px 16px;
+  border-radius: 11px;
+  background: #332344;
+  border: 1px solid rgba(190, 139, 255, .25);
   color: #fff;
   font-size: 11px;
   opacity: 0;
@@ -596,146 +710,21 @@ button {
   transition: opacity .2s;
   max-width: 90%;
   text-align: center;
+  box-shadow: 0 8px 25px rgba(0,0,0,.3);
 }
 
 .toast.show {
   opacity: 1;
 }
 
-@media (max-width: 360px) {
-  .app {
-    padding-left: 11px;
-    padding-right: 11px;
-  }
-
-  .product-card {
-    padding: 10px;
-  }
-
-  .product-quantity {
-    font-size: 22px;
-  }
-
-  .advantage {
-    font-size: 8px;
-  }
-}
-
-/* Увеличенная типографика Gold Star */
-
-body {
-  font-size: 14px;
-}
-
-.brand-name {
-  font-size: 18px;
-}
-
-.brand-subtitle {
-  font-size: 13px;
-}
-
-.language-button {
-  font-size: 12px;
-}
-
-.muted-label {
-  font-size: 12px;
-}
-
-.cashback {
-  font-size: 13px;
-}
-
-.balance-value strong {
-  font-size: 34px;
-}
-
-.balance-value span {
-  font-size: 14px;
-}
-
-.primary-button {
-  font-size: 14px;
-}
-
-.advantage {
-  font-size: 10px;
-}
-
-.advantage-icon {
-  font-size: 14px;
-}
-
-.rating-title {
-  font-size: 14px;
-}
-
-.rating-bonus {
-  font-size: 13px;
-}
-
-.rating-position {
-  font-size: 12px;
-}
-
-.category-tab {
-  font-size: 13px;
-}
-
-.section-heading h2,
-.content-section h2 {
-  font-size: 18px;
-}
-
-.details-button {
-  font-size: 12px;
-}
-
-.product-quantity {
-  font-size: 27px;
-}
-
-.product-label {
-  font-size: 12px;
-}
-
-.product-price {
-  font-size: 13px;
-}
-
-.nav-item small {
-  font-size: 10px;
-}
-
-.profile-name {
-  font-size: 14px;
-}
-
-.profile-id {
-  font-size: 12px;
-}
-
-.profile-stats span {
-  font-size: 11px;
-}
-
-.profile-stats strong {
-  font-size: 13px;
-}
-
-/* Информационные окна категорий Gold Star */
+/* Информационные окна категорий */
 
 .modal-panel:has(.benefit-sheet) {
   padding: 24px 18px 26px;
   background:
-    radial-gradient(
-      ellipse at 50% 0%,
-      rgba(205, 158, 54, .12),
-      transparent 48%
-    ),
-    #151515;
-  border-color: #55421f;
+    radial-gradient(ellipse at 50% 0%, rgba(160, 88, 230, .24), transparent 55%),
+    #191224;
+  border-color: rgba(190, 139, 255, .28);
 }
 
 .modal-panel:has(.benefit-sheet) h3 {
@@ -748,242 +737,115 @@ body {
 
 .benefit-hero {
   position: relative;
-  min-height: 132px;
+  min-height: 140px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  margin-bottom: 8px;
-  border: 1px solid rgba(220, 177, 82, .2);
-  border-radius: 17px;
-  background: linear-gradient(145deg, #282113, #171717 72%);
+  margin-bottom: 10px;
+  border: 1px solid rgba(190, 139, 255, .24);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(175, 105, 255, .3), transparent 60%),
+    linear-gradient(145deg, #39204f, #1a1226 75%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
 }
 
 .benefit-hero-orbit {
   position: absolute;
-  width: 116px;
-  height: 116px;
-  border: 1px solid rgba(231, 189, 88, .22);
+  width: 118px;
+  height: 118px;
+  border: 1px solid rgba(222, 186, 255, .25);
   border-radius: 50%;
-  box-shadow: 0 0 35px rgba(231, 189, 88, .09);
+  box-shadow: 0 0 35px rgba(172, 102, 255, .18);
 }
 
 .benefit-hero-symbol {
   position: relative;
-  z-index: 1;
-  color: #f0cb70;
-  font-size: 57px;
-  line-height: 1.15;
-  text-shadow: 0 0 24px rgba(231, 189, 88, .25);
+  font-size: 48px;
+  filter: drop-shadow(0 0 18px rgba(255, 218, 140, .3));
 }
 
 .benefit-hero-label {
   position: relative;
-  z-index: 1;
   margin-top: 5px;
-  color: #b99a56;
-  font-size: 9px;
+  color: var(--gold-light);
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 2px;
 }
 
 .benefit-subtitle {
-  margin: 8px 0 15px;
-  color: #aaa;
-  text-align: center;
-  font-size: 11px;
+  color: #bcaed0;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .benefit-list {
   display: grid;
   gap: 9px;
-  margin-bottom: 17px;
+  margin: 15px 0;
 }
 
 .benefit-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 66px;
-  padding: 9px 10px;
-  border: 1px solid #2c2a25;
-  border-radius: 12px;
-  background: linear-gradient(100deg, #1d1b17, #171717);
+  gap: 11px;
+  padding: 11px;
+  border: 1px solid rgba(190, 139, 255, .14);
+  border-radius: 13px;
+  background: rgba(255,255,255,.025);
 }
 
 .benefit-icon {
-  flex: 0 0 43px;
-  width: 43px;
-  height: 43px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(231, 189, 88, .24);
-  border-radius: 12px;
-  background: #2b2417;
-  color: #e7bd58;
-  font-size: 22px;
-  font-weight: 700;
+  border-radius: 11px;
+  background: rgba(155, 85, 255, .13);
+  font-size: 18px;
 }
 
 .benefit-copy {
-  min-width: 0;
   flex: 1;
 }
 
 .benefit-title {
-  margin-bottom: 4px;
-  color: #fff;
   font-size: 12px;
   font-weight: 800;
 }
 
 .benefit-description {
-  color: #a5a5a5;
+  color: #a99bb9;
   font-size: 10px;
-  line-height: 1.45;
-}
-
-.benefit-cta {
-  min-height: 47px;
-  border-radius: 12px;
-  font-size: 13px;
-  box-shadow: 0 5px 18px rgba(204, 157, 54, .12);
-}
-
-@media (max-width: 360px) {
-  .modal-panel:has(.benefit-sheet) {
-    padding-left: 13px;
-    padding-right: 13px;
-  }
-
-  .benefit-row {
-    gap: 9px;
-    padding: 8px;
-  }
-
-  .benefit-description {
-    font-size: 9px;
-  }
-}
-
-
-/* GOLD STAR — новый компактный стиль окна «Подробнее» */
-
-.modal-panel:has(.benefit-sheet) {
-  max-height: 76vh;
-  padding: 22px 17px 20px;
-  overflow-y: auto;
-  background: #121212;
-  border: 1px solid rgba(218, 176, 78, 0.3);
-  border-radius: 22px 22px 0 0;
-  box-shadow: 0 -12px 45px rgba(0, 0, 0, 0.4);
-}
-
-/* Заголовок */
-.modal-panel:has(.benefit-sheet) h3 {
-  display: block;
-  margin: 0 35px 5px 0;
-  color: #f2d17d;
-  font-size: 19px;
-  font-weight: 800;
-}
-
-/* Закрытие */
-.modal-panel:has(.benefit-sheet) .modal-close {
-  top: 13px;
-  right: 15px;
-  color: #aaa;
-}
-
-/* Убираем большую иллюстрацию */
-.modal-panel:has(.benefit-sheet) .benefit-hero {
-  display: none;
-}
-
-.benefit-sheet {
-  padding-top: 0;
-}
-
-/* Подзаголовок */
-.benefit-subtitle {
-  margin: 0 0 19px;
-  color: #929292;
-  text-align: left;
-  font-size: 11px;
   line-height: 1.5;
+  margin-top: 3px;
 }
 
-/* Список преимуществ */
-.benefit-list {
-  display: grid;
-  gap: 10px;
-  margin-bottom: 19px;
-}
-
-.benefit-row {
-  min-height: 65px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid #292929;
-  border-radius: 13px;
-  background: #191919;
-  transition: border-color 0.2s ease;
-}
-
-.benefit-icon {
-  flex: 0 0 39px;
-  width: 39px;
-  height: 39px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(218, 176, 78, 0.3);
-  border-radius: 11px;
-  background: #282115;
-  color: #e7bd58;
-  font-size: 20px;
-}
-
-.benefit-title {
-  margin-bottom: 4px;
-  color: #f5f5f5;
-  font-size: 12px;
-  font-weight: 750;
-}
-
-.benefit-description {
-  color: #999;
-  font-size: 10px;
-  line-height: 1.45;
-}
-
-/* Кнопка */
 .benefit-cta {
-  width: 100%;
-  min-height: 48px;
-  margin-top: 2px;
-  border: none;
-  border-radius: 12px;
-  background: linear-gradient(100deg, #e6bd60, #c99b37);
-  color: #17120a;
-  font-size: 13px;
-  font-weight: 800;
-  box-shadow: 0 5px 18px rgba(204, 157, 54, 0.13);
+  margin-top: 8px;
 }
 
 @media (max-width: 360px) {
-  .modal-panel:has(.benefit-sheet) {
-    padding: 19px 13px 17px;
+  .app {
+    padding-left: 11px;
+    padding-right: 11px;
   }
 
-  .benefit-row {
-    gap: 9px;
-    padding: 9px;
+  .product-card {
+    padding: 11px;
   }
 
-  .benefit-description {
-    font-size: 9px;
+  .product-quantity {
+    font-size: 23px;
+  }
+
+  .advantage {
+    font-size: 8px;
+  }
+
+  .balance-value strong {
+    font-size: 31px;
   }
 }
