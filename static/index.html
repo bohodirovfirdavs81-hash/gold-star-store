@@ -1,341 +1,166 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#090909">
   <title>Gold Star</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="/static/style.css">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
-
 <body>
-<div class="app-shell">
+  <div class="app">
 
-  <header class="topbar">
-    <a class="brand" href="#">
-      <span class="brand-mark">★</span>
-      <span>GOLD <b>STAR</b></span>
-    </a>
-    <button class="icon-button" id="languageButton">RU</button>
-  </header>
-
-  <main>
-
-    <!-- Проверка доступа -->
-    <section id="accessScreen" class="screen center-screen hidden">
-      <div class="status-symbol">✦</div>
-      <h1>Gold Star</h1>
-      <p id="accessMessage">Проверяем доступ к магазину…</p>
-      <button class="primary-button hidden" id="retryButton">Повторить</button>
-    </section>
-
-    <!-- Главная -->
-    <section id="homeScreen" class="screen">
-      <div class="welcome-row">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">G</div>
         <div>
-          <p class="eyebrow">ВАШ МАГАЗИН TELEGRAM</p>
-          <h1 id="welcomeName">Добро пожаловать</h1>
+          <div class="brand-name">Gold Star</div>
+          <div class="brand-subtitle">Добро пожаловать</div>
         </div>
-
-        <button class="support-button" id="supportButton">
-          <span class="support-dot"></span>
-          Поддержка
-        </button>
       </div>
 
-      <article class="balance-card">
+      <div class="header-actions">
+        <button class="icon-button" id="supportButton" aria-label="Поддержка">
+          <svg viewBox="0 0 24 24"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 12h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2z"/><path d="M20 12h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2z"/><path d="M17 19c-.8 1-2 1.5-4 1.5"/></svg>
+        </button>
+        <button class="language-button" id="languageButton">🇷🇺 RU</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="balance-card">
         <div class="balance-top">
-          <span>Мой баланс</span>
-          <span class="balance-live"><i></i> GOLD STAR</span>
+          <span class="muted-label">ОСНОВНОЙ БАЛАНС</span>
+          <span class="cashback">Кешбэк 1% <span>›</span></span>
         </div>
 
         <div class="balance-value">
-          <strong id="balanceValue">—</strong>
+          <strong id="balanceValue">0</strong>
           <span>сум</span>
         </div>
 
-        <div class="balance-bottom">
-          <span>Ваш кошелёк</span>
-          <button class="small-gold-button" data-action="topup">
-            ＋ Пополнить
-          </button>
-        </div>
-      </article>
-
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">ПОКУПКИ</p>
-          <h2>Быстрый доступ</h2>
-        </div>
-      </div>
-
-      <div class="quick-grid">
-        <button class="quick-card" data-tab="catalog">
-          <span class="quick-icon">★</span>
-          <b>Каталог</b>
-          <small>Выбрать товар</small>
-          <span class="quick-arrow">↗</span>
+        <button class="primary-button" id="topupButton">
+          <span>＋</span> Пополнить баланс
         </button>
+      </section>
 
-        <button class="quick-card" data-action="topup">
-          <span class="quick-icon">↗</span>
-          <b>Пополнение</b>
-          <small>На ваш баланс</small>
-          <span class="quick-arrow">↗</span>
-        </button>
-      </div>
-
-      <div class="section-heading compact-heading">
-        <div>
-          <p class="eyebrow">АККАУНТ</p>
-          <h2>Моя активность</h2>
+      <section class="advantages">
+        <div class="advantage">
+          <span class="advantage-icon">✓</span>
+          <span>Быстрая доставка</span>
         </div>
-        <button class="text-button" data-tab="profile">Профиль ↗</button>
-      </div>
-
-      <div class="stats-grid">
-        <div class="stat-card">
-          <span>Заказы</span>
-          <b id="ordersCount">—</b>
+        <div class="advantage">
+          <span class="advantage-icon">◆</span>
+          <span>Надёжно</span>
         </div>
-
-        <div class="stat-card">
-          <span>Покупки</span>
-          <b id="spentValue">—</b>
+        <div class="advantage">
+          <span class="advantage-icon">₽</span>
+          <span>Низкие цены</span>
         </div>
-      </div>
+      </section>
 
-      <p class="footnote">
-        Безопасные покупки и поддержка пользователей Gold Star.
-      </p>
-    </section>
-
-    <!-- Каталог -->
-    <section id="catalogScreen" class="screen hidden">
-      <div class="page-heading">
-        <p class="eyebrow">ВЫБЕРИТЕ ТОВАР</p>
-        <h1>Каталог</h1>
-        <p class="muted">Актуальные товары магазина</p>
-      </div>
-
-      <div class="category-strip" id="categoryList"></div>
-
-      <div class="catalog-toolbar">
-        <span id="catalogCount">Загрузка товаров…</span>
-        <button class="text-button" id="refreshProducts">Обновить ↻</button>
-      </div>
-
-      <div id="productGrid" class="product-grid"></div>
-
-      <div id="catalogEmpty" class="empty-state hidden">
-        <span>✦</span>
-        <b>Пока нет товаров</b>
-        <small>Попробуйте выбрать другую категорию.</small>
-      </div>
-    </section>
-
-    <!-- Рейтинг -->
-    <section id="ratingScreen" class="screen hidden">
-      <div class="page-heading">
-        <p class="eyebrow">СООБЩЕСТВО GOLD STAR</p>
-        <h1>Рейтинг</h1>
-        <p class="muted">Еженедельный рейтинг покупателей</p>
-      </div>
-
-      <div class="notice-card">
-        <span class="notice-icon">✦</span>
-        <div>
-          <b>Рейтинг пока недоступен</b>
-          <p>
-            В текущем API нет серверного метода рейтинга.
-            Подключение результатов требует отдельного маршрута.
-          </p>
+      <section class="rating-preview">
+        <div class="rating-icon">🏆</div>
+        <div class="rating-info">
+          <div class="rating-title">Топ-3 покупателя недели</div>
+          <div class="rating-bonus">Бонус 10 000 сум</div>
+          <div class="rating-position" id="ratingPosition">Ваш рейтинг: —</div>
         </div>
-      </div>
+        <span class="rating-arrow">›</span>
+      </section>
 
-      <div class="prize-list">
-        <div>
-          <span class="place place-one">1</span>
-          <b>1 место</b>
-          <strong>5 000 сум</strong>
-        </div>
-        <div>
-          <span class="place place-two">2</span>
-          <b>2 место</b>
-          <strong>3 000 сум</strong>
-        </div>
-        <div>
-          <span class="place place-three">3</span>
-          <b>3 место</b>
-          <strong>2 000 сум</strong>
-        </div>
-      </div>
-
-      <p class="footnote">
-        Призы отображены как заявленная структура.
-        Начисление пока не подключено.
-      </p>
-    </section>
-
-    <!-- Бонусы -->
-    <section id="bonusesScreen" class="screen hidden">
-      <div class="page-heading">
-        <p class="eyebrow">ПРИГЛАШАЙТЕ ДРУЗЕЙ</p>
-        <h1>Бонусы</h1>
-        <p class="muted">Получайте бонусы за приглашения</p>
-      </div>
-
-      <div class="bonus-card">
-        <span class="bonus-star">★</span>
-        <div>
-          <b>250 сум</b>
-          <p>После запуска бота другом и подтверждения подписки.</p>
-        </div>
-      </div>
-
-      <div class="bonus-card">
-        <span class="bonus-star">★</span>
-        <div>
-          <b>Ещё 500 сум</b>
-          <p>После первого успешного пополнения приглашённого друга.</p>
-        </div>
-      </div>
-
-      <div class="notice-card">
-        <span class="notice-icon">i</span>
-        <div>
-          <b>Реферальная система не подключена</b>
-          <p>
-            В текущем API отсутствуют маршруты для ссылки,
-            статистики и начисления бонусов.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Профиль -->
-    <section id="profileScreen" class="screen hidden">
-      <div class="page-heading">
-        <p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p>
-        <h1>Профиль</h1>
-      </div>
-
-      <div class="profile-card">
-        <div class="avatar" id="profileAvatar">G</div>
-
-        <div class="profile-identity">
-          <b id="profileName">Пользователь</b>
-          <span id="profileUsername">Telegram аккаунт</span>
+      <section class="catalog-section" id="shopSection">
+        <div class="category-tabs">
+          <button class="category-tab active" data-category="stars">⭐ Stars</button>
+          <button class="category-tab" data-category="gifts">🎁 Gifts</button>
+          <button class="category-tab" data-category="premium">💎 Premium</button>
         </div>
 
-        <span class="profile-status">АКТИВЕН</span>
-      </div>
-
-      <div class="profile-metrics">
-        <div>
-          <span>Баланс</span>
-          <b id="profileBalance">—</b>
+        <div class="section-heading">
+          <h2 id="catalogTitle">Telegram Stars</h2>
+          <button class="details-button" id="detailsButton">Подробнее ⓘ</button>
         </div>
 
-        <div>
-          <span>Заказы</span>
-          <b id="profileOrders">—</b>
+        <div class="products" id="products">
+          <div class="loading">Загрузка товаров...</div>
+        </div>
+      </section>
+
+      <section class="content-section hidden" id="ratingSection">
+        <h2>🏆 Рейтинг покупателей</h2>
+        <p class="section-description">Топ-3 покупателя недели получают бонусы.</p>
+        <div class="empty-state">Рейтинг пока недоступен.</div>
+      </section>
+
+      <section class="content-section hidden" id="bonusesSection">
+        <h2>🎁 Бонусы</h2>
+        <div class="info-card">
+          <div class="info-title">Приглашай друзей</div>
+          <p>Получай бонусы за приглашённых друзей после выполнения условий программы.</p>
+          <button class="primary-button" id="inviteButton">Пригласить друга</button>
+        </div>
+      </section>
+
+      <section class="content-section hidden" id="profileSection">
+        <h2>Профиль</h2>
+        <div class="profile-card">
+          <div class="profile-avatar" id="profileAvatar">G</div>
+          <div>
+            <div class="profile-name" id="profileName">Пользователь</div>
+            <div class="profile-id" id="profileId">Telegram ID: —</div>
+          </div>
         </div>
 
-        <div>
-          <span>Потрачено</span>
-          <b id="profileSpent">—</b>
+        <div class="profile-stats">
+          <div><span>Баланс</span><strong id="profileBalance">0 сум</strong></div>
+          <div><span>Заказы</span><strong id="ordersCount">0</strong></div>
+          <div><span>Бонусы</span><strong id="profileBonuses">0 сум</strong></div>
         </div>
+
+        <button class="profile-action" id="historyButton">История операций <span>›</span></button>
+        <button class="profile-action" id="profileSupportButton">Поддержка <span>›</span></button>
+      </section>
+
+      <section class="content-section hidden" id="historySection">
+        <div class="section-heading">
+          <h2>История операций</h2>
+          <button class="details-button" id="backProfile">Назад</button>
+        </div>
+        <div id="historyList" class="history-list">
+          <div class="loading">Загрузка истории...</div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-page="shopSection">
+        <span>▦</span><small>Магазин</small>
+      </button>
+      <button class="nav-item" data-page="shopSection" data-open-catalog="true">
+        <span>◇</span><small>Каталог</small>
+      </button>
+      <button class="nav-item" data-page="ratingSection">
+        <span>🏆</span><small>Рейтинг</small>
+      </button>
+      <button class="nav-item" data-page="bonusesSection">
+        <span>🎁</span><small>Бонусы</small>
+      </button>
+      <button class="nav-item" data-page="profileSection">
+        <span>♙</span><small>Профиль</small>
+      </button>
+    </nav>
+
+    <div class="modal hidden" id="modal">
+      <div class="modal-panel">
+        <button class="modal-close" id="modalClose">×</button>
+        <div id="modalContent"></div>
       </div>
-
-      <div class="menu-list">
-        <button data-action="history">
-          <span class="menu-icon">▤</span>
-          <span>
-            <b>История операций</b>
-            <small>Заказы и пополнения</small>
-          </span>
-          <i>›</i>
-        </button>
-
-        <button data-action="topup">
-          <span class="menu-icon">＋</span>
-          <span>
-            <b>Пополнить баланс</b>
-            <small>Создать заявку на пополнение</small>
-          </span>
-          <i>›</i>
-        </button>
-
-        <button id="profileSupport">
-          <span class="menu-icon">◉</span>
-          <span>
-            <b>Поддержка</b>
-            <small>Связаться с оператором</small>
-          </span>
-          <i>›</i>
-        </button>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Нижняя навигация -->
-  <nav class="bottom-nav">
-    <button class="nav-item active" data-tab="home">
-      <span>⌂</span>
-      <small>Магазин</small>
-    </button>
-
-    <button class="nav-item" data-tab="catalog">
-      <span>▦</span>
-      <small>Каталог</small>
-    </button>
-
-    <button class="nav-item" data-tab="rating">
-      <span>♛</span>
-      <small>Рейтинг</small>
-    </button>
-
-    <button class="nav-item" data-tab="bonuses">
-      <span>✧</span>
-      <small>Бонусы</small>
-    </button>
-
-    <button class="nav-item" data-tab="profile">
-      <span>◉</span>
-      <small>Профиль</small>
-    </button>
-  </nav>
-
-</div>
-
-<!-- Модальное окно -->
-<div class="modal-backdrop hidden" id="modalBackdrop">
-  <section class="modal" role="dialog" aria-modal="true">
-    <div class="modal-grabber"></div>
-
-    <div class="modal-header">
-      <div>
-        <p class="eyebrow" id="modalEyebrow">GOLD STAR</p>
-        <h2 id="modalTitle">Оформление</h2>
-      </div>
-
-      <button class="close-button" id="closeModal">×</button>
     </div>
 
-    <div id="modalContent"></div>
-  </section>
-</div>
+    <div class="toast" id="toast"></div>
+  </div>
 
-<div class="toast" id="toast" role="status"></div>
-
-<script src="/static/script.js"></script>
+  <script src="/static/script.js"></script>
 </body>
 </html>
