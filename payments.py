@@ -139,7 +139,7 @@ def _insert_payment(values: dict) -> int:
 
 def init_payments() -> None:
     """
-    Создаёт таблицы Telegram Stars и безопасно проверяет тип user_id.
+    Создаёт таблицы Telegram Stars.
     Существующие заказы и платежи не удаляются.
     """
 
@@ -179,8 +179,8 @@ def init_payments() -> None:
         """
     )
 
-    # В PostgreSQL проверяем тип существующей колонки.
-    # Миграция выполняется только при необходимости.
+    # PostgreSQL: безопасно приводим старую колонку INTEGER к BIGINT.
+    # SQLite уже поддерживает BIGINT и не требует миграции.
     if isinstance(db.get_connection(), db._Connection):
         column = db.fetchone(
             """
@@ -207,6 +207,10 @@ def init_payments() -> None:
         ON xtr_orders(user_id, created_at)
         """
     )
+
+
+def _ensure_xtr_tables() -> None:
+    init_payments()
 
 
 # ============================================================
@@ -848,6 +852,28 @@ def validate_xtr_pre_checkout(query: Any) -> tuple[bool, str]:
         return False, "Не удалось проверить платёж"
 
 
+def _get_existing_xtr_order(
+    payment_id: int,
+    telegram_charge_id: str,
+) -> dict | None:
+    """
+    Ищет уже созданный заказ по ID платежа или Telegram charge ID.
+    """
+
+    order = db.fetchone(
+        """
+        SELECT *
+        FROM xtr_orders
+        WHERE payment_id = ?
+           OR telegram_charge_id = ?
+        LIMIT 1
+        """,
+        (payment_id, telegram_charge_id),
+    )
+
+    return _dict(order)
+
+
 def process_xtr_success(
     user_id: int,
     currency: str,
@@ -857,11 +883,14 @@ def process_xtr_success(
     provider_charge_id: str = "",
 ) -> dict:
     """
-    Обрабатывает успешный платёж Telegram.
+    Обрабатывает успешный платёж Telegram Stars.
 
-    Повторный update не создаёт повторный заказ.
-    Если товар закончился после оплаты, платёж сохраняется,
-    а заказ получает статус paid_unfulfilled.
+    Повторная обработка одного платежа не создаёт второй заказ.
+    PostgreSQL блокирует строку платежа до завершения транзакции.
+    SQLite использует BEGIN IMMEDIATE через db.transaction().
+
+    Если товар закончился после оплаты, заказ сохраняется
+    со статусом paid_unfulfilled для ручной обработки.
     """
 
     user_id = _int(user_id)
@@ -900,8 +929,7 @@ def process_xtr_success(
                 "order": _dict(duplicate),
             }
 
-        payment = db.fetchone(
-            """
+        payment_sql = """
             SELECT *
             FROM payments
             WHERE payload = ?
@@ -910,15 +938,39 @@ def process_xtr_success(
               AND payment_type = 'product'
               AND currency = 'XTR'
             LIMIT 1
-            """,
+        """
+
+        # PostgreSQL: блокируем строку платежа.
+        # Второй webhook для этого платежа дождётся первого.
+        if isinstance(db.get_connection(), db._Connection):
+            payment_sql += " FOR UPDATE"
+
+        payment = db.fetchone(
+            payment_sql,
             (invoice_payload, user_id),
         )
 
         if payment is None:
             raise PaymentError("Запись платежа не найдена")
 
+        payment_id = _int(payment["id"])
+
         if _int(payment["amount"]) != total_amount:
             raise PaymentError("Сумма успешного платежа не совпадает")
+
+        # Проверяем заказ после блокировки платежа.
+        existing_order = _get_existing_xtr_order(
+            payment_id,
+            telegram_charge_id,
+        )
+
+        if existing_order:
+            return {
+                "ok": True,
+                "duplicate": True,
+                "fulfilled": existing_order["status"] == "paid",
+                "order": existing_order,
+            }
 
         if payment["status"] != "pending":
             raise PaymentError("Платёж уже обработан")
@@ -929,7 +981,7 @@ def process_xtr_success(
             FROM xtr_invoice_items
             WHERE payment_id = ?
             """,
-            (_int(payment["id"]),),
+            (payment_id,),
         )
 
         if item is None:
@@ -940,14 +992,19 @@ def process_xtr_success(
         product_title = str(item["product_title"])
         recipient = str(item["recipient"] or "")
 
+        if quantity < 1 or quantity > MAX_XTR_QUANTITY:
+            raise PaymentError("Некорректное количество товара")
+
         timestamp = _now()
         order_status = "paid_unfulfilled"
         problem = "Требуется ручная проверка наличия товара"
 
         product_row = db.fetchone(
             """
-            SELECT p.*, c.slug AS category_slug,
-                   c.active AS category_active
+            SELECT
+                p.*,
+                c.slug AS category_slug,
+                c.active AS category_active
             FROM products p
             LEFT JOIN categories c ON c.id = p.category_id
             WHERE p.id = ?
@@ -960,8 +1017,12 @@ def process_xtr_success(
 
             product_is_valid = (
                 _int(product.get("active")) == 1
-                and str(product.get("fulfillment_mode") or "").lower() == "xtr"
-                and str(product.get("category_slug") or "").lower() == "other"
+                and str(
+                    product.get("fulfillment_mode") or ""
+                ).lower() == "xtr"
+                and str(
+                    product.get("category_slug") or ""
+                ).lower() == "other"
                 and _int(product.get("category_active")) == 1
             )
 
@@ -993,16 +1054,17 @@ def process_xtr_success(
                         order_status = "paid"
                         problem = ""
                     else:
-                        problem = "Недостаточно товара после подтверждения оплаты"
+                        problem = (
+                            "Недостаточно товара после подтверждения оплаты"
+                        )
             else:
                 problem = "Товар или категория больше неактивны"
         else:
             problem = "Товар не найден после успешной оплаты"
 
-        # Сначала фиксируем факт успешной оплаты в той же транзакции,
-        # что и запись заказа. При ошибке всё откатывается.
+        # Сохраняем успешный платёж и заказ одной транзакцией.
         _update_payment(
-            _int(payment["id"]),
+            payment_id,
             {
                 "status": "paid",
                 "provider_payment_id": provider_charge_id or None,
@@ -1033,7 +1095,7 @@ def process_xtr_success(
             VALUES (?, ?, ?, ?, ?, ?, ?, 'XTR', ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                _int(payment["id"]),
+                payment_id,
                 user_id,
                 product_id,
                 product_title,
@@ -1061,7 +1123,7 @@ def process_xtr_success(
             logger.error(
                 "Paid Telegram Stars order needs manual review: "
                 "payment_id=%s user_id=%s product_id=%s charge_id=%s",
-                payment["id"],
+                payment_id,
                 user_id,
                 product_id,
                 telegram_charge_id,
