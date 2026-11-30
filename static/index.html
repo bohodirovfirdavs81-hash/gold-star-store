@@ -13,6 +13,65 @@
 
   <link rel="stylesheet" href="/static/style.css">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-user {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .header-avatar {
+      width: 46px;
+      height: 46px;
+      min-width: 46px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #e7bd58, #9b55ff);
+      color: #ffffff;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .header-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .header-greeting {
+      min-width: 0;
+    }
+
+    .header-greeting-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #a9a0b5;
+    }
+
+    .header-greeting-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 190px;
+    }
+  </style>
 </head>
 
 <body>
@@ -20,9 +79,21 @@
 
   <!-- ШАПКА -->
   <header class="header">
-    <div class="header-greeting">
-      <div class="header-greeting-title">Добро пожаловать!</div>
-      <div class="header-greeting-name" id="headerUserName">Пользователь</div>
+
+    <div class="header-user">
+      <div class="header-avatar" id="headerAvatar">
+        G
+      </div>
+
+      <div class="header-greeting">
+        <div class="header-greeting-title">
+          Добро пожаловать в Gold Star
+        </div>
+
+        <div class="header-greeting-name" id="headerUserName">
+          Пользователь
+        </div>
+      </div>
     </div>
 
     <div class="header-actions">
@@ -411,7 +482,53 @@
 
 </div>
 
-<script src="/static/script.js?v=2"></script>
+<script src="/static/script.js?v=3"></script>
+
+<!-- АВАТАР И ПРИВЕТСТВИЕ TELEGRAM -->
+<script>
+(() => {
+  "use strict";
+
+  const tg = window.Telegram?.WebApp;
+  const user = tg?.initDataUnsafe?.user;
+
+  if (!user) return;
+
+  const name = [
+    user.first_name,
+    user.last_name
+  ].filter(Boolean).join(" ") || user.username || "Пользователь";
+
+  const nameElement = document.getElementById("headerUserName");
+  const avatarElement = document.getElementById("headerAvatar");
+
+  if (nameElement) {
+    nameElement.textContent = name;
+  }
+
+  if (avatarElement) {
+    const photo = user.photo_url;
+
+    if (photo) {
+      const img = document.createElement("img");
+      img.src = photo;
+      img.alt = "Аватар пользователя";
+      img.referrerPolicy = "no-referrer";
+
+      img.onerror = () => {
+        avatarElement.textContent =
+          (name[0] || "G").toUpperCase();
+      };
+
+      avatarElement.textContent = "";
+      avatarElement.appendChild(img);
+    } else {
+      avatarElement.textContent =
+        (name[0] || "G").toUpperCase();
+    }
+  }
+})();
+</script>
 
 </body>
 </html>
