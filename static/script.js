@@ -29,6 +29,45 @@
     premium: "Telegram Premium"
   };
 
+  const CATEGORY_INFO = {
+    stars: {
+      title: "Зачем нужны Stars?",
+      subtitle: "Больше возможностей в Telegram",
+      hero: "✦",
+      heroLabel: "TELEGRAM STARS",
+      button: "Выбрать Stars",
+      benefits: [
+        ["★", "Покупки в Telegram", "Оплачивайте цифровые товары и услуги внутри Telegram."],
+        ["♥", "Поддержка авторов", "Отправляйте Stars авторам каналов и создателям контента."],
+        ["◆", "Платный контент", "Получайте доступ к публикациям и материалам за Stars."]
+      ]
+    },
+    gifts: {
+      title: "Зачем нужны Gifts?",
+      subtitle: "Подарки, которые можно отправлять в Telegram",
+      hero: "🎁",
+      heroLabel: "GOLD STAR GIFTS",
+      button: "Выбрать Gifts",
+      benefits: [
+        ["♡", "Порадовать близких", "Отправляйте друзьям и знакомым подарки в Telegram."],
+        ["✧", "Украшение профиля", "Некоторые подарки можно показывать в своём профиле."],
+        ["◇", "Коллекционные подарки", "Отдельные подарки имеют коллекционные свойства."]
+      ]
+    },
+    premium: {
+      title: "Что даёт Premium?",
+      subtitle: "Дополнительные возможности Telegram",
+      hero: "♛",
+      heroLabel: "TELEGRAM PREMIUM",
+      button: "Выбрать Premium",
+      benefits: [
+        ["⇧", "Файлы до 4 ГБ", "Отправляйте файлы размером до 4 ГБ."],
+        ["⚡", "Быстрее загрузки", "Получайте повышенные скорости скачивания."],
+        ["✦", "Эксклюзивные функции", "Используйте дополнительные реакции, стикеры и возможности профиля."]
+      ]
+    }
+  };
+
   function money(value) {
     const number = Number(value);
 
@@ -245,6 +284,48 @@
   function closeModal() {
     $("#modal")?.classList.add("hidden");
     document.body.style.overflow = "";
+  }
+
+  function openCategoryInfo() {
+    const info = CATEGORY_INFO[state.category] || CATEGORY_INFO.stars;
+
+    const benefits = info.benefits.map(([icon, title, description]) => `
+      <div class="benefit-row">
+        <div class="benefit-icon">${icon}</div>
+        <div class="benefit-copy">
+          <div class="benefit-title">${title}</div>
+          <div class="benefit-description">${description}</div>
+        </div>
+      </div>
+    `).join("");
+
+    openModal(
+      info.title,
+      `
+        <div class="benefit-sheet">
+          <div class="benefit-hero">
+            <div class="benefit-hero-orbit"></div>
+            <div class="benefit-hero-symbol">${info.hero}</div>
+            <div class="benefit-hero-label">${info.heroLabel}</div>
+          </div>
+
+          <p class="benefit-subtitle">${info.subtitle}</p>
+
+          <div class="benefit-list">
+            ${benefits}
+          </div>
+
+          <button class="primary-button benefit-cta" id="benefitChoose">
+            ${info.button}
+          </button>
+        </div>
+      `
+    );
+
+    $("#benefitChoose")?.addEventListener("click", () => {
+      closeModal();
+      selectCategory(state.category);
+    });
   }
 
   async function loadProfile() {
@@ -852,23 +933,7 @@
       showPage("ratingSection");
     });
 
-    $("#detailsButton")?.addEventListener("click", () => {
-      openModal(
-        "Каталог Gold Star",
-        `
-          <p>
-            Выберите категорию: Stars, Gifts или Premium.
-            Доступные товары и цены загружаются с сервера.
-          </p>
-
-          <button class="primary-button" id="detailsOkay">
-            Понятно
-          </button>
-        `
-      );
-
-      $("#detailsOkay")?.addEventListener("click", closeModal);
-    });
+    $("#detailsButton")?.addEventListener("click", openCategoryInfo);
 
     $("#languageButton")?.addEventListener("click", () => {
       openModal(
