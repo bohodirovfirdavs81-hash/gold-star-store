@@ -15,12 +15,14 @@
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
   const API = "/api";
 
   const state = {
     profile: null,
     products: [],
-    category: "stars"
+    category: "stars",
+    productsRequest: 0
   };
 
   const CATEGORY_TITLES = {
@@ -238,14 +240,20 @@
     }
   }
 
+  // Переключение между экранами приложения.
   function showPage(pageId) {
     const pages = [
       "shopSection",
+      "catalogSection",
       "ratingSection",
       "bonusesSection",
       "profileSection",
       "historySection"
     ];
+
+    if (!pages.includes(pageId)) {
+      pageId = "shopSection";
+    }
 
     pages.forEach(id => {
       const element = $("#" + id);
@@ -288,6 +296,19 @@
     document.body.style.overflow = "";
   }
 
+  function scrollToCatalog() {
+    requestAnimationFrame(() => {
+      const target = $("#catalogTitle") ||
+        $("#products") ||
+        $("#catalogSection");
+
+      target?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    });
+  }
+
   function openCategoryInfo() {
     const info = CATEGORY_INFO[state.category] || CATEGORY_INFO.stars;
 
@@ -326,7 +347,7 @@
 
     $("#benefitChoose")?.addEventListener("click", () => {
       closeModal();
-      selectCategory(state.category);
+      openCategory(state.category);
     });
   }
 
@@ -382,7 +403,7 @@
 
       const unit = product.unit ||
         product.type_label ||
-        (premium ? "Premium" : "Stars");
+        (premium ? "Premium" : state.category === "gifts" ? "Gift" : "Stars");
 
       return `
         <button
@@ -392,7 +413,7 @@
         >
           <div class="product-amount">
             <span class="product-star">
-              ${premium ? "✦" : "★"}
+              ${premium ? "✦" : state.category === "gifts" ? "🎁" : "★"}
             </span>
 
             <span class="product-quantity">
@@ -423,6 +444,7 @@
 
   async function loadProducts() {
     const container = $("#products");
+    const requestId = ++state.productsRequest;
 
     if (container) {
       container.innerHTML =
@@ -435,6 +457,9 @@
 
       const data = await api("/products" + query);
 
+      // Не показываем результаты устаревшего запроса.
+      if (requestId !== state.productsRequest) return;
+
       state.products = Array.isArray(data)
         ? data
         : data.items || data.products || [];
@@ -442,6 +467,8 @@
       renderProducts();
 
     } catch (error) {
+      if (requestId !== state.productsRequest) return;
+
       if (container) {
         container.innerHTML =
           `<div class="empty-state">${escapeHTML(error.message)}</div>`;
@@ -453,18 +480,21 @@
     }
   }
 
-  function selectCategory(category) {
-    if (!CATEGORY_TITLES[category]) return;
-
-    state.category = category;
-
-    // Синхронизируем большие карточки и маленькие вкладки.
+  function syncCategoryButtons(category) {
     $$("[data-category]").forEach(button => {
       const active = button.dataset.category === category;
 
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
     });
+  }
+
+  function selectCategory(category) {
+    if (!CATEGORY_TITLES[category]) return;
+
+    state.category = category;
+
+    syncCategoryButtons(category);
 
     const title = $("#catalogTitle");
 
@@ -473,6 +503,15 @@
     }
 
     loadProducts();
+  }
+
+  // Открыть отдельный экран каталога с выбранной категорией.
+  function openCategory(category) {
+    if (!CATEGORY_TITLES[category]) return;
+
+    showPage("catalogSection");
+    selectCategory(category);
+    scrollToCatalog();
   }
 
   function showSubscriptionNotice() {
@@ -897,43 +936,28 @@
   }
 
   function bindEvents() {
+    // Нижнее меню.
     $$(".nav-item").forEach(button => {
       button.addEventListener("click", () => {
         const page = button.dataset.page || "shopSection";
 
         showPage(page);
 
-        // Вкладка «Каталог» открывает магазин и прокручивает к товарам.
-        if (button.dataset.openCatalog === "true") {
-          requestAnimationFrame(() => {
-            const target = $("#catalogTitle") ||
-              $("#products") ||
-              $(".catalog-intro");
-
-            target?.scrollIntoView({
-              behavior: "smooth",
-              block: "start"
-            });
-          });
+        if (page === "catalogSection") {
+          scrollToCatalog();
         }
       });
     });
 
-    // Обрабатываем и вкладки, и большие карточки категорий.
+    // Все кнопки категорий: карточки главной и вкладки каталога.
     $$("[data-category]").forEach(button => {
       button.addEventListener("click", () => {
-        selectCategory(button.dataset.category);
+        const category = button.dataset.category;
 
-        // Большая карточка категории переводит пользователя к каталогу.
         if (button.classList.contains("category-card")) {
-          showPage("shopSection");
-
-          requestAnimationFrame(() => {
-            $("#catalogTitle")?.scrollIntoView({
-              behavior: "smooth",
-              block: "start"
-            });
-          });
+          openCategory(category);
+        } else {
+          selectCategory(category);
         }
       });
     });
@@ -945,6 +969,12 @@
     $("#profileSupportButton")?.addEventListener("click", support);
 
     $("#inviteButton")?.addEventListener("click", inviteFriend);
+
+    $("#homeInviteButton")?.addEventListener("click", inviteFriend);
+
+    $("#homeBonusesButton")?.addEventListener("click", () => {
+      showPage("bonusesSection");
+    });
 
     $("#historyButton")?.addEventListener("click", () => {
       showPage("historySection");
@@ -990,8 +1020,14 @@
   async function boot() {
     bindEvents();
 
-    // Начальное состояние всех категорий.
-    selectCategory("stars");
+    // Начальная категория — Stars.
+    syncCategoryButtons("stars");
+
+    const title = $("#catalogTitle");
+
+    if (title) {
+      title.textContent = CATEGORY_TITLES.stars;
+    }
 
     try {
       await loadProfile();
