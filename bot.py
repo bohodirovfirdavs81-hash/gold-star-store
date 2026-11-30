@@ -89,6 +89,84 @@ app.register_blueprint(api.api)
 
 db.init_db()
 
+
+def _ensure_table_column(table: str, column: str, definition: str) -> None:
+    """Добавляет колонку, если её ещё нет. Поддерживает SQLite и PostgreSQL."""
+    rows = db.fetchall(f"PRAGMA table_info({table})")
+    existing = {str(row["name"]) for row in rows}
+
+    if column not in existing:
+        db.execute(
+            f"ALTER TABLE {table} ADD COLUMN {column} {definition}"
+        )
+
+
+# ---------------------------------------------------------
+# TELEGRAM UPDATES: PORTABLE DATABASE MIGRATION
+# ---------------------------------------------------------
+
+db.execute("""
+CREATE TABLE IF NOT EXISTS inbox_updates (
+    update_id BIGINT PRIMARY KEY,
+    status TEXT NOT NULL DEFAULT 'received',
+    received_at TEXT NOT NULL,
+    processed_at TEXT,
+    error TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    processing_started_at TEXT
+)
+""")
+
+_ensure_table_column(
+    "inbox_updates",
+    "attempts",
+    "INTEGER NOT NULL DEFAULT 0",
+)
+
+_ensure_table_column(
+    "inbox_updates",
+    "processing_started_at",
+    "TEXT",
+)
+
+
+# ---------------------------------------------------------
+# REFERRAL SYSTEM: TELEGRAM ID MIGRATION
+# ---------------------------------------------------------
+
+db.execute("""
+CREATE TABLE IF NOT EXISTS referrals (
+    invitee_id BIGINT PRIMARY KEY,
+    inviter_id BIGINT NOT NULL,
+    subscription_rewarded INTEGER NOT NULL DEFAULT 0,
+    first_topup_rewarded INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+)
+""")
+
+# PostgreSQL: приводим Telegram ID к BIGINT.
+# SQLite: BIGINT уже поддерживается, ALTER COLUMN не нужен.
+if isinstance(db.get_connection(), db._Connection):
+    db.execute("""
+    ALTER TABLE referrals
+    ALTER COLUMN invitee_id TYPE BIGINT
+    USING invitee_id::BIGINT
+    """)
+
+    db.execute("""
+    ALTER TABLE referrals
+    ALTER COLUMN inviter_id TYPE BIGINT
+    USING inviter_id::BIGINT
+    """)
+
+logger.info(
+    "База данных инициализирована. "
+    "Миграции inbox_updates и referrals проверены."
+)
+
+db.init_db()
+
 # ---------------------------------------------------------
 # TELEGRAM UPDATES: SAFE DATABASE MIGRATION
 # ---------------------------------------------------------
