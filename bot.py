@@ -1961,9 +1961,13 @@ def gift_handler(message):
 @bot.message_handler(commands=["stars"])
 def stars_handler(message):
     try:
-        db.upsert_user(
-            get_user_info(message.from_user)
-        )
+        user_id = message.from_user.id
+
+        if not user_has_required_subscription(user_id):
+            send_subscription_required(message.chat.id)
+            return
+
+        db.upsert_user(get_user_info(message.from_user))
 
         products = shop.get_products(
             category_slug="other",
@@ -2013,7 +2017,7 @@ def stars_handler(message):
         logger.exception("Ошибка списка Stars")
         bot.send_message(
             message.chat.id,
-            "Не удалось загрузить товары.",
+            "Не удалось загрузить товары. Попробуйте позже.",
             reply_markup=home_keyboard(),
         )
 
@@ -2024,31 +2028,56 @@ def stars_handler(message):
 )
 def stars_buy_callback(call):
     try:
-        product_id = int(call.data.split(":")[2])
-
         if not call.message:
             safe_answer(call.id, "Сообщение недоступно", True)
             return
 
-        db.upsert_user(
-            get_user_info(call.from_user)
-        )
+        user_id = call.from_user.id
 
-        payments.create_xtr_invoice(
-            bot=bot,
-            chat_id=call.message.chat.id,
-            user_id=call.from_user.id,
+        if not user_has_required_subscription(user_id):
+            safe_answer(
+                call.id,
+                "Сначала подпишитесь на обязательный канал.",
+                True,
+            )
+            send_subscription_required(call.message.chat.id)
+            return
+
+        product_id = int(call.data.split(":")[2])
+
+        db.upsert_user(get_user_info(call.from_user))
+
+        # Функция создаёт запись платежа и возвращает параметры счёта.
+        invoice = payments.create_xtr_invoice(
+            user_id=user_id,
             product_id=product_id,
+            quantity=1,
+            recipient="",
         )
 
-        safe_answer(call.id, "Счёт создан")
+        # Сам счёт отправляется через Telegram Bot API.
+        bot.send_invoice(
+            chat_id=call.message.chat.id,
+            title=invoice["title"],
+            description=invoice["description"],
+            invoice_payload=invoice["invoice_payload"],
+            provider_token=invoice["provider_token"],
+            currency=invoice["currency"],
+            prices=invoice["prices"],
+        )
 
-    except ValueError as exc:
+        safe_answer(call.id, "Счёт отправлен")
+
+    except (ValueError, payments.PaymentError) as exc:
         safe_answer(call.id, str(exc), True)
 
     except Exception:
         logger.exception("Ошибка создания Stars invoice")
-        safe_answer(call.id, "Не удалось создать счёт", True)
+        safe_answer(
+            call.id,
+            "Не удалось создать счёт. Попробуйте позже.",
+            True,
+        )
 
 
 @bot.pre_checkout_query_handler(
@@ -2056,17 +2085,17 @@ def stars_buy_callback(call):
 )
 def pre_checkout_handler(query):
     try:
-        valid, message = payments.validate_xtr_pre_checkout(
-            user_id=query.from_user.id,
-            payload=query.invoice_payload,
-            currency=query.currency,
-            total_amount=query.total_amount,
+        # Передаём объект Telegram PreCheckoutQuery целиком.
+        valid, error_message = payments.validate_xtr_pre_checkout(
+            query
         )
 
         bot.answer_pre_checkout_query(
             query.id,
             ok=valid,
-            error_message=None if valid else message,
+            error_message=(
+                None if valid else error_message
+            ),
         )
 
     except Exception:
@@ -2079,7 +2108,9 @@ def pre_checkout_handler(query):
                 error_message="Не удалось проверить платёж",
             )
         except Exception:
-            logger.exception("Не удалось ответить на pre-checkout")
+            logger.exception(
+                "Не удалось ответить на pre-checkout"
+            )
 
 
 @bot.message_handler(
@@ -2092,44 +2123,91 @@ def successful_payment_handler(message):
     try:
         result = payments.process_xtr_success(
             user_id=message.from_user.id,
-            payload=payment.invoice_payload,
+            invoice_payload=payment.invoice_payload,
             currency=payment.currency,
             total_amount=payment.total_amount,
             telegram_charge_id=charge_id,
         )
 
+        order = result.get("order") or {}
+
+        order_id = order.get("id", "—")
+        product_title = order.get("product_title", "Товар")
+        amount = order.get("amount", payment.total_amount)
+        status = order.get("status", "unknown")
+
+        # Повторное обновление не должно повторно уведомлять
+        # пользователя и администраторов о новом заказе.
+        if result.get("duplicate"):
+            bot.send_message(
+                message.chat.id,
+                (
+                    "Этот платёж уже был обработан.\n\n"
+                    f"Заказ: #{order_id}"
+                ),
+                reply_markup=home_keyboard(),
+            )
+            return
+
+        if status == "paid" and result.get("fulfilled"):
+            user_text = (
+                "<b>Оплата Telegram Stars получена!</b>\n\n"
+                f"Товар: {h(product_title)}\n"
+                f"Сумма: {amount} ⭐\n"
+                f"Заказ: #{order_id}\n\n"
+                "Заказ успешно обработан."
+            )
+        else:
+            user_text = (
+                "<b>Оплата Telegram Stars получена.</b>\n\n"
+                f"Товар: {h(product_title)}\n"
+                f"Сумма: {amount} ⭐\n"
+                f"Заказ: #{order_id}\n\n"
+                "Заказ ожидает ручной проверки. "
+                "Повторно оплачивать его не нужно."
+            )
+
         bot.send_message(
             message.chat.id,
-            (
-                "<b>Оплата успешно получена!</b>\n\n"
-                f"Товар: {h(result['product_title'])}\n"
-                f"Сумма: {result['amount_xtr']} ⭐\n"
-                f"Заказ: #{result['id']}"
-            ),
+            user_text,
             reply_markup=home_keyboard(),
         )
 
-        notify_admins(
-            (
-                "<b>Новая оплата Telegram Stars</b>\n\n"
-                f"Пользователь: {message.from_user.id}\n"
-                f"Товар: {h(result['product_title'])}\n"
-                f"Сумма: {result['amount_xtr']} ⭐\n"
-                f"Заказ: #{result['id']}"
-            )
+        admin_text = (
+            "<b>Новая оплата Telegram Stars</b>\n\n"
+            f"Пользователь: <code>{message.from_user.id}</code>\n"
+            f"Товар: {h(product_title)}\n"
+            f"Сумма: {amount} ⭐\n"
+            f"Заказ: #{order_id}\n"
+            f"Статус: <code>{h(status)}</code>\n"
+            f"Telegram charge ID:\n"
+            f"<code>{h(charge_id)}</code>"
         )
 
+        notify_admins(admin_text)
+
+        if status != "paid":
+            logger.error(
+                "Stars order requires manual fulfillment: "
+                "order_id=%s user_id=%s charge_id=%s",
+                order_id,
+                message.from_user.id,
+                charge_id,
+            )
+
     except Exception:
-        logger.exception("Ошибка обработки успешной оплаты Stars")
+        logger.exception(
+            "Ошибка обработки успешной оплаты Stars"
+        )
 
         try:
             bot.send_message(
                 message.chat.id,
                 (
-                    "Telegram сообщил об успешной оплате, "
+                    "Telegram подтвердил оплату, "
                     "но магазин не смог завершить обработку заказа.\n\n"
-                    "Не оплачивайте повторно. Обратитесь к администратору "
-                    "и укажите ID платежа."
+                    "Не оплачивайте повторно. Обратитесь "
+                    "в поддержку и укажите ID платежа."
                 ),
                 reply_markup=home_keyboard(),
             )
@@ -2140,16 +2218,18 @@ def successful_payment_handler(message):
 
         notify_admins(
             (
-                "<b>Требуется сверка платежа Stars</b>\n\n"
-                f"Пользователь: {message.from_user.id}\n"
-                f"Telegram charge ID:\n<code>{h(charge_id)}</code>\n"
-                f"Payload:\n<code>{h(payment.invoice_payload)}</code>\n"
-                f"Сумма: {payment.total_amount} {h(payment.currency)}\n\n"
-                "Проверьте платёж и состояние заказа в базе данных. "
+                "<b>Требуется проверка платежа Telegram Stars</b>\n\n"
+                f"Пользователь: <code>{message.from_user.id}</code>\n"
+                f"Telegram charge ID:\n"
+                f"<code>{h(charge_id)}</code>\n"
+                f"Payload:\n"
+                f"<code>{h(payment.invoice_payload)}</code>\n"
+                f"Сумма: {payment.total_amount} "
+                f"{h(payment.currency)}\n\n"
+                "Проверьте платёж и заказ в базе данных. "
                 "Не начисляйте средства повторно без проверки."
             )
         )
-
 
 # ---------------------------------------------------------
 # TELEGRAM WEBHOOK
