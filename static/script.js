@@ -2,6 +2,8 @@
   "use strict";
 
   const tg = window.Telegram?.WebApp;
+  const API = "/api";
+  const SUPPORT_URL = "https://t.me/GoldStar_help";
 
   if (tg) {
     tg.ready();
@@ -16,69 +18,386 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-  const API = "/api";
-
   const state = {
     profile: null,
     products: [],
     category: "stars",
-    productsRequest: 0
+    productsRequest: 0,
+    language: "ru"
   };
 
-  const CATEGORY_TITLES = {
-    stars: "Telegram Stars",
-    gifts: "Telegram Gifts",
-    premium: "Telegram Premium"
+  const LANGUAGES = {
+    ru: { name: "Русский", flag: "🇷🇺", short: "RU" },
+    uz: { name: "O‘zbekcha", flag: "🇺🇿", short: "UZ" },
+    en: { name: "English", flag: "🇬🇧", short: "EN" }
   };
 
-  const CATEGORY_INFO = {
-    stars: {
-      title: "Для чего нужны Stars?",
-      subtitle: "Больше возможностей в Telegram",
-      hero: "🌟",
-      heroLabel: "TELEGRAM STARS",
-      button: "Выбрать Stars",
-      benefits: [
-        ["🛍️", "Покупки в Telegram", "Оплачивайте цифровые товары и услуги внутри Telegram."],
-        ["❤️", "Поддержка авторов", "Отправляйте Stars авторам каналов и создателям контента."],
-        ["🔓", "Платный контент", "Получайте доступ к публикациям и материалам за Stars."]
-      ]
+  const TRANSLATIONS = {
+    uz: {
+      "Добро пожаловать в Gold Star": "Gold Star'ga xush kelibsiz",
+      "Пользователь": "Foydalanuvchi",
+      "МОЙ БАЛАНС": "MENING BALANSIM",
+      "Доступно для покупок": "Xaridlar uchun mavjud",
+      "Пополнить баланс": "Balansni to‘ldirish",
+      "Быстрая доставка": "Tez yetkazib berish",
+      "Надёжно": "Ishonchli",
+      "Низкие цены": "Arzon narxlar",
+      "Топ-3 покупателя недели": "Haftaning TOP-3 xaridori",
+      "Бонус 10 000 сум": "10 000 so‘m bonus",
+      "Ваш рейтинг: —": "Sizning reytingingiz: —",
+      "Выбери свой продукт": "Mahsulotingizni tanlang",
+      "Premium подписка": "Premium obuna",
+      "Бонусы и приглашения": "Bonuslar va taklifnomalar",
+      "Приглашай друзей": "Do‘stlaringizni taklif qiling",
+      "Делись своим приглашением": "Taklif havolangizni ulashing",
+      "и получай бонусы за друзей.": "va do‘stlaringiz uchun bonus oling.",
+      "Мои бонусы": "Bonuslarim",
+      "Каталог": "Katalog",
+      "Выбери категорию и подходящий товар.": "Kategoriya va mos mahsulotni tanlang.",
+      "ВЫБИРАЙ И ПОКУПАЙ": "TANLANG VA SOTIB OLING",
+      "Для чего нужны Stars?": "Stars nima uchun kerak?",
+      "Что такое Telegram Gifts?": "Telegram Gifts nima?",
+      "Что даёт Telegram Premium?": "Telegram Premium nima beradi?",
+      "Загрузка товаров...": "Mahsulotlar yuklanmoqda...",
+      "В этой категории пока нет товаров.": "Bu kategoriyada hozircha mahsulot yo‘q.",
+      "Цена уточняется": "Narx aniqlashtirilmoqda",
+      "Рейтинг покупателей": "Xaridorlar reytingi",
+      "Топ-3 покупателя недели получают бонусы.": "Haftaning TOP-3 xaridori bonus oladi.",
+      "Рейтинг пока недоступен.": "Reyting hozircha mavjud emas.",
+      "Бонусы": "Bonuslar",
+      "Получай дополнительные бонусы,": "Qo‘shimcha bonuslarga ega bo‘ling,",
+      "приглашая друзей в Gold Star.": "do‘stlaringizni Gold Star'ga taklif qilib.",
+      "REFERRAL PROGRAM": "TAKLIF DASTURI",
+      "Отправь другу свою ссылку.": "Do‘stingizga havolangizni yuboring.",
+      "Выполняя условия программы,": "Dastur shartlarini bajarganingizda,",
+      "ты получишь бонусы на свой счёт.": "hisobingizga bonuslar olasiz.",
+      "Пригласить друга": "Do‘stni taklif qilish",
+      "Как получить бонусы?": "Bonuslarni qanday olish mumkin?",
+      "Мой профиль": "Mening profilim",
+      "Баланс": "Balans",
+      "Заказы": "Buyurtmalar",
+      "История операций": "Amaliyotlar tarixi",
+      "Поддержка": "Yordam",
+      "Назад": "Orqaga",
+      "Магазин": "Do‘kon",
+      "Рейтинг": "Reyting",
+      "Профиль": "Profil",
+      "Закрыть": "Yopish",
+      "Язык интерфейса": "Interfeys tili",
+      "Выберите язык приложения:": "Ilova tilini tanlang:",
+      "Оформление заказа": "Buyurtmani rasmiylashtirish",
+      "Количество": "Miqdor",
+      "Получатель (@username или Telegram ID)": "Qabul qiluvchi (@username yoki Telegram ID)",
+      "Подтвердить заказ": "Buyurtmani tasdiqlash",
+      "Отправка...": "Yuborilmoqda...",
+      "Создание...": "Yaratilmoqda...",
+      "Пополнение баланса": "Balansni to‘ldirish",
+      "Сумма пополнения, сум": "To‘ldirish summasi, so‘m",
+      "Создать заявку": "Ariza yaratish",
+      "Заявка создана": "Ariza yaratildi",
+      "Понятно": "Tushunarli",
+      "История пока пуста.": "Tarix hozircha bo‘sh.",
+      "Требуется подписка": "Obuna talab qilinadi",
+      "Открыть канал": "Kanalni ochish",
+      "Для использования Gold Star подпишитесь на канал": "Gold Star'dan foydalanish uchun kanalga obuna bo‘ling",
+      "Товар": "Mahsulot",
+      "Операция": "Amaliyot",
+      "Цена будет проверена сервером.": "Narx server tomonidan tekshiriladi.",
+      "Заказ будет оформлен с основного баланса.": "Buyurtma asosiy balansdan rasmiylashtiriladi.",
+      "Укажите количество от 1 до 50.": "1 dan 50 gacha miqdorni kiriting.",
+      "Укажите получателя.": "Qabul qiluvchini kiriting.",
+      "У товара отсутствует ID.": "Mahsulot ID raqamiga ega emas.",
+      "Заявка на заказ принята.": "Buyurtma so‘rovi qabul qilindi.",
+      "Проверьте сумму пополнения.": "To‘ldirish summasini tekshiring.",
+      "Это заявка на ручное пополнение.": "Bu qo‘lda to‘ldirish uchun so‘rov.",
+      "Баланс зачисляется после проверки оплаты.": "To‘lov tekshirilgandan so‘ng balans to‘ldiriladi.",
+      "Реквизиты не получены от сервера.": "To‘lov rekvizitlari serverdan olinmadi.",
+      "Обратитесь в поддержку.": "Yordam xizmatiga murojaat qiling.",
+      "Ссылка поддержки ещё не настроена.": "Yordam havolasi sozlanmagan.",
+      "Не удалось получить Telegram ID.": "Telegram ID olinmadi.",
+      "Ссылка приглашения пока не настроена.": "Taklif havolasi hali sozlanmagan.",
+      "Ссылка приглашения скопирована.": "Taklif havolasi nusxalandi.",
+      "Не удалось скопировать ссылку.": "Havolani nusxalab bo‘lmadi.",
+      "Не удалось открыть отправку приглашения.": "Taklif yuborishni ochib bo‘lmadi.",
+      "Присоединяйся к Gold Star!": "Gold Star'ga qo‘shiling!",
+      "Для чего нужны Stars?": "Stars nima uchun kerak?",
+      "Больше возможностей в Telegram": "Telegram'da ko‘proq imkoniyatlar",
+      "Покупки в Telegram": "Telegram'dagi xaridlar",
+      "Оплачивайте цифровые товары и услуги внутри Telegram.": "Telegram ichida raqamli mahsulot va xizmatlar uchun to‘lang.",
+      "Поддержка авторов": "Mualliflarni qo‘llab-quvvatlash",
+      "Отправляйте Stars авторам каналов и создателям контента.": "Kanal mualliflari va kontent yaratuvchilarga Stars yuboring.",
+      "Платный контент": "Pullik kontent",
+      "Получайте доступ к публикациям и материалам за Stars.": "Stars orqali postlar va materiallardan foydalaning.",
+      "Подарки, которые можно отправлять в Telegram": "Telegram orqali yuborish mumkin bo‘lgan sovg‘alar",
+      "Порадовать близких": "Yaqinlaringizni xursand qiling",
+      "Отправляйте друзьям и знакомым подарки в Telegram.": "Do‘stlaringizga Telegram orqali sovg‘alar yuboring.",
+      "Украшение профиля": "Profil bezagi",
+      "Некоторые подарки можно показывать в своём профиле.": "Ayrim sovg‘alarni profilingizda ko‘rsatishingiz mumkin.",
+      "Коллекционные подарки": "Kolleksion sovg‘alar",
+      "Отдельные подарки имеют коллекционные свойства.": "Ayrim sovg‘alar kolleksion xususiyatlarga ega.",
+      "Дополнительные возможности Telegram": "Telegram'ning qo‘shimcha imkoniyatlari",
+      "Файлы до 4 ГБ": "4 GB gacha fayllar",
+      "Отправляйте файлы размером до 4 ГБ.": "4 GB gacha bo‘lgan fayllarni yuboring.",
+      "Быстрее загрузки": "Tezroq yuklab olish",
+      "Получайте повышенные скорости скачивания.": "Yuqori yuklab olish tezligidan foydalaning.",
+      "Эксклюзивные функции": "Maxsus funksiyalar",
+      "Используйте дополнительные реакции, стикеры и возможности профиля.": "Qo‘shimcha reaksiyalar, stikerlar va profil imkoniyatlaridan foydalaning.",
+      "Выбрать Stars": "Stars tanlash",
+      "Выбрать Gifts": "Gifts tanlash",
+      "Выбрать Premium": "Premium tanlash",
+      "Сум": "so‘m",
+      "сум": "so‘m",
+      "Ваш рейтинг: —": "Sizning reytingingiz: —"
     },
 
-    gifts: {
-      title: "Что такое Telegram Gifts?",
-      subtitle: "Подарки, которые можно отправлять в Telegram",
-      hero: "🎁",
-      heroLabel: "TELEGRAM GIFTS",
-      button: "Выбрать Gifts",
-      benefits: [
-        ["💝", "Порадовать близких", "Отправляйте друзьям и знакомым подарки в Telegram."],
-        ["✨", "Украшение профиля", "Некоторые подарки можно показывать в своём профиле."],
-        ["🏆", "Коллекционные подарки", "Отдельные подарки имеют коллекционные свойства."]
-      ]
-    },
-
-    premium: {
-      title: "Что даёт Telegram Premium?",
-      subtitle: "Дополнительные возможности Telegram",
-      hero: "💎",
-      heroLabel: "TELEGRAM PREMIUM",
-      button: "Выбрать Premium",
-      benefits: [
-        ["📁", "Файлы до 4 ГБ", "Отправляйте файлы размером до 4 ГБ."],
-        ["⚡", "Быстрее загрузки", "Получайте повышенные скорости скачивания."],
-        ["💎", "Эксклюзивные функции", "Используйте дополнительные реакции, стикеры и возможности профиля."]
-      ]
+    en: {
+      "Добро пожаловать в Gold Star": "Welcome to Gold Star",
+      "Пользователь": "User",
+      "МОЙ БАЛАНС": "MY BALANCE",
+      "Доступно для покупок": "Available for purchases",
+      "Пополнить баланс": "Top up balance",
+      "Быстрая доставка": "Fast delivery",
+      "Надёжно": "Reliable",
+      "Низкие цены": "Low prices",
+      "Топ-3 покупателя недели": "Top 3 customers of the week",
+      "Бонус 10 000 сум": "10,000 UZS bonus",
+      "Ваш рейтинг: —": "Your ranking: —",
+      "Выбери свой продукт": "Choose your product",
+      "Premium подписка": "Premium subscription",
+      "Бонусы и приглашения": "Bonuses and referrals",
+      "Приглашай друзей": "Invite friends",
+      "Делись своим приглашением": "Share your invitation",
+      "и получай бонусы за друзей.": "and earn bonuses for referrals.",
+      "Мои бонусы": "My bonuses",
+      "Каталог": "Catalog",
+      "Выбери категорию и подходящий товар.": "Choose a category and a product.",
+      "ВЫБИРАЙ И ПОКУПАЙ": "CHOOSE AND BUY",
+      "Для чего нужны Stars?": "What are Stars used for?",
+      "Что такое Telegram Gifts?": "What are Telegram Gifts?",
+      "Что даёт Telegram Premium?": "What does Telegram Premium offer?",
+      "Загрузка товаров...": "Loading products...",
+      "В этой категории пока нет товаров.": "There are no products in this category yet.",
+      "Цена уточняется": "Price to be confirmed",
+      "Рейтинг покупателей": "Customer ranking",
+      "Топ-3 покупателя недели получают бонусы.": "The top 3 customers of the week receive bonuses.",
+      "Рейтинг пока недоступен.": "Ranking is currently unavailable.",
+      "Бонусы": "Bonuses",
+      "Получай дополнительные бонусы,": "Earn extra bonuses",
+      "приглашая друзей в Gold Star.": "by inviting friends to Gold Star.",
+      "REFERRAL PROGRAM": "REFERRAL PROGRAM",
+      "Отправь другу свою ссылку.": "Send your referral link to a friend.",
+      "Выполняя условия программы,": "When the program requirements are met,",
+      "ты получишь бонусы на свой счёт.": "you will receive bonuses in your account.",
+      "Пригласить друга": "Invite a friend",
+      "Как получить бонусы?": "How to earn bonuses?",
+      "Мой профиль": "My profile",
+      "Баланс": "Balance",
+      "Заказы": "Orders",
+      "История операций": "Transaction history",
+      "Поддержка": "Support",
+      "Назад": "Back",
+      "Магазин": "Store",
+      "Рейтинг": "Ranking",
+      "Профиль": "Profile",
+      "Закрыть": "Close",
+      "Язык интерфейса": "Interface language",
+      "Выберите язык приложения:": "Choose your app language:",
+      "Оформление заказа": "Place an order",
+      "Количество": "Quantity",
+      "Получатель (@username или Telegram ID)": "Recipient (@username or Telegram ID)",
+      "Подтвердить заказ": "Confirm order",
+      "Отправка...": "Sending...",
+      "Создание...": "Creating...",
+      "Пополнение баланса": "Balance top-up",
+      "Сумма пополнения, сум": "Top-up amount, UZS",
+      "Создать заявку": "Create request",
+      "Заявка создана": "Request created",
+      "Понятно": "Got it",
+      "История пока пуста.": "Your history is empty.",
+      "Требуется подписка": "Subscription required",
+      "Открыть канал": "Open channel",
+      "Для использования Gold Star подпишитесь на канал": "Subscribe to the channel to use Gold Star",
+      "Товар": "Product",
+      "Операция": "Transaction",
+      "Цена будет проверена сервером.": "The price will be verified by the server.",
+      "Заказ будет оформлен с основного баланса.": "The order will be paid from your main balance.",
+      "Укажите количество от 1 до 50.": "Enter a quantity from 1 to 50.",
+      "Укажите получателя.": "Enter the recipient.",
+      "У товара отсутствует ID.": "The product ID is missing.",
+      "Заявка на заказ принята.": "Your order request has been accepted.",
+      "Проверьте сумму пополнения.": "Check the top-up amount.",
+      "Это заявка на ручное пополнение.": "This is a manual top-up request.",
+      "Баланс зачисляется после проверки оплаты.": "Funds are added after payment verification.",
+      "Реквизиты не получены от сервера.": "Payment details were not received from the server.",
+      "Обратитесь в поддержку.": "Please contact support.",
+      "Ссылка поддержки ещё не настроена.": "The support link is not configured.",
+      "Не удалось получить Telegram ID.": "Could not retrieve Telegram ID.",
+      "Ссылка приглашения пока не настроена.": "The referral link is not configured yet.",
+      "Ссылка приглашения скопирована.": "Referral link copied.",
+      "Не удалось скопировать ссылку.": "Could not copy the link.",
+      "Не удалось открыть отправку приглашения.": "Could not open referral sharing.",
+      "Присоединяйся к Gold Star!": "Join Gold Star!",
+      "Больше возможностей в Telegram": "More possibilities in Telegram",
+      "Покупки в Telegram": "Purchases in Telegram",
+      "Оплачивайте цифровые товары и услуги внутри Telegram.": "Pay for digital goods and services inside Telegram.",
+      "Поддержка авторов": "Support creators",
+      "Отправляйте Stars авторам каналов и создателям контента.": "Send Stars to channel owners and content creators.",
+      "Платный контент": "Paid content",
+      "Получайте доступ к публикациям и материалам за Stars.": "Access posts and content using Stars.",
+      "Подарки, которые можно отправлять в Telegram": "Gifts you can send on Telegram",
+      "Порадовать близких": "Make someone's day",
+      "Отправляйте друзьям и знакомым подарки в Telegram.": "Send Telegram gifts to friends and people you know.",
+      "Украшение профиля": "Profile decoration",
+      "Некоторые подарки можно показывать в своём профиле.": "Some gifts can be displayed on your profile.",
+      "Коллекционные подарки": "Collectible gifts",
+      "Отдельные подарки имеют коллекционные свойства.": "Some gifts have collectible features.",
+      "Дополнительные возможности Telegram": "Additional Telegram features",
+      "Файлы до 4 ГБ": "Files up to 4 GB",
+      "Отправляйте файлы размером до 4 ГБ.": "Send files up to 4 GB in size.",
+      "Быстрее загрузки": "Faster downloads",
+      "Получайте повышенные скорости скачивания.": "Enjoy faster download speeds.",
+      "Эксклюзивные функции": "Exclusive features",
+      "Используйте дополнительные реакции, стикеры и возможности профиля.": "Use additional reactions, stickers and profile features.",
+      "Выбрать Stars": "Choose Stars",
+      "Выбрать Gifts": "Choose Gifts",
+      "Выбрать Premium": "Choose Premium",
+      "сум": "UZS",
+      "Сум": "UZS"
     }
   };
+
+  function t(text) {
+    const value = String(text ?? "");
+    return TRANSLATIONS[state.language]?.[value] || value;
+  }
+
+  const originalTextNodes = new WeakMap();
+
+  function translateStaticDOM() {
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT
+    );
+
+    let node;
+
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+
+      if (!parent ||
+          ["SCRIPT", "STYLE"].includes(parent.tagName) ||
+          parent.closest("#modalContent") ||
+          parent.closest("#products") ||
+          parent.closest("#historyList")) {
+        continue;
+      }
+
+      if (!originalTextNodes.has(node)) {
+        originalTextNodes.set(node, node.nodeValue);
+      }
+
+      const original = originalTextNodes.get(node);
+      const trimmed = original.trim();
+
+      if (!trimmed) continue;
+
+      const translated = t(trimmed);
+
+      const leading = original.match(/^\s*/)?.[0] || "";
+      const trailing = original.match(/\s*$/)?.[0] || "";
+
+      node.nodeValue = leading + translated + trailing;
+    }
+
+    document.documentElement.lang = state.language;
+
+    const languageButton = $("#languageButton");
+
+    if (languageButton) {
+      const language = LANGUAGES[state.language];
+      languageButton.textContent =
+        language.flag + " " + language.short;
+    }
+
+    const supportButton = $("#supportButton");
+
+    if (supportButton) {
+      supportButton.setAttribute("aria-label", t("Поддержка"));
+    }
+  }
+
+  function setLanguage(language) {
+    if (!LANGUAGES[language]) return;
+
+    state.language = language;
+
+    try {
+      localStorage.setItem("gold_star_language", language);
+    } catch (_) {}
+
+    translateStaticDOM();
+
+    const title = $("#catalogTitle");
+
+    if (title) {
+      title.textContent = t(CATEGORY_TITLES[state.category]);
+    }
+
+    const detailsButton = $("#detailsButton");
+
+    if (detailsButton) {
+      detailsButton.textContent =
+        t(CATEGORY_INFO[state.category].title);
+    }
+
+    renderProducts();
+    renderProfile();
+
+    if ($("#historySection") &&
+        !$("#historySection").classList.contains("hidden")) {
+      loadHistory();
+    }
+
+    closeModal();
+  }
+
+  function openLanguageModal() {
+    const options = Object.entries(LANGUAGES).map(([code, language]) => `
+      <button
+        class="profile-action language-option"
+        type="button"
+        data-language="${code}"
+        style="width:100%;margin:8px 0;${state.language === code ? "border:1px solid #e7bd58;" : ""}"
+      >
+        <span>${language.flag} ${language.name}</span>
+        <span>${state.language === code ? "✓" : "›"}</span>
+      </button>
+    `).join("");
+
+    openModal(
+      t("Язык интерфейса"),
+      `
+        <p>${t("Выберите язык приложения:")}</p>
+        ${options}
+      `
+    );
+
+    $$("[data-language]", $("#modalContent")).forEach(button => {
+      button.addEventListener("click", () => {
+        setLanguage(button.dataset.language);
+      });
+    });
+  }
 
   function money(value) {
     const number = Number(value);
 
     return Number.isFinite(number)
-      ? new Intl.NumberFormat("ru-RU", {
-          maximumFractionDigits: 0
-        }).format(number)
+      ? new Intl.NumberFormat(
+          state.language === "uz" ? "uz-UZ" :
+          state.language === "en" ? "en-US" : "ru-RU",
+          { maximumFractionDigits: 0 }
+        ).format(number)
       : "—";
   }
 
@@ -96,7 +415,7 @@
     const element = $("#toast");
     if (!element) return;
 
-    element.textContent = String(message || "");
+    element.textContent = t(message || "");
     element.classList.add("show");
 
     clearTimeout(toast.timer);
@@ -187,7 +506,7 @@
       user.last_name
     ].filter(Boolean).join(" ") ||
       user.name ||
-      "Пользователь";
+      t("Пользователь");
 
     const firstName = name.split(" ")[0];
     const balance = money(getBalance(state.profile));
@@ -221,7 +540,8 @@
     }
 
     if ($("#profileBalance")) {
-      $("#profileBalance").textContent = balance + " сум";
+      $("#profileBalance").textContent =
+        balance + " " + t("сум");
     }
 
     if ($("#ordersCount")) {
@@ -230,14 +550,14 @@
 
     if ($("#profileBonuses")) {
       $("#profileBonuses").textContent =
-        money(bonuses) + " сум";
+        money(bonuses) + " " + t("сум");
     }
 
     const subtitle = $(".brand-subtitle");
 
     if (subtitle) {
       subtitle.textContent =
-        "Добро пожаловать, " + firstName;
+        t("Добро пожаловать в Gold Star") + ", " + firstName;
     }
   }
 
@@ -309,6 +629,53 @@
     });
   }
 
+  const CATEGORY_TITLES = {
+    stars: "Telegram Stars",
+    gifts: "Telegram Gifts",
+    premium: "Telegram Premium"
+  };
+
+  const CATEGORY_INFO = {
+    stars: {
+      title: "Для чего нужны Stars?",
+      subtitle: "Больше возможностей в Telegram",
+      hero: "🌟",
+      heroLabel: "TELEGRAM STARS",
+      button: "Выбрать Stars",
+      benefits: [
+        ["🛍️", "Покупки в Telegram", "Оплачивайте цифровые товары и услуги внутри Telegram."],
+        ["❤️", "Поддержка авторов", "Отправляйте Stars авторам каналов и создателям контента."],
+        ["🔓", "Платный контент", "Получайте доступ к публикациям и материалам за Stars."]
+      ]
+    },
+
+    gifts: {
+      title: "Что такое Telegram Gifts?",
+      subtitle: "Подарки, которые можно отправлять в Telegram",
+      hero: "🎁",
+      heroLabel: "TELEGRAM GIFTS",
+      button: "Выбрать Gifts",
+      benefits: [
+        ["💝", "Порадовать близких", "Отправляйте друзьям и знакомым подарки в Telegram."],
+        ["✨", "Украшение профиля", "Некоторые подарки можно показывать в своём профиле."],
+        ["🏆", "Коллекционные подарки", "Отдельные подарки имеют коллекционные свойства."]
+      ]
+    },
+
+    premium: {
+      title: "Что даёт Telegram Premium?",
+      subtitle: "Дополнительные возможности Telegram",
+      hero: "💎",
+      heroLabel: "TELEGRAM PREMIUM",
+      button: "Выбрать Premium",
+      benefits: [
+        ["📁", "Файлы до 4 ГБ", "Отправляйте файлы размером до 4 ГБ."],
+        ["⚡", "Быстрее загрузки", "Получайте повышенные скорости скачивания."],
+        ["💎", "Эксклюзивные функции", "Используйте дополнительные реакции, стикеры и возможности профиля."]
+      ]
+    }
+  };
+
   function openCategoryInfo() {
     const info = CATEGORY_INFO[state.category] || CATEGORY_INFO.stars;
 
@@ -316,14 +683,14 @@
       <div class="benefit-row">
         <div class="benefit-icon">${icon}</div>
         <div class="benefit-copy">
-          <div class="benefit-title">${title}</div>
-          <div class="benefit-description">${description}</div>
+          <div class="benefit-title">${escapeHTML(t(title))}</div>
+          <div class="benefit-description">${escapeHTML(t(description))}</div>
         </div>
       </div>
     `).join("");
 
     openModal(
-      info.title,
+      t(info.title),
       `
         <div class="benefit-sheet">
           <div class="benefit-hero">
@@ -332,14 +699,14 @@
             <div class="benefit-hero-label">${info.heroLabel}</div>
           </div>
 
-          <p class="benefit-subtitle">${info.subtitle}</p>
+          <p class="benefit-subtitle">${escapeHTML(t(info.subtitle))}</p>
 
           <div class="benefit-list">
             ${benefits}
           </div>
 
           <button class="primary-button benefit-cta" id="benefitChoose">
-            ${info.button}
+            ${escapeHTML(t(info.button))}
           </button>
         </div>
       `
@@ -365,7 +732,7 @@
   function productTitle(product) {
     return product?.title ??
       product?.name ??
-      "Товар";
+      t("Товар");
   }
 
   function productPrice(product) {
@@ -391,7 +758,7 @@
 
     if (!state.products.length) {
       container.innerHTML =
-        '<div class="empty-state">В этой категории пока нет товаров.</div>';
+        `<div class="empty-state">${escapeHTML(t("В этой категории пока нет товаров."))}</div>`;
       return;
     }
 
@@ -418,10 +785,7 @@
           data-product-index="${index}"
         >
           <div class="product-amount">
-            <span class="product-star">
-              ${productIcon}
-            </span>
-
+            <span class="product-star">${productIcon}</span>
             <span class="product-quantity">
               ${escapeHTML(quantity !== "" ? quantity : title)}
             </span>
@@ -432,7 +796,9 @@
           </div>
 
           <span class="product-price">
-            ${price == null ? "Цена уточняется" : money(price) + " сум"}
+            ${price == null
+              ? escapeHTML(t("Цена уточняется"))
+              : money(price) + " " + escapeHTML(t("сум"))}
           </span>
         </button>
       `;
@@ -454,7 +820,7 @@
 
     if (container) {
       container.innerHTML =
-        '<div class="loading">Загрузка товаров...</div>';
+        `<div class="loading">${escapeHTML(t("Загрузка товаров..."))}</div>`;
     }
 
     try {
@@ -504,14 +870,14 @@
     const title = $("#catalogTitle");
 
     if (title) {
-      title.textContent = CATEGORY_TITLES[category];
+      title.textContent = t(CATEGORY_TITLES[category]);
     }
 
     const detailsButton = $("#detailsButton");
     const info = CATEGORY_INFO[category];
 
     if (detailsButton && info) {
-      detailsButton.textContent = info.title;
+      detailsButton.textContent = t(info.title);
     }
 
     loadProducts();
@@ -527,15 +893,16 @@
 
   function showSubscriptionNotice() {
     openModal(
-      "Требуется подписка",
+      t("Требуется подписка"),
       `
         <p>
-          Для использования Gold Star подпишитесь на канал
-          <b>@GoldStarUz_News</b>, затем откройте приложение снова.
+          ${escapeHTML(t("Для использования Gold Star подпишитесь на канал"))}
+          <b>@GoldStarUz_News</b>,
+          ${escapeHTML(t("затем откройте приложение снова."))}
         </p>
 
         <button class="primary-button" id="openChannelButton">
-          Открыть канал
+          ${escapeHTML(t("Открыть канал"))}
         </button>
       `
     );
@@ -557,19 +924,19 @@
     const price = productPrice(product);
 
     openModal(
-      "Оформление заказа",
+      t("Оформление заказа"),
       `
         <p><b>${escapeHTML(title)}</b></p>
 
         <p class="section-description">
           ${
             price == null
-              ? "Цена будет проверена сервером."
-              : "Цена за единицу: " + money(price) + " сум."
+              ? escapeHTML(t("Цена будет проверена сервером."))
+              : escapeHTML(t("Цена за единицу:")) + " " + money(price) + " " + escapeHTML(t("сум")) + "."
           }
         </p>
 
-        <label for="orderQty">Количество</label>
+        <label for="orderQty">${escapeHTML(t("Количество"))}</label>
 
         <input
           id="orderQty"
@@ -581,7 +948,7 @@
         >
 
         <label for="orderRecipient">
-          Получатель (@username или Telegram ID)
+          ${escapeHTML(t("Получатель (@username или Telegram ID)"))}
         </label>
 
         <input
@@ -592,11 +959,11 @@
         >
 
         <button class="primary-button" id="confirmOrder">
-          Подтвердить заказ
+          ${escapeHTML(t("Подтвердить заказ"))}
         </button>
 
         <p class="section-description">
-          Заказ будет оформлен с основного баланса.
+          ${escapeHTML(t("Заказ будет оформлен с основного баланса."))}
         </p>
       `
     );
@@ -623,12 +990,11 @@
       }
 
       button.disabled = true;
-      button.textContent = "Отправка...";
+      button.textContent = t("Отправка...");
 
       try {
         const result = await api("/orders", {
           method: "POST",
-
           body: JSON.stringify({
             product_id: id,
             quantity,
@@ -639,10 +1005,7 @@
 
         closeModal();
 
-        toast(
-          result.message ||
-          "Заявка на заказ принята."
-        );
+        toast(result.message || t("Заявка на заказ принята."));
 
         await loadProfile();
 
@@ -650,7 +1013,7 @@
         toast(error.message);
 
         button.disabled = false;
-        button.textContent = "Подтвердить заказ";
+        button.textContent = t("Подтвердить заказ");
       }
     });
   }
@@ -669,10 +1032,10 @@
     );
 
     openModal(
-      "Пополнение баланса",
+      t("Пополнение баланса"),
       `
         <label for="topupAmount">
-          Сумма пополнения, сум
+          ${escapeHTML(t("Сумма пополнения, сум"))}
         </label>
 
         <input
@@ -685,17 +1048,17 @@
         >
 
         <p class="section-description">
-          Минимум ${money(min)} сум ·
-          Максимум ${money(max)} сум.
+          ${escapeHTML(t("Минимум"))} ${money(min)} ${escapeHTML(t("сум"))} ·
+          ${escapeHTML(t("Максимум"))} ${money(max)} ${escapeHTML(t("сум"))}.
         </p>
 
         <button class="primary-button" id="createTopup">
-          Создать заявку
+          ${escapeHTML(t("Создать заявку"))}
         </button>
 
         <p class="section-description">
-          Это заявка на ручное пополнение.
-          Баланс зачисляется после проверки оплаты.
+          ${escapeHTML(t("Это заявка на ручное пополнение."))}
+          ${escapeHTML(t("Баланс зачисляется после проверки оплаты."))}
         </p>
       `
     );
@@ -714,12 +1077,11 @@
       }
 
       button.disabled = true;
-      button.textContent = "Создание...";
+      button.textContent = t("Создание...");
 
       try {
         const result = await api("/topups", {
           method: "POST",
-
           body: JSON.stringify({
             amount_uzs: amount,
             idempotency_key: makeIdempotencyKey()
@@ -739,11 +1101,12 @@
             : JSON.stringify(requisites, null, 2);
 
         openModal(
-          "Заявка создана",
+          t("Заявка создана"),
           `
             <p>
-              Заявка №${escapeHTML(topup.id ?? topup.topup_id ?? "—")}
-              создана на сумму <b>${money(amount)} сум</b>.
+              ${escapeHTML(t("Заявка"))} №${escapeHTML(topup.id ?? topup.topup_id ?? "—")}
+              ${escapeHTML(t("создана на сумму"))}
+              <b>${money(amount)} ${escapeHTML(t("сум"))}</b>.
             </p>
 
             ${
@@ -754,15 +1117,13 @@
                   </p>
                 `
                 : `
-                  <p>
-                    Реквизиты не получены от сервера.
-                    Обратитесь в поддержку.
-                  </p>
+                  <p>${escapeHTML(t("Реквизиты не получены от сервера."))}
+                  ${escapeHTML(t("Обратитесь в поддержку."))}</p>
                 `
             }
 
             <button class="primary-button" id="topupClose">
-              Понятно
+              ${escapeHTML(t("Понятно"))}
             </button>
           `
         );
@@ -773,7 +1134,7 @@
         toast(error.message);
 
         button.disabled = false;
-        button.textContent = "Создать заявку";
+        button.textContent = t("Создать заявку");
       }
     });
   }
@@ -784,7 +1145,7 @@
     if (!list) return;
 
     list.innerHTML =
-      '<div class="loading">Загрузка истории...</div>';
+      `<div class="loading">${escapeHTML(t("Загрузка истории..."))}</div>`;
 
     try {
       const data = await api("/history");
@@ -809,7 +1170,7 @@
 
       if (!items.length) {
         list.innerHTML =
-          '<div class="empty-state">История пока пуста.</div>';
+          `<div class="empty-state">${escapeHTML(t("История пока пуста."))}</div>`;
         return;
       }
 
@@ -819,7 +1180,7 @@
           item.product_name ||
           item.type ||
           item.status ||
-          "Операция";
+          t("Операция");
 
         const amount =
           item.amount_uzs ??
@@ -836,10 +1197,9 @@
         return `
           <div class="history-item">
             <strong>${escapeHTML(title)}</strong>
-
             <span>
               ${escapeHTML(date)} ·
-              ${amount == null ? "—" : money(amount) + " сум"}
+              ${amount == null ? "—" : money(amount) + " " + escapeHTML(t("сум"))}
             </span>
           </div>
         `;
@@ -852,37 +1212,11 @@
   }
 
   function support() {
-    const url = window.GOLD_STAR_SUPPORT_URL || "";
-
-    if (url) {
-      if (tg?.openTelegramLink && url.startsWith("https://t.me/")) {
-        tg.openTelegramLink(url);
-      } else if (tg?.openLink && url.startsWith("https://")) {
-        tg.openLink(url);
-      } else {
-        window.open(url, "_blank", "noopener");
-      }
-
-      return;
+    if (tg?.openTelegramLink) {
+      tg.openTelegramLink(SUPPORT_URL);
+    } else {
+      window.open(SUPPORT_URL, "_blank", "noopener");
     }
-
-    openModal(
-      "Поддержка",
-      `
-        <p>Ссылка поддержки ещё не настроена.</p>
-
-        <p class="section-description">
-          Добавьте адрес аккаунта поддержки
-          в настройку GOLD_STAR_SUPPORT_URL.
-        </p>
-
-        <button class="primary-button" id="supportOkay">
-          Закрыть
-        </button>
-      `
-    );
-
-    $("#supportOkay")?.addEventListener("click", closeModal);
   }
 
   async function inviteFriend() {
@@ -890,16 +1224,12 @@
 
     if (!username) {
       openModal(
-        "Приглашение друга",
+        t("Приглашение друга"),
         `
-          <p>
-            Ссылка приглашения пока не настроена.
-            Укажите username бота в параметре
-            GOLD_STAR_BOT_USERNAME.
-          </p>
+          <p>${escapeHTML(t("Ссылка приглашения пока не настроена."))}</p>
 
           <button class="primary-button" id="inviteClose">
-            Закрыть
+            ${escapeHTML(t("Закрыть"))}
           </button>
         `
       );
@@ -924,14 +1254,14 @@
         "https://t.me/share/url?url=" +
         encodeURIComponent(link) +
         "&text=" +
-        encodeURIComponent("Присоединяйся к Gold Star!");
+        encodeURIComponent(t("Присоединяйся к Gold Star!"));
 
       if (tg?.openTelegramLink) {
         tg.openTelegramLink(shareUrl);
       } else if (navigator.share) {
         await navigator.share({
           title: "Gold Star",
-          text: "Присоединяйся к Gold Star!",
+          text: t("Присоединяйся к Gold Star!"),
           url: link
         });
       } else if (navigator.clipboard) {
@@ -974,11 +1304,9 @@
     $("#topupButton")?.addEventListener("click", openTopup);
 
     $("#supportButton")?.addEventListener("click", support);
-
     $("#profileSupportButton")?.addEventListener("click", support);
 
     $("#inviteButton")?.addEventListener("click", inviteFriend);
-
     $("#homeInviteButton")?.addEventListener("click", inviteFriend);
 
     $("#homeBonusesButton")?.addEventListener("click", () => {
@@ -1007,40 +1335,45 @@
 
     $("#detailsButton")?.addEventListener("click", openCategoryInfo);
 
-    $("#languageButton")?.addEventListener("click", () => {
-      openModal(
-        "Язык интерфейса",
-        `
-          <p>
-            Переключение RU / UZ / EN пока не подключено
-            к серверным настройкам.
-          </p>
+    $("#languageButton")?.addEventListener("click", openLanguageModal);
+  }
 
-          <button class="primary-button" id="languageOkay">
-            Закрыть
-          </button>
-        `
-      );
+  function detectLanguage() {
+    try {
+      const saved = localStorage.getItem("gold_star_language");
 
-      $("#languageOkay")?.addEventListener("click", closeModal);
-    });
+      if (LANGUAGES[saved]) {
+        return saved;
+      }
+    } catch (_) {}
+
+    const telegramLanguage =
+      tg?.initDataUnsafe?.user?.language_code?.toLowerCase() || "";
+
+    if (telegramLanguage.startsWith("uz")) return "uz";
+    if (telegramLanguage.startsWith("en")) return "en";
+
+    return "ru";
   }
 
   async function boot() {
+    state.language = detectLanguage();
+
     bindEvents();
+    translateStaticDOM();
 
     syncCategoryButtons("stars");
 
     const title = $("#catalogTitle");
 
     if (title) {
-      title.textContent = CATEGORY_TITLES.stars;
+      title.textContent = t(CATEGORY_TITLES.stars);
     }
 
     const detailsButton = $("#detailsButton");
 
     if (detailsButton) {
-      detailsButton.textContent = CATEGORY_INFO.stars.title;
+      detailsButton.textContent = t(CATEGORY_INFO.stars.title);
     }
 
     try {
