@@ -1430,3 +1430,228 @@ button:focus-visible {
     font-size: 31px;
   }
 }
+
+/* ==========================================
+   GOLD STAR STORE — UI REFINEMENT
+   Typography, modal close button and spacing
+========================================== */
+
+/* Общая типографика */
+body {
+  font-size: 15px;
+}
+
+.brand-name {
+  font-size: 20px;
+}
+
+.brand-subtitle {
+  font-size: 10px;
+}
+
+.language-button {
+  font-size: 13px;
+}
+
+.hero-label,
+.hero-caption,
+.eyebrow,
+.bonus-hero-label {
+  font-size: 10px;
+}
+
+.hero-content h1 {
+  font-size: 27px;
+}
+
+.hero-content p {
+  font-size: 11px;
+}
+
+.muted-label,
+.cashback,
+.balance-hint {
+  font-size: 11px;
+}
+
+.balance-value strong {
+  font-size: 37px;
+}
+
+.balance-value span {
+  font-size: 14px;
+}
+
+.primary-button {
+  font-size: 14px;
+}
+
+/* Преимущества */
+.advantage {
+  font-size: 10px;
+}
+
+.advantage-icon {
+  font-size: 15px;
+}
+
+/* Рейтинг */
+.rating-title,
+.rating-bonus {
+  font-size: 13px;
+}
+
+.rating-position {
+  font-size: 11px;
+}
+
+/* Заголовки разделов */
+.catalog-intro h2,
+.products-heading h2,
+.section-heading h2,
+.content-section h2 {
+  font-size: 19px;
+}
+
+/* Категории */
+.category-card-title {
+  font-size: 16px;
+}
+
+.category-card-description {
+  font-size: 11px;
+}
+
+.category-tab {
+  font-size: 12px;
+}
+
+/* Товары */
+.product-quantity {
+  font-size: 27px;
+}
+
+.product-label {
+  font-size: 12px;
+}
+
+.product-price {
+  font-size: 13px;
+}
+
+.details-button {
+  font-size: 11px;
+}
+
+/* Приглашения */
+.invite-preview h3 {
+  font-size: 18px;
+}
+
+.invite-preview p,
+.benefit-subtitle {
+  font-size: 11px;
+}
+
+.invite-preview-button {
+  font-size: 11px;
+}
+
+/* Остальные страницы */
+.section-description,
+.info-card p,
+.bonus-hero p {
+  font-size: 13px;
+}
+
+.profile-name {
+  font-size: 15px;
+}
+
+.profile-id,
+.profile-stats span,
+.history-item span {
+  font-size: 11px;
+}
+
+.profile-action {
+  font-size: 13px;
+}
+
+.nav-item small {
+  font-size: 10px;
+}
+
+/* Заметная кнопка закрытия модального окна */
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 13px;
+  background: rgba(255,255,255,.10);
+  color: #fff;
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 8px rgba(0,0,0,.55);
+  box-shadow: 0 4px 15px rgba(0,0,0,.22);
+}
+
+.modal-close:active {
+  transform: scale(.95);
+  background: rgba(255,255,255,.17);
+}
+
+/* Окно преимуществ */
+.benefit-hero-symbol {
+  font-size: 52px;
+}
+
+.benefit-hero-label {
+  font-size: 13px;
+}
+
+.benefit-icon {
+  font-size: 20px;
+}
+
+.benefit-title {
+  font-size: 13px;
+}
+
+.benefit-description {
+  font-size: 11px;
+}
+
+/* Уведомления */
+.toast {
+  font-size: 12px;
+}
+
+/* Маленькие экраны */
+@media (max-width: 360px) {
+  .hero-content h1 {
+    font-size: 24px;
+  }
+
+  .advantage {
+    font-size: 9px;
+  }
+
+  .balance-value strong {
+    font-size: 33px;
+  }
+
+  .product-quantity {
+    font-size: 24px;
+  }
+
+  .category-card-title {
+    font-size: 15px;
+  }
+}
