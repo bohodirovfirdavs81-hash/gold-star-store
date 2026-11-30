@@ -33,7 +33,7 @@
 
   const CATEGORY_INFO = {
     stars: {
-      title: "Зачем нужны Stars?",
+      title: "Для чего нужны Stars?",
       subtitle: "Больше возможностей в Telegram",
       hero: "🌟",
       heroLabel: "TELEGRAM STARS",
@@ -46,10 +46,10 @@
     },
 
     gifts: {
-      title: "Зачем нужны Gifts?",
+      title: "Что такое Telegram Gifts?",
       subtitle: "Подарки, которые можно отправлять в Telegram",
       hero: "🎁",
-      heroLabel: "GOLD STAR GIFTS",
+      heroLabel: "TELEGRAM GIFTS",
       button: "Выбрать Gifts",
       benefits: [
         ["💝", "Порадовать близких", "Отправляйте друзьям и знакомым подарки в Telegram."],
@@ -59,9 +59,9 @@
     },
 
     premium: {
-      title: "Что даёт Premium?",
+      title: "Что даёт Telegram Premium?",
       subtitle: "Дополнительные возможности Telegram",
-      hero: "👑",
+      hero: "💎",
       heroLabel: "TELEGRAM PREMIUM",
       button: "Выбрать Premium",
       benefits: [
@@ -70,6 +70,12 @@
         ["💎", "Эксклюзивные функции", "Используйте дополнительные реакции, стикеры и возможности профиля."]
       ]
     }
+  };
+
+  const CATEGORY_DESCRIPTIONS = {
+    stars: "С помощью Stars можно оплачивать цифровые товары и услуги в Telegram.",
+    gifts: "Telegram Gifts — подарки, которые можно отправлять друзьям и знакомым.",
+    premium: "Telegram Premium открывает дополнительные функции и возможности Telegram."
   };
 
   function money(value) {
@@ -232,12 +238,7 @@
         money(bonuses) + " сум";
     }
 
-    const subtitle = $(".brand-subtitle");
-
-    if (subtitle) {
-      subtitle.textContent =
-        "Добро пожаловать, " + name.split(" ")[0];
-    }
+    // Не заменяем название бренда приветствием пользователя.
   }
 
   // Переключение между экранами приложения.
@@ -406,7 +407,7 @@
         (premium ? "Premium" : state.category === "gifts" ? "Gift" : "Stars");
 
       const productIcon = premium
-        ? "👑"
+        ? "💎"
         : state.category === "gifts"
           ? "🎁"
           : "🌟";
@@ -506,6 +507,12 @@
 
     if (title) {
       title.textContent = CATEGORY_TITLES[category];
+    }
+
+    const description = $("#categoryDescription");
+
+    if (description) {
+      description.textContent = CATEGORY_DESCRIPTIONS[category];
     }
 
     loadProducts();
@@ -1033,6 +1040,12 @@
 
     if (title) {
       title.textContent = CATEGORY_TITLES.stars;
+    }
+
+    const description = $("#categoryDescription");
+
+    if (description) {
+      description.textContent = CATEGORY_DESCRIPTIONS.stars;
     }
 
     try {
