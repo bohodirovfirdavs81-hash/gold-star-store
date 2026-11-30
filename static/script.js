@@ -72,12 +72,6 @@
     }
   };
 
-  const CATEGORY_DESCRIPTIONS = {
-    stars: "С помощью Stars можно оплачивать цифровые товары и услуги в Telegram.",
-    gifts: "Telegram Gifts — подарки, которые можно отправлять друзьям и знакомым.",
-    premium: "Telegram Premium открывает дополнительные функции и возможности Telegram."
-  };
-
   function money(value) {
     const number = Number(value);
 
@@ -513,10 +507,11 @@
       title.textContent = CATEGORY_TITLES[category];
     }
 
-    const description = $("#categoryDescription");
+    const detailsButton = $("#detailsButton");
+    const info = CATEGORY_INFO[category];
 
-    if (description) {
-      description.textContent = CATEGORY_DESCRIPTIONS[category];
+    if (detailsButton && info) {
+      detailsButton.textContent = info.title;
     }
 
     loadProducts();
@@ -1042,10 +1037,10 @@
       title.textContent = CATEGORY_TITLES.stars;
     }
 
-    const description = $("#categoryDescription");
+    const detailsButton = $("#detailsButton");
 
-    if (description) {
-      description.textContent = CATEGORY_DESCRIPTIONS.stars;
+    if (detailsButton) {
+      detailsButton.textContent = CATEGORY_INFO.stars.title;
     }
 
     try {
