@@ -620,3 +620,106 @@ button {
     font-size: 8px;
   }
 }
+
+/* Увеличенная типографика Gold Star */
+
+body {
+  font-size: 14px;
+}
+
+.brand-name {
+  font-size: 18px;
+}
+
+.brand-subtitle {
+  font-size: 13px;
+}
+
+.language-button {
+  font-size: 12px;
+}
+
+.muted-label {
+  font-size: 12px;
+}
+
+.cashback {
+  font-size: 13px;
+}
+
+.balance-value strong {
+  font-size: 34px;
+}
+
+.balance-value span {
+  font-size: 14px;
+}
+
+.primary-button {
+  font-size: 14px;
+}
+
+.advantage {
+  font-size: 10px;
+}
+
+.advantage-icon {
+  font-size: 14px;
+}
+
+.rating-title {
+  font-size: 14px;
+}
+
+.rating-bonus {
+  font-size: 13px;
+}
+
+.rating-position {
+  font-size: 12px;
+}
+
+.category-tab {
+  font-size: 13px;
+}
+
+.section-heading h2,
+.content-section h2 {
+  font-size: 18px;
+}
+
+.details-button {
+  font-size: 12px;
+}
+
+.product-quantity {
+  font-size: 27px;
+}
+
+.product-label {
+  font-size: 12px;
+}
+
+.product-price {
+  font-size: 13px;
+}
+
+.nav-item small {
+  font-size: 10px;
+}
+
+.profile-name {
+  font-size: 14px;
+}
+
+.profile-id {
+  font-size: 12px;
+}
+
+.profile-stats span {
+  font-size: 11px;
+}
+
+.profile-stats strong {
+  font-size: 13px;
+}
