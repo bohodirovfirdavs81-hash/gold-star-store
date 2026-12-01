@@ -11,14 +11,14 @@ import json
 import os
 import re
 import sqlite3
-
-import psycopg2
-from psycopg2.extras import DictCursor
 import threading
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any
+
+import psycopg2
+from psycopg2.extras import DictCursor
 
 import config
 
@@ -184,10 +184,26 @@ class _Connection:
         return self.raw.cursor(cursor_factory=DictCursor)
 
     def commit(self):
-        self.raw.commit()
+        # При autocommit=True явный BEGIN нужно завершать SQL-командой COMMIT.
+        if self.raw.autocommit:
+            cursor = self.raw.cursor()
+            try:
+                cursor.execute("COMMIT")
+            finally:
+                cursor.close()
+        else:
+            self.raw.commit()
 
     def rollback(self):
-        self.raw.rollback()
+        # Аналогично, для явной транзакции используем SQL ROLLBACK.
+        if self.raw.autocommit:
+            cursor = self.raw.cursor()
+            try:
+                cursor.execute("ROLLBACK")
+            finally:
+                cursor.close()
+        else:
+            self.raw.rollback()
 
     def close(self):
         self.raw.close()
@@ -197,8 +213,9 @@ class _Connection:
         return self.raw.closed
 
 
-def _connect() -> _Connection:
+def _connect():
     database_url = (os.getenv("DATABASE_URL", "") or "").strip()
+
     if database_url:
         raw = psycopg2.connect(
             database_url,
@@ -212,8 +229,16 @@ def _connect() -> _Connection:
         raw.autocommit = True
         return _Connection(raw)
 
-    # Render must never silently create a fresh ephemeral SQLite database.
-    if (os.getenv("GSS_REQUIRE_DATABASE_URL", "") or os.getenv("RENDER", "")).strip().lower() in {"true", "1", "yes"}:
+    # На Render запрещён незаметный переход на временную SQLite-базу.
+    require_database = (
+        (os.getenv("GSS_REQUIRE_DATABASE_URL", "") or "").strip().lower()
+        in {"true", "1", "yes"}
+        or
+        (os.getenv("RENDER", "") or "").strip().lower()
+        in {"true", "1", "yes"}
+    )
+
+    if require_database:
         raise RuntimeError(
             "DATABASE_URL не задан. Подключите постоянную PostgreSQL-базу; "
             "запуск с временной SQLite-базой на Render заблокирован."
@@ -224,8 +249,14 @@ def _connect() -> _Connection:
     parent = os.path.dirname(path)
     if parent:
         os.makedirs(parent, exist_ok=True)
+
     # SQLite оставлена только для локальной разработки.
-    raw = sqlite3.connect(path, timeout=30.0, isolation_level=None, check_same_thread=False)
+    raw = sqlite3.connect(
+        path,
+        timeout=30.0,
+        isolation_level=None,
+        check_same_thread=False,
+    )
     raw.row_factory = sqlite3.Row
     raw.execute("PRAGMA foreign_keys = ON")
     raw.execute("PRAGMA busy_timeout = 30000")
@@ -236,10 +267,12 @@ def _connect() -> _Connection:
 
 def get_connection():
     conn = getattr(_LOCAL, "connection", None)
+
     if conn is None or getattr(conn, "closed", False):
         conn = _connect()
         _LOCAL.connection = conn
         _LOCAL.transaction_depth = 0
+
     elif isinstance(conn, _Connection) and getattr(_LOCAL, "transaction_depth", 0) == 0:
         try:
             conn.execute("SELECT 1")
@@ -250,6 +283,8 @@ def get_connection():
                 pass
             conn = _connect()
             _LOCAL.connection = conn
+            _LOCAL.transaction_depth = 0
+
     return conn
 
 
@@ -266,20 +301,25 @@ def close_connection() -> None:
 @contextmanager
 def transaction(immediate: bool = True):
     """Транзакция с поддержкой вложенных SAVEPOINT."""
+
     conn = get_connection()
     depth = getattr(_LOCAL, "transaction_depth", 0)
     savepoint = f"gss_sp_{depth}"
+
     try:
         if depth == 0:
             conn.execute("BEGIN IMMEDIATE" if immediate else "BEGIN")
         else:
             conn.execute(f"SAVEPOINT {savepoint}")
+
         _LOCAL.transaction_depth = depth + 1
         yield conn
+
         if depth == 0:
             conn.commit()
         else:
             conn.execute(f"RELEASE SAVEPOINT {savepoint}")
+
     except BaseException:
         try:
             if depth == 0:
@@ -288,8 +328,12 @@ def transaction(immediate: bool = True):
                 conn.execute(f"ROLLBACK TO SAVEPOINT {savepoint}")
                 conn.execute(f"RELEASE SAVEPOINT {savepoint}")
         except Exception:
-            conn.rollback()
+            try:
+                conn.rollback()
+            except Exception:
+                pass
         raise
+
     finally:
         _LOCAL.transaction_depth = depth
 
@@ -325,9 +369,7 @@ def _add_column(
     definition: str,
 ) -> None:
     if name not in _columns(table):
-        execute(
-            f"ALTER TABLE {table} ADD COLUMN {name} {definition}"
-        )
+        execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
 
 
 def _ensure_columns(
@@ -345,6 +387,7 @@ def _ensure_telegram_id_bigint() -> None:
     и затем восстанавливает их с исходными определениями.
     SQLite для локальной разработки не требует этой миграции.
     """
+
     conn = get_connection()
     if not isinstance(conn, _Connection):
         return
@@ -376,7 +419,7 @@ def _ensure_telegram_id_bigint() -> None:
         (affected_tables,),
     )
 
-    # Identifiers come from PostgreSQL's own catalog, not user input.
+    # Имена берутся из системного каталога PostgreSQL.
     from psycopg2.extensions import quote_ident
 
     for row in constraints:
@@ -445,12 +488,8 @@ def _backfill_timestamps() -> None:
 
 def init_db() -> None:
     """
-    Создаёт отсутствующие таблицы и выполняет
-    добавочные миграции без удаления существующих данных.
-
-    Важно: executescript вызывается вне transaction(),
-    поскольку SQLite может автоматически завершить
-    активную транзакцию при выполнении executescript.
+    Создаёт отсутствующие таблицы и выполняет добавочные миграции.
+    Существующие данные не удаляются.
     """
 
     schema = """
@@ -503,9 +542,7 @@ def init_db() -> None:
         sort_order INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
-        FOREIGN KEY(category_id)
-            REFERENCES categories(id)
-            ON DELETE SET NULL
+        FOREIGN KEY(category_id) REFERENCES categories(id) ON DELETE SET NULL
     );
 
     CREATE TABLE IF NOT EXISTS cart_items (
@@ -517,12 +554,8 @@ def init_db() -> None:
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         UNIQUE(user_id, product_id),
-        FOREIGN KEY(user_id)
-            REFERENCES users(telegram_id)
-            ON DELETE CASCADE,
-        FOREIGN KEY(product_id)
-            REFERENCES products(id)
-            ON DELETE RESTRICT
+        FOREIGN KEY(user_id) REFERENCES users(telegram_id) ON DELETE CASCADE,
+        FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE RESTRICT
     );
 
     CREATE TABLE IF NOT EXISTS wallets (
@@ -530,9 +563,7 @@ def init_db() -> None:
         balance_uzs INTEGER NOT NULL DEFAULT 0,
         bonus_uzs INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL,
-        FOREIGN KEY(user_id)
-            REFERENCES users(telegram_id)
-            ON DELETE CASCADE,
+        FOREIGN KEY(user_id) REFERENCES users(telegram_id) ON DELETE CASCADE,
         CHECK(balance_uzs >= 0),
         CHECK(bonus_uzs >= 0)
     );
@@ -550,9 +581,7 @@ def init_db() -> None:
         reference_id TEXT,
         description TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
-        FOREIGN KEY(user_id)
-            REFERENCES users(telegram_id)
-            ON DELETE RESTRICT
+        FOREIGN KEY(user_id) REFERENCES users(telegram_id) ON DELETE RESTRICT
     );
 
     CREATE TABLE IF NOT EXISTS topups (
@@ -569,9 +598,7 @@ def init_db() -> None:
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         confirmed_at TEXT,
-        FOREIGN KEY(user_id)
-            REFERENCES users(telegram_id)
-            ON DELETE RESTRICT
+        FOREIGN KEY(user_id) REFERENCES users(telegram_id) ON DELETE RESTRICT
     );
 
     CREATE TABLE IF NOT EXISTS wallet_orders (
@@ -590,12 +617,8 @@ def init_db() -> None:
         admin_comment TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
-        FOREIGN KEY(user_id)
-            REFERENCES users(telegram_id)
-            ON DELETE RESTRICT,
-        FOREIGN KEY(product_id)
-            REFERENCES products(id)
-            ON DELETE RESTRICT
+        FOREIGN KEY(user_id) REFERENCES users(telegram_id) ON DELETE RESTRICT,
+        FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE RESTRICT
     );
 
     CREATE TABLE IF NOT EXISTS legacy_orders (
@@ -605,9 +628,7 @@ def init_db() -> None:
         total_uzs INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
-        FOREIGN KEY(user_id)
-            REFERENCES users(telegram_id)
-            ON DELETE RESTRICT
+        FOREIGN KEY(user_id) REFERENCES users(telegram_id) ON DELETE RESTRICT
     );
 
     CREATE TABLE IF NOT EXISTS legacy_order_items (
@@ -617,9 +638,7 @@ def init_db() -> None:
         product_title TEXT NOT NULL,
         qty INTEGER NOT NULL DEFAULT 1,
         unit_price_uzs INTEGER NOT NULL DEFAULT 0,
-        FOREIGN KEY(order_id)
-            REFERENCES legacy_orders(id)
-            ON DELETE CASCADE
+        FOREIGN KEY(order_id) REFERENCES legacy_orders(id) ON DELETE CASCADE
     );
 
     CREATE TABLE IF NOT EXISTS payments (
@@ -636,9 +655,7 @@ def init_db() -> None:
         payload TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
-        FOREIGN KEY(user_id)
-            REFERENCES users(telegram_id)
-            ON DELETE RESTRICT
+        FOREIGN KEY(user_id) REFERENCES users(telegram_id) ON DELETE RESTRICT
     );
 
     CREATE TABLE IF NOT EXISTS admin_audit_log (
@@ -683,20 +700,26 @@ def init_db() -> None:
 
     conn = get_connection()
 
-    # Fail closed: не создавать пустую схему в случайно подключённой
-    # новой PostgreSQL-базе без явного разрешения владельца.
+    # Защита от случайного создания схемы в другой пустой PostgreSQL-базе.
     if isinstance(conn, _Connection):
         existing_tables = conn.execute(
             "SELECT table_name FROM information_schema.tables "
             "WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'"
         ).fetchall()
         table_names = {row["table_name"] for row in existing_tables}
-        if not table_names and (os.getenv("DATABASE_INIT_ALLOWED", "") or "").lower() not in {"1", "true", "yes"}:
+
+        if not table_names and (
+            (os.getenv("DATABASE_INIT_ALLOWED", "") or "").strip().lower()
+            not in {"1", "true", "yes"}
+        ):
             raise RuntimeError(
                 "PostgreSQL-база пуста. Для первоначального создания схемы "
                 "временно задайте DATABASE_INIT_ALLOWED=true."
             )
-        if table_names and not {"users", "wallets", "wallet_transactions"}.issubset(table_names):
+
+        if table_names and not {
+            "users", "wallets", "wallet_transactions"
+        }.issubset(table_names):
             raise RuntimeError(
                 "В подключённой PostgreSQL-базе отсутствуют основные таблицы Gold Star Store. "
                 "Запуск остановлен, чтобы не создать новую пустую структуру поверх неверной базы."
@@ -917,7 +940,6 @@ def init_db() -> None:
 def upsert_user(tg_user: dict[str, Any]) -> None:
     """
     Сохраняет пользователя Telegram.
-
     Не изменяет баланс существующего пользователя.
     Для нового пользователя создаёт пустой кошелёк.
     """
@@ -926,7 +948,6 @@ def upsert_user(tg_user: dict[str, Any]) -> None:
         raise ValueError("Некорректные данные пользователя")
 
     user_id = int(tg_user.get("id") or 0)
-
     if user_id <= 0:
         raise ValueError("Некорректный Telegram ID")
 
@@ -999,10 +1020,7 @@ def check_and_record_rate_limit(
     limit: int,
     window_sec: int,
 ) -> bool:
-    """
-    True — запрос разрешён.
-    False — превышен лимит.
-    """
+    """True — запрос разрешён; False — превышен лимит."""
 
     if not key or limit <= 0 or window_sec <= 0:
         return False
@@ -1012,10 +1030,7 @@ def check_and_record_rate_limit(
 
     with transaction():
         execute(
-            """
-            DELETE FROM rate_limit_events
-            WHERE created_at < ?
-            """,
+            "DELETE FROM rate_limit_events WHERE created_at < ?",
             (current - 86400,),
         )
 
@@ -1047,10 +1062,7 @@ def mark_init_nonce_used(
     nonce: str,
     user_id: int | None = None,
 ) -> bool:
-    """
-    True — nonce записан впервые.
-    False — nonce уже использовался.
-    """
+    """True — nonce записан впервые; False — nonce уже использовался."""
 
     if not nonce:
         return False
@@ -1059,16 +1071,11 @@ def mark_init_nonce_used(
         with transaction():
             execute(
                 """
-                INSERT INTO used_init_nonces(
-                    nonce,
-                    user_id,
-                    created_at
-                )
+                INSERT INTO used_init_nonces(nonce, user_id, created_at)
                 VALUES (?, ?, ?)
                 """,
                 (nonce, user_id, time.time()),
             )
-
         return True
 
     except (psycopg2.IntegrityError, sqlite3.IntegrityError):
@@ -1083,7 +1090,6 @@ def get_setting(
         "SELECT value FROM settings WHERE key = ?",
         (key,),
     )
-
     return row["value"] if row else default
 
 
@@ -1109,11 +1115,7 @@ def record_admin_action(
     details: Any = "",
 ) -> None:
     if not isinstance(details, str):
-        details = json.dumps(
-            details,
-            ensure_ascii=False,
-            default=str,
-        )
+        details = json.dumps(details, ensure_ascii=False, default=str)
 
     with transaction():
         execute(
@@ -1140,7 +1142,6 @@ def record_admin_action(
 
 
 # Совместимость с другими модулями проекта.
-
 db = get_connection
 tx = transaction
 
