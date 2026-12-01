@@ -1,492 +1,373 @@
-<!DOCTYPE html>  <html lang="ru">  
-<head>  
-  <meta charset="UTF-8">  
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">  
-  <meta name="theme-color" content="#0b0713">  
-  <meta name="color-scheme" content="dark">  
-  <title>Gold Star — Telegram Store</title>    <link rel="preconnect" href="https://fonts.googleapis.com">  
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>  
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">    <link rel="stylesheet" href="/static/style.css">  
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>    <style>  
-    .header {  
-      display: flex;  
-      align-items: center;  
-      justify-content: space-between;  
-      gap: 10px;  
-    }  
-  
-    .header-user {  
-      display: flex;  
-      align-items: center;  
-      gap: 11px;  
-      min-width: 0;  
-      flex: 1;  
-    }  
-  
-    .header-avatar {  
-      width: 46px;  
-      height: 46px;  
-      min-width: 46px;  
-      border-radius: 50%;  
-      overflow: hidden;  
-      display: flex;  
-      align-items: center;  
-      justify-content: center;  
-      background: linear-gradient(135deg, #e7bd58, #9b55ff);  
-      color: #ffffff;  
-      font-size: 19px;  
-      font-weight: 800;  
-    }  
-  
-    .header-avatar img {  
-      width: 100%;  
-      height: 100%;  
-      object-fit: cover;  
-      display: block;  
-    }  
-  
-    .header-greeting {  
-      min-width: 0;  
-    }  
-  
-    .header-greeting-title {  
-      font-size: 13px;  
-      font-weight: 600;  
-      color: #a9a0b5;  
-    }  
-  
-    .header-greeting-name {  
-      font-size: 16px;  
-      font-weight: 800;  
-      color: #ffffff;  
-      overflow: hidden;  
-      text-overflow: ellipsis;  
-      white-space: nowrap;  
-      max-width: 190px;  
-    }  
-  </style>  </head>  <body>  
-<div class="app">    <!-- ШАПКА -->    <header class="header">  <div class="header-user">  
-  <div class="header-avatar" id="headerAvatar">  
-    G  
-  </div>  
+<!DOCTYPE html>  <html lang="ru">    <head>    
+  <meta charset="UTF-8">    
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">    
+  <meta name="theme-color" content="#0b0713">    
+  <meta name="color-scheme" content="dark">    
+  <title>Gold Star — Telegram Store</title>    <link rel="preconnect" href="https://fonts.googleapis.com">    
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>    
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">    <link rel="stylesheet" href="/static/style.css">    
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>    <style>    
+    .header {    
+      display: flex;    
+      align-items: center;    
+      justify-content: space-between;    
+      gap: 10px;    
+    }    .header-user {    
+  display: flex;    
+  align-items: center;    
+  gap: 11px;    
+  min-width: 0;    
+  flex: 1;    
+}    
 
-  <div class="header-greeting">  
-    <div class="header-greeting-title">  
-      Добро пожаловать в Gold Star  
-    </div>  
+.header-avatar {    
+  width: 46px;    
+  height: 46px;    
+  min-width: 46px;    
+  border-radius: 50%;    
+  overflow: hidden;    
+  display: flex;    
+  align-items: center;    
+  justify-content: center;    
+  background: linear-gradient(135deg, #e7bd58, #9b55ff);    
+  color: #ffffff;    
+  font-size: 19px;    
+  font-weight: 800;    
+}    
 
-    <div class="header-greeting-name" id="headerUserName">  
-      Пользователь  
-    </div>  
-  </div>  
-</div>  
+.header-avatar img {    
+  width: 100%;    
+  height: 100%;    
+  object-fit: cover;    
+  display: block;    
+}    
 
-<div class="header-actions">  
-  <button class="icon-button" id="supportButton" aria-label="Поддержка" type="button">  
-    <svg viewBox="0 0 24 24">  
-      <path d="M4 13v-2a8 8 0 0 1 16 0v2"/>  
-      <path d="M4 12h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2z"/>  
-      <path d="M20 12h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2z"/>  
-      <path d="M17 19c-.8 1-2 1.5-4 1.5"/>  
-    </svg>  
-  </button>  
+.header-greeting {    
+  min-width: 0;    
+}    
 
-  <button class="language-button" id="languageButton" type="button">  
-    🇷🇺 RU  
-  </button>  
+.header-greeting-title {    
+  font-size: 13px;    
+  font-weight: 600;    
+  color: #a9a0b5;    
+}    
+
+.header-greeting-name {    
+  font-size: 16px;    
+  font-weight: 800;    
+  color: #ffffff;    
+  overflow: hidden;    
+  text-overflow: ellipsis;    
+  white-space: nowrap;    
+  max-width: 190px;    
+}
+
+</style>  </head>  <body>
+
+<div class="app">    <!-- ШАПКА -->    <header class="header">  <div class="header-user">    
+  <div class="header-avatar" id="headerAvatar">    
+    G    
+  </div>      <div class="header-greeting">    
+    <div class="header-greeting-title">    
+      Добро пожаловать в Gold Star    
+    </div>    <div class="header-greeting-name" id="headerUserName">    
+  Пользователь    
 </div>
 
-  </header>    <main>  <!-- ГЛАВНАЯ -->  
-<section class="catalog-section" id="shopSection">  
-
-  <!-- БАЛАНС -->  
-  <section class="balance-card" id="mainBalanceCard">  
-    <div class="balance-top">  
-      <span class="muted-label">МОЙ БАЛАНС</span>  
-      <span class="cashback">CASHBACK <span>1%</span></span>  
-    </div>  
-
-    <div class="balance-value">  
-      <strong id="balanceValue">0</strong>  
-      <span>сум</span>  
-    </div>  
-
-    <div class="balance-footer">  
-      <span class="balance-hint">Доступно для покупок</span>  
-      <span class="balance-decoration">✦</span>  
-    </div>  
-
-    <button class="primary-button" id="topupButton" type="button">  
-      <span>＋</span>  
-      Пополнить баланс  
-    </button>  
-  </section>  
-
-  <!-- ПРЕИМУЩЕСТВА -->  
-  <section class="advantages">  
-    <div class="advantage">  
-      <span class="advantage-icon">✦</span>  
-      <span>Быстрая доставка</span>  
-    </div>  
-
-    <div class="advantage">  
-      <span class="advantage-icon">◇</span>  
-      <span>Надёжно</span>  
-    </div>  
-
-    <div class="advantage">  
-      <span class="advantage-icon">$</span>  
-      <span>Низкие цены</span>  
-    </div>  
-  </section>  
-
-  <!-- РЕЙТИНГ -->  
-  <section class="rating-preview">  
-    <div class="rating-icon">🏆</div>  
-
-    <div class="rating-info">  
-      <div class="rating-title">Топ-3 покупателя недели</div>  
-      <div class="rating-bonus">Бонус 10 000 сум</div>  
-      <div class="rating-position" id="ratingPosition">  
-        Ваш рейтинг: —  
-      </div>  
-    </div>  
-
-    <span class="rating-arrow">›</span>  
-  </section>  
-
-  <!-- ВЫБОР КАТЕГОРИИ -->  
-  <div class="catalog-intro">  
-    <div>  
-      <div class="eyebrow">GOLD STAR PRODUCTS</div>  
-      <h2>Выбери свой продукт</h2>  
-    </div>  
-    <div class="catalog-decoration">✦</div>  
-  </div>  
-
-  <div class="category-showcase">  
-
-    <button class="category-card category-stars" data-category="stars" type="button">  
-      <span class="category-art">★</span>  
-      <span class="category-card-title">Stars</span>  
-      <span class="category-card-description">Telegram Stars</span>  
-      <span class="category-card-arrow">↗</span>  
-    </button>  
-
-    <button class="category-card category-gifts" data-category="gifts" type="button">  
-      <span class="category-art">🎁</span>  
-      <span class="category-card-title">Gifts</span>  
-      <span class="category-card-description">Telegram Gifts</span>  
-      <span class="category-card-arrow">↗</span>  
-    </button>  
-
-    <button class="category-card category-premium" data-category="premium" type="button">  
-      <span class="category-art">♛</span>  
-      <span class="category-card-title">Premium</span>  
-      <span class="category-card-description">Premium подписка</span>  
-      <span class="category-card-arrow">↗</span>  
-    </button>  
-
-    <button class="category-card category-bonuses" id="homeBonusesButton" type="button">  
-      <span class="category-art">✧</span>  
-      <span class="category-card-title">Bonuses</span>  
-      <span class="category-card-description">Бонусы и приглашения</span>  
-      <span class="category-card-arrow">↗</span>  
-    </button>  
-
-  </div>  
-
-  <!-- ПРИГЛАШЕНИЕ -->  
-  <section class="invite-preview">  
-    <div class="invite-preview-content">  
-      <div class="eyebrow">GOLD STAR BONUS</div>  
-      <h3>Приглашай друзей</h3>  
-
-      <p>  
-        Делись своим приглашением  
-        и получай бонусы за друзей.  
-      </p>  
-
-      <button class="invite-preview-button" id="homeInviteButton" type="button">  
-        Мои бонусы <span>↗</span>  
-      </button>  
-    </div>  
-
-    <div class="invite-preview-art" aria-hidden="true">  
-      <div class="invite-ring"></div>  
-      <div class="invite-gift">🎁</div>  
-      <div class="invite-spark">✦</div>  
-    </div>  
-  </section>  
-
-</section>  
-
-<!-- КАТАЛОГ -->  
-<section class="content-section hidden" id="catalogSection">  
-
-  <div class="page-heading">  
-    <div class="eyebrow">GOLD STAR PRODUCTS</div>  
-    <h2>Каталог</h2>  
-    <p class="section-description">  
-      Выбери категорию и подходящий товар.  
-    </p>  
-  </div>  
-
-  <div class="products-heading">  
-    <div>  
-      <div class="eyebrow">ВЫБИРАЙ И ПОКУПАЙ</div>  
-      <h2 id="catalogTitle">Telegram Stars</h2>  
-    </div>  
-
-    <button class="details-button" id="detailsButton" type="button">  
-      Для чего нужны Stars?  
-    </button>  
-  </div>  
-
-  <div class="category-tabs">  
-    <button class="category-tab active" data-category="stars" type="button">  
-      ⭐ Stars  
-    </button>  
-
-    <button class="category-tab" data-category="gifts" type="button">  
-      🎁 Gifts  
-    </button>  
-
-    <button class="category-tab" data-category="premium" type="button">  
-      💎 Premium  
-    </button>  
-  </div>  
-
-  <div class="products" id="products">  
-    <div class="loading">Загрузка товаров...</div>  
-  </div>  
-
-</section>  
-
-<!-- РЕЙТИНГ -->  
-<section class="content-section hidden" id="ratingSection">  
-
-  <div class="page-heading">  
-    <div class="eyebrow">GOLD STAR COMMUNITY</div>  
-    <h2>🏆 Рейтинг покупателей</h2>  
-    <p class="section-description">  
-      Топ-3 покупателя недели получают бонусы.  
-    </p>  
-  </div>  
-
-  <div class="rating-prizes">  
-    <div class="prize-card prize-first">  
-      <span class="prize-icon">🥇</span>  
-      <strong>5 000 сум</strong>  
-      <span>1 место</span>  
-    </div>  
-
-    <div class="prize-card prize-second">  
-      <span class="prize-icon">🥈</span>  
-      <strong>3 000 сум</strong>  
-      <span>2 место</span>  
-    </div>  
-
-    <div class="prize-card prize-third">  
-      <span class="prize-icon">🥉</span>  
-      <strong>2 000 сум</strong>  
-      <span>3 место</span>  
-    </div>  
-  </div>  
-
-  <div class="empty-state">  
-    Рейтинг пока недоступен.  
-  </div>  
-
-</section>  
-
-<!-- БОНУСЫ -->  
-<section class="content-section hidden" id="bonusesSection">  
-
-  <div class="page-heading">  
-    <div class="eyebrow">GOLD STAR REWARDS</div>  
-    <h2>🎁 Бонусы</h2>  
-    <p class="section-description">  
-      Получай дополнительные бонусы,  
-      приглашая друзей в Gold Star.  
-    </p>  
-  </div>  
-
-  <div class="bonus-hero">  
-    <div class="bonus-hero-art">🎁</div>  
-    <div class="bonus-hero-label">REFERRAL PROGRAM</div>  
-    <h3>Приглашай друзей</h3>  
-
-    <p>  
-      Отправь другу свою ссылку.  
-      Выполняя условия программы,  
-      ты получишь бонусы на свой счёт.  
-    </p>  
-
-    <button class="primary-button" id="inviteButton" type="button">  
-      Пригласить друга  
-    </button>  
-  </div>  
-
-  <div class="info-card">  
-    <div class="info-title">Как получить бонусы?</div>  
-
-    <p>  
-      250 сум — после запуска бота приглашённым другом  
-      и подтверждения подписки.  
-    </p>  
-
-    <p>  
-      500 сум — после первого успешного  
-      пополнения кошелька приглашённым другом.  
-    </p>  
-  </div>  
-
-</section>  
-
-<!-- ПРОФИЛЬ -->  
-<section class="content-section hidden" id="profileSection">  
-
-  <div class="page-heading">  
-    <div class="eyebrow">PERSONAL ACCOUNT</div>  
-    <h2>Мой профиль</h2>  
-  </div>  
-
-  <div class="profile-card">  
-    <div class="profile-avatar" id="profileAvatar">G</div>  
-
-    <div class="profile-user-info">  
-      <div class="profile-name" id="profileName">Пользователь</div>  
-      <div class="profile-id" id="profileId">Telegram ID: —</div>  
-    </div>  
-
-    <div class="profile-status">✦</div>  
-  </div>  
-
-  <div class="profile-stats">  
-    <div>  
-      <span>Баланс</span>  
-      <strong id="profileBalance">0 сум</strong>  
-    </div>  
-
-    <div>  
-      <span>Заказы</span>  
-      <strong id="ordersCount">0</strong>  
-    </div>  
-
-    <div>  
-      <span>Бонусы</span>  
-      <strong id="profileBonuses">0 сум</strong>  
-    </div>  
-  </div>  
-
-  <div class="profile-menu">  
-    <button class="profile-action" id="historyButton" type="button">  
-      <span>История операций</span>  
-      <span>›</span>  
-    </button>  
-
-    <button class="profile-action" id="profileSupportButton" type="button">  
-      <span>Поддержка</span>  
-      <span>›</span>  
-    </button>  
-  </div>  
-
-</section>  
-
-<!-- ИСТОРИЯ -->  
-<section class="content-section hidden" id="historySection">  
-
-  <div class="section-heading">  
-    <h2>История операций</h2>  
-
-    <button class="details-button" id="backProfile" type="button">  
-      Назад  
-    </button>  
-  </div>  
-
-  <div id="historyList" class="history-list">  
-    <div class="loading">Загрузка истории...</div>  
-  </div>  
-
-</section>
-
-  </main>    <!-- НИЖНЕЕ МЕНЮ -->    <nav class="bottom-nav">  <button class="nav-item active" data-page="shopSection" type="button">  
-  <span>▦</span>  
-  <small>Магазин</small>  
-</button>  
-
-<button class="nav-item" data-page="catalogSection" data-open-catalog="true" type="button">  
-  <span>◇</span>  
-  <small>Каталог</small>  
-</button>  
-
-<button class="nav-item" data-page="ratingSection" type="button">  
-  <span>♛</span>  
-  <small>Рейтинг</small>  
-</button>  
-
-<button class="nav-item" data-page="bonusesSection" type="button">  
-  <span>✧</span>  
-  <small>Бонусы</small>  
-</button>  
-
-<button class="nav-item" data-page="profileSection" type="button">  
-  <span>♙</span>  
-  <small>Профиль</small>  
+  </div>    
+</div>    <div class="header-actions">    
+  <button class="icon-button" id="supportButton" aria-label="Поддержка" type="button">    
+    <svg viewBox="0 0 24 24">    
+      <path d="M4 13v-2a8 8 0 0 1 16 0v2"/>    
+      <path d="M4 12h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2z"/>    
+      <path d="M20 12h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2z"/>    
+      <path d="M17 19c-.8 1-2 1.5-4 1.5"/>    
+    </svg>    
+  </button>      <button class="language-button" id="languageButton" type="button">    
+    🇷🇺 RU    
+  </button>    
+</div>    </header>    <main>  <!-- ГЛАВНАЯ -->    
+<section class="catalog-section" id="shopSection">      <!-- БАЛАНС -->      <section class="balance-card" id="mainBalanceCard">    
+    <div class="balance-top">    
+      <span class="muted-label">МОЙ БАЛАНС</span>    
+      <span class="cashback">CASHBACK <span>1%</span></span>    
+    </div>    <div class="balance-value">    
+  <strong id="balanceValue">0</strong>    
+  <span>сум</span>    
+</div>    
+
+<div class="balance-footer">    
+  <span class="balance-hint">Доступно для покупок</span>    
+  <span class="balance-decoration">✦</span>    
+</div>    
+
+<button class="primary-button" id="topupButton" type="button">    
+  <span>＋</span>    
+  Пополнить баланс    
 </button>
 
-  </nav>    <!-- МОДАЛЬНОЕ ОКНО -->    <div class="modal hidden" id="modal">  
-    <div class="modal-panel">  <button class="modal-close" id="modalClose" aria-label="Закрыть" type="button">  
-    ×  
-  </button>  
+  </section>      <!-- ПРЕИМУЩЕСТВА -->      <section class="advantages">    
+    <div class="advantage">    
+      <span class="advantage-icon">✦</span>    
+      <span>Быстрая доставка</span>    
+    </div>    <div class="advantage">    
+  <span class="advantage-icon">◇</span>    
+  <span>Надёжно</span>    
+</div>    
 
-  <div id="modalContent"></div>  
-
+<div class="advantage">    
+  <span class="advantage-icon">$</span>    
+  <span>Низкие цены</span>    
 </div>
 
-  </div>    <div class="toast" id="toast"></div>  </div>  <!-- ОСНОВНОЙ СКРИПТ -->  <script src="/static/script.js?v=5"></script>  <!-- АВАТАР И ПРИВЕТСТВИЕ TELEGRAM -->  <script>  
-(() => {  
-  "use strict";  
-  
-  const tg = window.Telegram?.WebApp;  
-  const user = tg?.initDataUnsafe?.user;  
-  
-  if (!user) return;  
-  
-  const name = [  
-    user.first_name,  
-    user.last_name  
-  ].filter(Boolean).join(" ") || user.username || "Пользователь";  
-  
-  const nameElement = document.getElementById("headerUserName");  
-  const avatarElement = document.getElementById("headerAvatar");  
-  
-  if (nameElement) {  
-    nameElement.textContent = name;  
-  }  
-  
-  if (avatarElement) {  
-    const photo = user.photo_url;  
-  
-    if (photo) {  
-      const img = document.createElement("img");  
-      img.src = photo;  
-      img.alt = "Аватар пользователя";  
-      img.referrerPolicy = "no-referrer";  
-  
-      img.onerror = () => {  
-        avatarElement.textContent =  
-          (name[0] || "G").toUpperCase();  
-      };  
-  
-      avatarElement.textContent = "";  
-      avatarElement.appendChild(img);  
-    } else {  
-      avatarElement.textContent =  
-        (name[0] || "G").toUpperCase();  
-    }  
-  }  
-})();  
-</script>  </body>  
+  </section>      <!-- РЕЙТИНГ -->      <section class="rating-preview">    
+    <div class="rating-icon">🏆</div>    <div class="rating-info">    
+  <div class="rating-title">Топ-3 покупателя недели</div>    
+  <div class="rating-bonus">Бонус 10 000 сум</div>    
+  <div class="rating-position" id="ratingPosition">    
+    Ваш рейтинг: —    
+  </div>    
+</div>    
+
+<span class="rating-arrow">›</span>
+
+  </section>      <!-- ВЫБОР КАТЕГОРИИ -->      <div class="catalog-intro">    
+    <div>    
+      <div class="eyebrow">GOLD STAR PRODUCTS</div>    
+      <h2>Выбери свой продукт</h2>    
+    </div>    
+    <div class="catalog-decoration">✦</div>    
+  </div>      <div class="category-showcase">    <button class="category-card category-stars" data-category="stars" type="button">    
+  <span class="category-art">★</span>    
+  <span class="category-card-title">Stars</span>    
+  <span class="category-card-description">Telegram Stars</span>    
+  <span class="category-card-arrow">↗</span>    
+</button>    
+
+<button class="category-card category-gifts" data-category="gifts" type="button">    
+  <span class="category-art">🎁</span>    
+  <span class="category-card-title">Gifts</span>    
+  <span class="category-card-description">Telegram Gifts</span>    
+  <span class="category-card-arrow">↗</span>    
+</button>    
+
+<button class="category-card category-premium" data-category="premium" type="button">    
+  <span class="category-art">♛</span>    
+  <span class="category-card-title">Premium</span>    
+  <span class="category-card-description">Premium подписка</span>    
+  <span class="category-card-arrow">↗</span>    
+</button>    
+
+<button class="category-card category-bonuses" id="homeBonusesButton" type="button">    
+  <span class="category-art">✧</span>    
+  <span class="category-card-title">Bonuses</span>    
+  <span class="category-card-description">Бонусы и приглашения</span>    
+  <span class="category-card-arrow">↗</span>    
+</button>
+
+  </div>      <!-- ПРИГЛАШЕНИЕ -->      <section class="invite-preview">    
+    <div class="invite-preview-content">    
+      <div class="eyebrow">GOLD STAR BONUS</div>    
+      <h3>Приглашай друзей</h3>    <p>    
+    Делись своим приглашением    
+    и получай бонусы за друзей.    
+  </p>    
+
+  <button class="invite-preview-button" id="homeInviteButton" type="button">    
+    Мои бонусы <span>↗</span>    
+  </button>    
+</div>    
+
+<div class="invite-preview-art" aria-hidden="true">    
+  <div class="invite-ring"></div>    
+  <div class="invite-gift">🎁</div>    
+  <div class="invite-spark">✦</div>    
+</div>
+
+  </section>    </section>    <!-- КАТАЛОГ -->    <section class="content-section hidden" id="catalogSection">      <div class="page-heading">    
+    <div class="eyebrow">GOLD STAR PRODUCTS</div>    
+    <h2>Каталог</h2>    
+    <p class="section-description">    
+      Выбери категорию и подходящий товар.    
+    </p>    
+  </div>      <div class="products-heading">    
+    <div>    
+      <div class="eyebrow">ВЫБИРАЙ И ПОКУПАЙ</div>    
+      <h2 id="catalogTitle">Telegram Stars</h2>    
+    </div>    <button class="details-button" id="detailsButton" type="button">    
+  Для чего нужны Stars?    
+</button>
+
+  </div>      <div class="category-tabs">    
+    <button class="category-tab active" data-category="stars" type="button">    
+      ⭐ Stars    
+    </button>    <button class="category-tab" data-category="gifts" type="button">    
+  🎁 Gifts    
+</button>    
+
+<button class="category-tab" data-category="premium" type="button">    
+  💎 Premium    
+</button>
+
+  </div>      <div class="products" id="products">    
+    <div class="loading">Загрузка товаров...</div>    
+  </div>    </section>    <!-- РЕЙТИНГ -->    <section class="content-section hidden" id="ratingSection">      <div class="page-heading">    
+    <div class="eyebrow">GOLD STAR COMMUNITY</div>    
+    <h2>🏆 Рейтинг покупателей</h2>    
+    <p class="section-description">    
+      Топ-3 покупателя недели получают бонусы.    
+    </p>    
+  </div>      <div class="rating-prizes">    
+    <div class="prize-card prize-first">    
+      <span class="prize-icon">🥇</span>    
+      <strong>5 000 сум</strong>    
+      <span>1 место</span>    
+    </div>    <div class="prize-card prize-second">    
+  <span class="prize-icon">🥈</span>    
+  <strong>3 000 сум</strong>    
+  <span>2 место</span>    
+</div>    
+
+<div class="prize-card prize-third">    
+  <span class="prize-icon">🥉</span>    
+  <strong>2 000 сум</strong>    
+  <span>3 место</span>    
+</div>
+
+  </div>      <div class="empty-state">    
+    Рейтинг пока недоступен.    
+  </div>    </section>    <!-- БОНУСЫ -->    <section class="content-section hidden" id="bonusesSection">      <div class="page-heading">    
+    <div class="eyebrow">GOLD STAR REWARDS</div>    
+    <h2>🎁 Бонусы</h2>    
+    <p class="section-description">    
+      Получай дополнительные бонусы,    
+      приглашая друзей в Gold Star.    
+    </p>    
+  </div>      <div class="bonus-hero">    
+    <div class="bonus-hero-art">🎁</div>    
+    <div class="bonus-hero-label">REFERRAL PROGRAM</div>    
+    <h3>Приглашай друзей</h3>    <p>    
+  Отправь другу свою ссылку.    
+  Выполняя условия программы,    
+  ты получишь бонусы на свой счёт.    
+</p>    
+
+<button class="primary-button" id="inviteButton" type="button">    
+  Пригласить друга    
+</button>
+
+  </div>      <div class="info-card">    
+    <div class="info-title">Как получить бонусы?</div>    <p>    
+  250 сум — после запуска бота приглашённым другом    
+  и подтверждения подписки.    
+</p>    
+
+<p>    
+  500 сум — после первого успешного    
+  пополнения кошелька приглашённым другом.    
+</p>
+
+  </div>    </section>    <!-- ПРОФИЛЬ -->    <section class="content-section hidden" id="profileSection">      <div class="page-heading">    
+    <div class="eyebrow">PERSONAL ACCOUNT</div>    
+    <h2>Мой профиль</h2>    
+  </div>      <div class="profile-card">    
+    <div class="profile-avatar" id="profileAvatar">G</div>    <div class="profile-user-info">    
+  <div class="profile-name" id="profileName">Пользователь</div>    
+  <div class="profile-id" id="profileId">Telegram ID: —</div>    
+</div>    
+
+<div class="profile-status">✦</div>
+
+  </div>      <div class="profile-stats">    
+    <div>    
+      <span>Баланс</span>    
+      <strong id="profileBalance">0 сум</strong>    
+    </div>    <div>    
+  <span>Заказы</span>    
+  <strong id="ordersCount">0</strong>    
+</div>    
+
+<div>    
+  <span>Бонусы</span>    
+  <strong id="profileBonuses">0 сум</strong>    
+</div>
+
+  </div>      <div class="profile-menu">    
+    <button class="profile-action" id="historyButton" type="button">    
+      <span>История операций</span>    
+      <span>›</span>    
+    </button>    <button class="profile-action" id="profileSupportButton" type="button">    
+  <span>Поддержка</span>    
+  <span>›</span>    
+</button>
+
+  </div>    </section>    <!-- ИСТОРИЯ -->    <section class="content-section hidden" id="historySection">      <div class="section-heading">    
+    <h2>История операций</h2>    <button class="details-button" id="backProfile" type="button">    
+  Назад    
+</button>
+
+  </div>      <div id="historyList" class="history-list">    
+    <div class="loading">Загрузка истории...</div>    
+  </div>    </section>    </main>    <!-- НИЖНЕЕ МЕНЮ -->    <nav class="bottom-nav">  <button class="nav-item active" data-page="shopSection" type="button">    
+  <span>▦</span>    
+  <small>Магазин</small>    
+</button>    <button class="nav-item" data-page="catalogSection" data-open-catalog="true" type="button">    
+  <span>◇</span>    
+  <small>Каталог</small>    
+</button>    <button class="nav-item" data-page="ratingSection" type="button">    
+  <span>♛</span>    
+  <small>Рейтинг</small>    
+</button>    <button class="nav-item" data-page="bonusesSection" type="button">    
+  <span>✧</span>    
+  <small>Бонусы</small>    
+</button>    <button class="nav-item" data-page="profileSection" type="button">    
+  <span>♙</span>    
+  <small>Профиль</small>    
+</button>    </nav>    <!-- МОДАЛЬНОЕ ОКНО -->    <div class="modal hidden" id="modal">    
+    <div class="modal-panel">  <button class="modal-close" id="modalClose" aria-label="Закрыть" type="button">    
+    ×    
+  </button>      <div id="modalContent"></div>    </div>    </div>    <div class="toast" id="toast"></div>  </div>  <!-- ОСНОВНОЙ СКРИПТ -->  <script src="/static/script.js?v=5"></script>  <!-- АВАТАР И ПРИВЕТСТВИЕ TELEGRAM -->  <script>    
+(() => {    
+  "use strict";    const tg = window.Telegram?.WebApp;
+const user = tg?.initDataUnsafe?.user;
+
+if (!user) return;
+
+const name = [
+user.first_name,
+user.last_name
+].filter(Boolean).join(" ") || user.username || "Пользователь";
+
+const nameElement = document.getElementById("headerUserName");
+const avatarElement = document.getElementById("headerAvatar");
+
+if (nameElement) {
+nameElement.textContent = name;
+}
+
+if (avatarElement) {
+const photo = user.photo_url;
+
+if (photo) {    
+  const img = document.createElement("img");    
+  img.src = photo;    
+  img.alt = "Аватар пользователя";    
+  img.referrerPolicy = "no-referrer";    
+
+  img.onerror = () => {    
+    avatarElement.textContent =    
+      (name[0] || "G").toUpperCase();    
+  };    
+
+  avatarElement.textContent = "";    
+  avatarElement.appendChild(img);    
+} else {    
+  avatarElement.textContent =    
+    (name[0] || "G").toUpperCase();    
+}
+
+}
+})();
+</script>  </body>
+
 </html>
