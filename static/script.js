@@ -781,6 +781,16 @@
       const quantity = productQuantity(product);
       const price = productPrice(product);
       const premium = /premium/i.test(title) || state.category === "premium";
+      const premiumPeriod = [
+        title,
+        quantity,
+        product.duration,
+        product.period,
+        product.type_label,
+        product.unit
+      ].filter(Boolean).join(" ");
+      const premiumTwelveMonths = premium &&
+        /(?:12\s*(?:мес(?:яц(?:ев|а)?)?|months?|mos?|oy)|12[-\s]?месячн|1\s*год|one\s*year)/i.test(premiumPeriod);
       const numericQuantity = Number(String(quantity).replace(/[^0-9.]/g, ""));
 
       const unit = product.unit ||
@@ -805,6 +815,7 @@
           type="button"
           data-product-index="${index}"
         >
+          ${premiumTwelveMonths ? '<span class="premium-best-label">ВЫГОДНЕЕ ВСЕГО</span>' : ""}
           <div class="product-amount">
             <span class="product-star">${productIcon}</span>
             <span class="product-quantity">
@@ -816,7 +827,6 @@
             ${escapeHTML(unit)}
           </div>
           ${starMarks}
-          ${premium ? '<span class="premium-best-label">ВЫГОДНЕЕ ВСЕГО</span>' : ""}
 
           <span class="product-price">
             ${price == null
@@ -1384,14 +1394,6 @@
 
     bindEvents();
     translateStaticDOM();
-
-    const premiumCategoryCard = $(".category-premium");
-    if (premiumCategoryCard && !premiumCategoryCard.querySelector(".premium-best-label")) {
-      const premiumBadge = document.createElement("span");
-      premiumBadge.className = "premium-best-label premium-category-label";
-      premiumBadge.textContent = "ВЫГОДНЕЕ ВСЕГО";
-      premiumCategoryCard.appendChild(premiumBadge);
-    }
 
     syncCategoryButtons("stars");
 
