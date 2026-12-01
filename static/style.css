@@ -1788,3 +1788,8 @@ body {
   background: rgba(255,255,255,.10);
   border-color: rgba(255,255,255,.18);
 }
+
+/* Premium: опускаем подпись ниже метки «ВЫГОДНЕЕ ВСЕГО». */
+.products-category-premium .product-label {
+  margin-top: 10px;
+}
