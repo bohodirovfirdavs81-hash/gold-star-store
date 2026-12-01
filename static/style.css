@@ -768,7 +768,7 @@ button {
   display: inline-flex;
   align-items: center;
   width: fit-content;
-  margin: 0 0 9px 28px;
+  margin: 0 0 9px 0;
   color: #42d985;
   font-size: 9px;
   line-height: 1.2;
