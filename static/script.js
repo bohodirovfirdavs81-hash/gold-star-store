@@ -10,8 +10,8 @@
     tg.expand();
 
     try {
-      tg.setHeaderColor("#090909");
-      tg.setBackgroundColor("#090909");
+      tg.setHeaderColor("#0b0713");
+      tg.setBackgroundColor("#0b0713");
     } catch (_) {}
   }
 
@@ -743,12 +743,23 @@
   }
 
   function productQuantity(product) {
-    return product?.quantity ??
+    const supplied = product?.quantity ??
       product?.amount ??
       product?.stars ??
       product?.count ??
-      product?.value ??
-      "";
+      product?.value;
+
+    if (supplied !== undefined && supplied !== null && supplied !== "") {
+      return supplied;
+    }
+
+    // Каталог хранит количество в title (например, "50 Stars").
+    if (state.category === "stars") {
+      const match = String(productTitle(product)).match(/\b(\d{1,5})\b/);
+      if (match) return match[1];
+    }
+
+    return "";
   }
 
   function renderProducts() {
@@ -764,17 +775,9 @@
 
     container.classList.toggle("products-category-gifts", state.category === "gifts");
     container.classList.toggle("products-category-premium", state.category === "premium");
+    container.classList.toggle("products-category-stars", state.category === "stars");
 
-    const starIconCounts = {
-      50: 1,
-      75: 2,
-      100: 2,
-      150: 3,
-      200: 3,
-      250: 3,
-      350: 4,
-      500: 5
-    };
+    const starIconCounts = { 50: 1, 75: 2, 100: 2, 150: 3, 200: 3, 250: 3, 350: 4, 500: 5 };
 
     container.innerHTML = state.products.map((product, index) => {
       const title = productTitle(product);
@@ -782,56 +785,36 @@
       const price = productPrice(product);
       const premium = /premium/i.test(title) || state.category === "premium";
       const premiumPeriod = [
-        title,
-        quantity,
-        product.duration,
-        product.period,
-        product.type_label,
-        product.unit
+        title, quantity, product.duration, product.period,
+        product.type_label, product.unit, product.description
       ].filter(Boolean).join(" ");
       const premiumTwelveMonths = premium &&
         /(?:12\s*(?:мес(?:яц(?:ев|а)?)?|months?|mos?|oy)|12[-\s]?месячн|1\s*год|one\s*year)/i.test(premiumPeriod);
-      const numericQuantity = Number(String(quantity).replace(/[^0-9.]/g, ""));
+      const numericQuantity = Number(String(quantity || title).replace(/[^0-9]/g, ""));
+      const stars = state.category === "stars";
+      const gift = state.category === "gifts";
 
-      const unit = product.unit ||
-        product.type_label ||
-        (premium ? "Premium" : state.category === "gifts" ? "Gift" : "Stars");
-
-      const productIcon = premium
-        ? "💎"
-        : state.category === "gifts"
-          ? "🎁"
-          : "🌟";
-      const starCount = state.category === "stars"
-        ? (starIconCounts[numericQuantity] || 1)
-        : 0;
+      const unit = product.unit || product.type_label ||
+        (premium ? "Telegram Premium" : gift ? "Telegram Gift" : "Telegram Stars");
+      const starCount = stars ? (starIconCounts[numericQuantity] || 1) : 0;
       const starMarks = starCount
         ? `<span class="product-star-marks" aria-label="${starCount} ${starCount === 1 ? "звезда" : "звезды"}">${"⭐".repeat(starCount)}</span>`
         : "";
+      const leadingIcon = stars ? "" : `<span class="product-star">${gift ? "🎁" : "👑"}</span>`;
+      const popular = stars && numericQuantity === 250;
 
       return `
-        <button
-          class="product-card${premium ? " product-card-premium" : ""}"
-          type="button"
-          data-product-index="${index}"
-        >
+        <button class="product-card${premium ? " product-card-premium" : ""}${gift ? " product-card-gift" : ""}" type="button" data-product-index="${index}">
           ${premiumTwelveMonths ? '<span class="premium-best-label">ВЫГОДНЕЕ ВСЕГО</span>' : ""}
-          <div class="product-amount">
-            <span class="product-star">${productIcon}</span>
-            <span class="product-quantity">
-              ${escapeHTML(quantity !== "" ? quantity : title)}
-            </span>
+          ${popular ? '<span class="product-popular-label">ПОПУЛЯРНОЕ</span>' : ""}
+          <div class="product-amount ${stars ? "product-amount-stars" : ""}">
+            ${leadingIcon}
+            <span class="product-quantity">${escapeHTML(quantity !== "" ? quantity : title)}</span>
+            ${starMarks}
           </div>
-
-          <div class="product-label">
-            ${escapeHTML(unit)}
-          </div>
-          ${starMarks}
-
+          <div class="product-label">${escapeHTML(unit)}</div>
           <span class="product-price">
-            ${price == null
-              ? escapeHTML(t("Цена уточняется"))
-              : money(price) + " " + escapeHTML(t("сум"))}
+            ${price == null ? escapeHTML(t("Цена уточняется")) : money(price) + " " + escapeHTML(t("сум"))}
           </span>
         </button>
       `;
@@ -839,9 +822,7 @@
 
     $$(".product-card", container).forEach(button => {
       button.addEventListener("click", () => {
-        const product =
-          state.products[Number(button.dataset.productIndex)];
-
+        const product = state.products[Number(button.dataset.productIndex)];
         if (product) openProduct(product);
       });
     });
