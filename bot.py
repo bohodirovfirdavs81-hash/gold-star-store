@@ -5,7 +5,7 @@ Gold Star — главный файл проекта.
 Стек:
 - Flask
 - pyTelegramBotAPI
-- SQLite
+- PostgreSQL (Neon) / SQLite для локальной разработки
 - Telegram Webhook
 - Telegram Mini App
 - Telegram Stars (XTR)
@@ -79,12 +79,7 @@ app.register_blueprint(api.api)
 
 
 # ---------------------------------------------------------
-# DATABASE INITIALIZATION
-# ---------------------------------------------------------
-
-
-# ---------------------------------------------------------
-# DATABASE INITIALIZATION
+# DATABASE INITIALIZATION AND SAFE ADDITIVE MIGRATIONS
 # ---------------------------------------------------------
 
 db.init_db()
@@ -94,17 +89,12 @@ def _ensure_table_column(table: str, column: str, definition: str) -> None:
     """Добавляет колонку, если её ещё нет. Поддерживает SQLite и PostgreSQL."""
     rows = db.fetchall(f"PRAGMA table_info({table})")
     existing = {str(row["name"]) for row in rows}
-
     if column not in existing:
-        db.execute(
-            f"ALTER TABLE {table} ADD COLUMN {column} {definition}"
-        )
+        db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
-# ---------------------------------------------------------
-# TELEGRAM UPDATES: PORTABLE DATABASE MIGRATION
-# ---------------------------------------------------------
-
+# Журнал Telegram updates. Таблица уже создаётся в database.py;
+# CREATE IF NOT EXISTS и additive checks оставлены для старых схем.
 db.execute("""
 CREATE TABLE IF NOT EXISTS inbox_updates (
     update_id BIGINT PRIMARY KEY,
@@ -116,24 +106,10 @@ CREATE TABLE IF NOT EXISTS inbox_updates (
     processing_started_at TEXT
 )
 """)
+_ensure_table_column("inbox_updates", "attempts", "INTEGER NOT NULL DEFAULT 0")
+_ensure_table_column("inbox_updates", "processing_started_at", "TEXT")
 
-_ensure_table_column(
-    "inbox_updates",
-    "attempts",
-    "INTEGER NOT NULL DEFAULT 0",
-)
-
-_ensure_table_column(
-    "inbox_updates",
-    "processing_started_at",
-    "TEXT",
-)
-
-
-# ---------------------------------------------------------
-# REFERRAL SYSTEM: TELEGRAM ID MIGRATION
-# ---------------------------------------------------------
-
+# Реферальная система: один пригласивший на одного приглашённого.
 db.execute("""
 CREATE TABLE IF NOT EXISTS referrals (
     invitee_id BIGINT PRIMARY KEY,
@@ -145,83 +121,31 @@ CREATE TABLE IF NOT EXISTS referrals (
 )
 """)
 
-# PostgreSQL: приводим Telegram ID к BIGINT.
-# SQLite: BIGINT уже поддерживается, ALTER COLUMN не нужен.
+# Старые PostgreSQL-колонки могли быть INTEGER. Переводим только тип,
+# не меняя значения записей и не удаляя историю.
 if isinstance(db.get_connection(), db._Connection):
+    db.execute("""
+    ALTER TABLE inbox_updates
+    ALTER COLUMN update_id TYPE BIGINT
+    USING update_id::BIGINT
+    """)
     db.execute("""
     ALTER TABLE referrals
     ALTER COLUMN invitee_id TYPE BIGINT
     USING invitee_id::BIGINT
     """)
-
     db.execute("""
     ALTER TABLE referrals
     ALTER COLUMN inviter_id TYPE BIGINT
     USING inviter_id::BIGINT
     """)
 
-logger.info(
-    "База данных инициализирована. "
-    "Миграции inbox_updates и referrals проверены."
-)
+logger.info("База данных и безопасные миграции проверены")
 
-db.init_db()
+# Каталог добавляется только после инициализации схемы и миграций.
+# Скрипт идемпотентный: не создаёт дубликаты и не трогает финансовые данные.
+import catalog_startup  # noqa: E402,F401
 
-# ---------------------------------------------------------
-# TELEGRAM UPDATES: SAFE DATABASE MIGRATION
-# ---------------------------------------------------------
-
-db.execute("""
-CREATE TABLE IF NOT EXISTS inbox_updates (
-    update_id BIGINT PRIMARY KEY,
-    status TEXT NOT NULL DEFAULT 'received',
-    received_at TEXT NOT NULL,
-    processed_at TEXT,
-    error TEXT,
-    attempts INTEGER NOT NULL DEFAULT 0,
-    processing_started_at TEXT
-)
-""")
-
-db.execute("""
-ALTER TABLE inbox_updates
-ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0
-""")
-
-db.execute("""
-ALTER TABLE inbox_updates
-ADD COLUMN IF NOT EXISTS processing_started_at TEXT
-""")
-
-# ---------------------------------------------------------
-# REFERRAL SYSTEM: TELEGRAM ID MIGRATION
-# ---------------------------------------------------------
-
-db.execute("""
-CREATE TABLE IF NOT EXISTS referrals (
-    invitee_id BIGINT PRIMARY KEY,
-    inviter_id BIGINT NOT NULL,
-    subscription_rewarded INTEGER NOT NULL DEFAULT 0,
-    first_topup_rewarded INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-)
-""")
-
-db.execute("""
-ALTER TABLE referrals
-ALTER COLUMN invitee_id TYPE BIGINT
-""")
-
-db.execute("""
-ALTER TABLE referrals
-ALTER COLUMN inviter_id TYPE BIGINT
-""")
-
-logger.info(
-    "База данных инициализирована. "
-    "Миграции inbox_updates и referrals проверены."
-)
 
 # ---------------------------------------------------------
 # HELPERS
@@ -986,7 +910,7 @@ def main_menu_callback(call):
                 call,
                 (
                     "<b>🎁 Реферальные бонусы</b>\n\n"
-                    "Приглашайте друзей в Gold Star:n\n\n"
+                    "Приглашайте друзей в Gold Star:\n\n"
                     "• <b>+250 сум</b> — когда друг запустит бота "
                     "и подтвердит подписку на @GoldStarUz_News.\n"
                     "• <b>+500 сум</b> — после первого успешного "
@@ -2039,13 +1963,9 @@ def gift_handler(message):
 @bot.message_handler(commands=["stars"])
 def stars_handler(message):
     try:
-        user_id = message.from_user.id
-
-        if not user_has_required_subscription(user_id):
-            send_subscription_required(message.chat.id)
-            return
-
-        db.upsert_user(get_user_info(message.from_user))
+        db.upsert_user(
+            get_user_info(message.from_user)
+        )
 
         products = shop.get_products(
             category_slug="other",
@@ -2095,7 +2015,7 @@ def stars_handler(message):
         logger.exception("Ошибка списка Stars")
         bot.send_message(
             message.chat.id,
-            "Не удалось загрузить товары. Попробуйте позже.",
+            "Не удалось загрузить товары.",
             reply_markup=home_keyboard(),
         )
 
@@ -2106,56 +2026,31 @@ def stars_handler(message):
 )
 def stars_buy_callback(call):
     try:
+        product_id = int(call.data.split(":")[2])
+
         if not call.message:
             safe_answer(call.id, "Сообщение недоступно", True)
             return
 
-        user_id = call.from_user.id
-
-        if not user_has_required_subscription(user_id):
-            safe_answer(
-                call.id,
-                "Сначала подпишитесь на обязательный канал.",
-                True,
-            )
-            send_subscription_required(call.message.chat.id)
-            return
-
-        product_id = int(call.data.split(":")[2])
-
-        db.upsert_user(get_user_info(call.from_user))
-
-        # Функция создаёт запись платежа и возвращает параметры счёта.
-        invoice = payments.create_xtr_invoice(
-            user_id=user_id,
-            product_id=product_id,
-            quantity=1,
-            recipient="",
+        db.upsert_user(
+            get_user_info(call.from_user)
         )
 
-        # Сам счёт отправляется через Telegram Bot API.
-        bot.send_invoice(
+        payments.create_xtr_invoice(
+            bot=bot,
             chat_id=call.message.chat.id,
-            title=invoice["title"],
-            description=invoice["description"],
-            invoice_payload=invoice["invoice_payload"],
-            provider_token=invoice["provider_token"],
-            currency=invoice["currency"],
-            prices=invoice["prices"],
+            user_id=call.from_user.id,
+            product_id=product_id,
         )
 
-        safe_answer(call.id, "Счёт отправлен")
+        safe_answer(call.id, "Счёт создан")
 
-    except (ValueError, payments.PaymentError) as exc:
+    except ValueError as exc:
         safe_answer(call.id, str(exc), True)
 
     except Exception:
         logger.exception("Ошибка создания Stars invoice")
-        safe_answer(
-            call.id,
-            "Не удалось создать счёт. Попробуйте позже.",
-            True,
-        )
+        safe_answer(call.id, "Не удалось создать счёт", True)
 
 
 @bot.pre_checkout_query_handler(
@@ -2163,17 +2058,17 @@ def stars_buy_callback(call):
 )
 def pre_checkout_handler(query):
     try:
-        # Передаём объект Telegram PreCheckoutQuery целиком.
-        valid, error_message = payments.validate_xtr_pre_checkout(
-            query
+        valid, message = payments.validate_xtr_pre_checkout(
+            user_id=query.from_user.id,
+            payload=query.invoice_payload,
+            currency=query.currency,
+            total_amount=query.total_amount,
         )
 
         bot.answer_pre_checkout_query(
             query.id,
             ok=valid,
-            error_message=(
-                None if valid else error_message
-            ),
+            error_message=None if valid else message,
         )
 
     except Exception:
@@ -2186,9 +2081,7 @@ def pre_checkout_handler(query):
                 error_message="Не удалось проверить платёж",
             )
         except Exception:
-            logger.exception(
-                "Не удалось ответить на pre-checkout"
-            )
+            logger.exception("Не удалось ответить на pre-checkout")
 
 
 @bot.message_handler(
@@ -2201,91 +2094,44 @@ def successful_payment_handler(message):
     try:
         result = payments.process_xtr_success(
             user_id=message.from_user.id,
-            invoice_payload=payment.invoice_payload,
+            payload=payment.invoice_payload,
             currency=payment.currency,
             total_amount=payment.total_amount,
             telegram_charge_id=charge_id,
         )
 
-        order = result.get("order") or {}
-
-        order_id = order.get("id", "—")
-        product_title = order.get("product_title", "Товар")
-        amount = order.get("amount", payment.total_amount)
-        status = order.get("status", "unknown")
-
-        # Повторное обновление не должно повторно уведомлять
-        # пользователя и администраторов о новом заказе.
-        if result.get("duplicate"):
-            bot.send_message(
-                message.chat.id,
-                (
-                    "Этот платёж уже был обработан.\n\n"
-                    f"Заказ: #{order_id}"
-                ),
-                reply_markup=home_keyboard(),
-            )
-            return
-
-        if status == "paid" and result.get("fulfilled"):
-            user_text = (
-                "<b>Оплата Telegram Stars получена!</b>\n\n"
-                f"Товар: {h(product_title)}\n"
-                f"Сумма: {amount} ⭐\n"
-                f"Заказ: #{order_id}\n\n"
-                "Заказ успешно обработан."
-            )
-        else:
-            user_text = (
-                "<b>Оплата Telegram Stars получена.</b>\n\n"
-                f"Товар: {h(product_title)}\n"
-                f"Сумма: {amount} ⭐\n"
-                f"Заказ: #{order_id}\n\n"
-                "Заказ ожидает ручной проверки. "
-                "Повторно оплачивать его не нужно."
-            )
-
         bot.send_message(
             message.chat.id,
-            user_text,
+            (
+                "<b>Оплата успешно получена!</b>\n\n"
+                f"Товар: {h(result['product_title'])}\n"
+                f"Сумма: {result['amount_xtr']} ⭐\n"
+                f"Заказ: #{result['id']}"
+            ),
             reply_markup=home_keyboard(),
         )
 
-        admin_text = (
-            "<b>Новая оплата Telegram Stars</b>\n\n"
-            f"Пользователь: <code>{message.from_user.id}</code>\n"
-            f"Товар: {h(product_title)}\n"
-            f"Сумма: {amount} ⭐\n"
-            f"Заказ: #{order_id}\n"
-            f"Статус: <code>{h(status)}</code>\n"
-            f"Telegram charge ID:\n"
-            f"<code>{h(charge_id)}</code>"
-        )
-
-        notify_admins(admin_text)
-
-        if status != "paid":
-            logger.error(
-                "Stars order requires manual fulfillment: "
-                "order_id=%s user_id=%s charge_id=%s",
-                order_id,
-                message.from_user.id,
-                charge_id,
+        notify_admins(
+            (
+                "<b>Новая оплата Telegram Stars</b>\n\n"
+                f"Пользователь: {message.from_user.id}\n"
+                f"Товар: {h(result['product_title'])}\n"
+                f"Сумма: {result['amount_xtr']} ⭐\n"
+                f"Заказ: #{result['id']}"
             )
+        )
 
     except Exception:
-        logger.exception(
-            "Ошибка обработки успешной оплаты Stars"
-        )
+        logger.exception("Ошибка обработки успешной оплаты Stars")
 
         try:
             bot.send_message(
                 message.chat.id,
                 (
-                    "Telegram подтвердил оплату, "
+                    "Telegram сообщил об успешной оплате, "
                     "но магазин не смог завершить обработку заказа.\n\n"
-                    "Не оплачивайте повторно. Обратитесь "
-                    "в поддержку и укажите ID платежа."
+                    "Не оплачивайте повторно. Обратитесь к администратору "
+                    "и укажите ID платежа."
                 ),
                 reply_markup=home_keyboard(),
             )
@@ -2296,18 +2142,16 @@ def successful_payment_handler(message):
 
         notify_admins(
             (
-                "<b>Требуется проверка платежа Telegram Stars</b>\n\n"
-                f"Пользователь: <code>{message.from_user.id}</code>\n"
-                f"Telegram charge ID:\n"
-                f"<code>{h(charge_id)}</code>\n"
-                f"Payload:\n"
-                f"<code>{h(payment.invoice_payload)}</code>\n"
-                f"Сумма: {payment.total_amount} "
-                f"{h(payment.currency)}\n\n"
-                "Проверьте платёж и заказ в базе данных. "
+                "<b>Требуется сверка платежа Stars</b>\n\n"
+                f"Пользователь: {message.from_user.id}\n"
+                f"Telegram charge ID:\n<code>{h(charge_id)}</code>\n"
+                f"Payload:\n<code>{h(payment.invoice_payload)}</code>\n"
+                f"Сумма: {payment.total_amount} {h(payment.currency)}\n\n"
+                "Проверьте платёж и состояние заказа в базе данных. "
                 "Не начисляйте средства повторно без проверки."
             )
         )
+
 
 # ---------------------------------------------------------
 # TELEGRAM WEBHOOK
