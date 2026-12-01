@@ -762,11 +762,26 @@
       return;
     }
 
+    container.classList.toggle("products-category-gifts", state.category === "gifts");
+    container.classList.toggle("products-category-premium", state.category === "premium");
+
+    const starIconCounts = {
+      50: 1,
+      75: 2,
+      100: 2,
+      150: 3,
+      200: 3,
+      250: 3,
+      350: 4,
+      500: 5
+    };
+
     container.innerHTML = state.products.map((product, index) => {
       const title = productTitle(product);
       const quantity = productQuantity(product);
       const price = productPrice(product);
-      const premium = /premium/i.test(title);
+      const premium = /premium/i.test(title) || state.category === "premium";
+      const numericQuantity = Number(String(quantity).replace(/[^0-9.]/g, ""));
 
       const unit = product.unit ||
         product.type_label ||
@@ -777,10 +792,16 @@
         : state.category === "gifts"
           ? "🎁"
           : "🌟";
+      const starCount = state.category === "stars"
+        ? (starIconCounts[numericQuantity] || 1)
+        : 0;
+      const starMarks = starCount
+        ? `<span class="product-star-marks" aria-label="${starCount} ${starCount === 1 ? "звезда" : "звезды"}">${"⭐".repeat(starCount)}</span>`
+        : "";
 
       return `
         <button
-          class="product-card"
+          class="product-card${premium ? " product-card-premium" : ""}"
           type="button"
           data-product-index="${index}"
         >
@@ -794,6 +815,8 @@
           <div class="product-label">
             ${escapeHTML(unit)}
           </div>
+          ${starMarks}
+          ${premium ? '<span class="premium-best-label">ВЫГОДНЕЕ ВСЕГО</span>' : ""}
 
           <span class="product-price">
             ${price == null
@@ -1361,6 +1384,14 @@
 
     bindEvents();
     translateStaticDOM();
+
+    const premiumCategoryCard = $(".category-premium");
+    if (premiumCategoryCard && !premiumCategoryCard.querySelector(".premium-best-label")) {
+      const premiumBadge = document.createElement("span");
+      premiumBadge.className = "premium-best-label premium-category-label";
+      premiumBadge.textContent = "ВЫГОДНЕЕ ВСЕГО";
+      premiumCategoryCard.appendChild(premiumBadge);
+    }
 
     syncCategoryButtons("stars");
 
