@@ -1789,7 +1789,26 @@ body {
   border-color: rgba(255,255,255,.18);
 }
 
-/* Premium: опускаем подпись ниже метки «ВЫГОДНЕЕ ВСЕГО». */
-.products-category-premium .product-label {
-  margin-top: 10px;
-}
+
+/* Gold Star unified product purchase modal */
+.purchase-sheet { display:flex; flex-direction:column; gap:9px; padding-top:5px; }
+.purchase-visual,.purchase-success-visual { width:104px; height:104px; margin:0 auto 3px; display:grid; place-items:center; border-radius:28px; font-size:58px; background:radial-gradient(circle,rgba(171,103,255,.30),rgba(73,39,105,.18) 65%,transparent 70%); border:1px solid rgba(196,151,255,.22); }
+.purchase-product-name { text-align:center; color:#fff; font-size:20px; font-weight:800; }
+.purchase-description { text-align:center; color:#bdaecc; font-size:13px; margin:0 0 8px; }
+.purchase-sheet label { color:#e7dff0; font-size:13px; font-weight:700; margin-top:5px; }
+.purchase-sheet input:not([type="hidden"]) { margin:0; }
+.self-recipient-button { align-self:flex-end; margin-top:-4px; padding:7px 14px; color:#d7b9ff; background:rgba(155,85,255,.13); border:1px solid rgba(181,128,255,.25); border-radius:10px; font-size:12px; font-weight:700; }
+.purchase-summary-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 13px; margin-top:3px; border-radius:12px; background:rgba(255,255,255,.055); color:#c8bbd5; font-size:13px; }
+.purchase-summary-row strong { color:#fff; font-size:14px; }
+.purchase-summary-row strong.is-enough { color:#42d985; }
+.purchase-summary-row strong.is-not-enough { color:#ff6878; }
+.purchase-shortage { color:#ff6878; font-size:13px; font-weight:700; padding:2px 3px; }
+.purchase-topup-button { min-height:48px; padding:0 16px; border:1px solid rgba(255,104,120,.35); border-radius:13px; background:rgba(255,104,120,.12); color:#ff9aa5; font:inherit; font-weight:800; }
+.purchase-note { text-align:center; font-size:11px; margin:3px 0 0; color:#9587a4 !important; }
+.purchase-buy-button:disabled { opacity:.42; filter:saturate(.5); }
+.purchase-success { text-align:center; }
+.purchase-success h4 { color:#fff; font-size:19px; margin:7px 0 12px; }
+.purchase-success p { margin:7px 0; font-size:13px; }
+.purchase-success p b { color:#fff; }
+.purchase-status { margin:14px 0; padding:12px; border-radius:12px; background:rgba(66,217,133,.10); color:#75e7a5; font-size:13px; }
+.purchase-success .primary-button { width:100%; }
