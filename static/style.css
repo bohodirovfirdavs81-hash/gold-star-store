@@ -1737,3 +1737,54 @@ body {
   box-shadow: 0 4px 15px rgba(0,0,0,.35) !important;
   cursor: pointer;
 }
+
+/* Gold Star catalog refinement — palette/background intentionally unchanged. */
+.products-category-stars .product-amount-stars {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-content: start;
+  column-gap: 9px;
+}
+
+.products-category-stars .product-star-marks {
+  display: inline-flex;
+  align-items: center;
+  min-height: 0;
+  margin: 0;
+  white-space: nowrap;
+  color: #ffd76a;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+
+.products-category-stars .product-label {
+  margin-left: 0;
+  margin-top: 4px;
+}
+
+.product-popular-label {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin: 0 0 8px;
+  color: #42d985;
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: .45px;
+}
+
+.products-category-gifts .product-card,
+.product-card-gift {
+  box-shadow: 0 12px 28px rgba(190, 82, 255, .16),
+              0 6px 18px rgba(0, 0, 0, .28),
+              inset 0 1px 0 rgba(255,255,255,.05);
+}
+
+.product-price {
+  color: #fff;
+  background: rgba(255,255,255,.10);
+  border-color: rgba(255,255,255,.18);
+}
