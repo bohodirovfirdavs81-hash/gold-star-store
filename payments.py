@@ -179,8 +179,6 @@ def init_payments() -> None:
         """
     )
 
-    # PostgreSQL: безопасно приводим старую колонку INTEGER к BIGINT.
-    # SQLite уже поддерживает BIGINT и не требует миграции.
     if isinstance(db.get_connection(), db._Connection):
         column = db.fetchone(
             """
@@ -375,6 +373,81 @@ def get_latest_pending_topup(user_id: int) -> dict | None:
             (_int(user_id),),
         )
     )
+
+
+def cancel_user_topup(
+    topup_id: int,
+    user_id: int,
+) -> dict:
+    """
+    Отменяет только собственную заявку пользователя,
+    если она ещё ожидает подтверждения.
+
+    Запись не удаляется. Баланс не изменяется.
+    """
+    topup_id = _int(topup_id)
+    user_id = _int(user_id)
+
+    if topup_id <= 0 or user_id <= 0:
+        raise PaymentError("Некорректные данные заявки")
+
+    available = _columns("topups")
+
+    values = {
+        "status": "cancelled",
+        "updated_at": _now(),
+    }
+
+    if "admin_comment" in available:
+        values["admin_comment"] = "Отменено пользователем"
+
+    assignments = ", ".join(
+        f"{column} = ?" for column in values
+    )
+
+    with db.transaction():
+        row = db.fetchone(
+            """
+            SELECT *
+            FROM topups
+            WHERE id = ?
+              AND user_id = ?
+            """,
+            (topup_id, user_id),
+        )
+
+        if row is None:
+            raise PaymentError("Заявка не найдена")
+
+        if str(row["status"]).lower() != "pending":
+            raise PaymentError("Эта заявка уже обработана или отменена")
+
+        cursor = db.execute(
+            f"""
+            UPDATE topups
+            SET {assignments}
+            WHERE id = ?
+              AND user_id = ?
+              AND status = 'pending'
+            """,
+            (*values.values(), topup_id, user_id),
+        )
+
+        if cursor.rowcount != 1:
+            raise PaymentError("Не удалось отменить заявку")
+
+        result = db.fetchone(
+            "SELECT * FROM topups WHERE id = ?",
+            (topup_id,),
+        )
+
+        logger.info(
+            "Пользователь отменил заявку topup_id=%s user_id=%s",
+            topup_id,
+            user_id,
+        )
+
+        return _dict(result)
 
 
 def attach_topup_receipt(
@@ -856,10 +929,6 @@ def _get_existing_xtr_order(
     payment_id: int,
     telegram_charge_id: str,
 ) -> dict | None:
-    """
-    Ищет уже созданный заказ по ID платежа или Telegram charge ID.
-    """
-
     order = db.fetchone(
         """
         SELECT *
@@ -884,13 +953,7 @@ def process_xtr_success(
 ) -> dict:
     """
     Обрабатывает успешный платёж Telegram Stars.
-
     Повторная обработка одного платежа не создаёт второй заказ.
-    PostgreSQL блокирует строку платежа до завершения транзакции.
-    SQLite использует BEGIN IMMEDIATE через db.transaction().
-
-    Если товар закончился после оплаты, заказ сохраняется
-    со статусом paid_unfulfilled для ручной обработки.
     """
 
     user_id = _int(user_id)
@@ -940,8 +1003,6 @@ def process_xtr_success(
             LIMIT 1
         """
 
-        # PostgreSQL: блокируем строку платежа.
-        # Второй webhook для этого платежа дождётся первого.
         if isinstance(db.get_connection(), db._Connection):
             payment_sql += " FOR UPDATE"
 
@@ -958,7 +1019,6 @@ def process_xtr_success(
         if _int(payment["amount"]) != total_amount:
             raise PaymentError("Сумма успешного платежа не совпадает")
 
-        # Проверяем заказ после блокировки платежа.
         existing_order = _get_existing_xtr_order(
             payment_id,
             telegram_charge_id,
@@ -1062,7 +1122,6 @@ def process_xtr_success(
         else:
             problem = "Товар не найден после успешной оплаты"
 
-        # Сохраняем успешный платёж и заказ одной транзакцией.
         _update_payment(
             payment_id,
             {
