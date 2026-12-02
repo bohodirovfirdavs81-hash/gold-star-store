@@ -1117,4 +1117,4 @@ def internal_error(exc):
     return error(
         "Внутренняя ошибка сервера",
         500,
-    )
+        )
