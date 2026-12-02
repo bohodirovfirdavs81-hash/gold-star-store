@@ -2166,3 +2166,191 @@ body {
   font-size: 12px;
   line-height: 1.65;
 }
+
+/* TOPUP FLOW — Gold Star */
+.topup-flow,
+.topup-payment-view {
+  display: grid;
+  gap: 14px;
+}
+.topup-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(177,117,255,.22);
+  border-radius: 16px;
+  background: linear-gradient(135deg,rgba(155,85,255,.16),rgba(255,255,255,.025));
+}
+.topup-intro-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  border-radius: 13px;
+  color: #e3c6ff;
+  background: rgba(155,85,255,.2);
+  font-size: 23px;
+}
+.topup-intro strong { font-size: 14px; }
+.topup-intro p,
+.topup-warning p,
+.topup-pending-card p {
+  margin: 4px 0 0;
+  color: #ad9fbd;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.topup-limits {
+  margin-top: -7px;
+  color: #a99bb9;
+  font-size: 11px;
+}
+.topup-limits span { padding: 0 5px; color: #695879; }
+.topup-quick-amounts {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+}
+.topup-quick-button {
+  min-height: 42px;
+  border: 1px solid rgba(190,139,255,.2);
+  border-radius: 11px;
+  background: rgba(255,255,255,.035);
+  color: #e9ddf6;
+  font-weight: 800;
+}
+.topup-quick-button.active {
+  border-color: #a86aff;
+  background: rgba(155,85,255,.18);
+  color: #e4caff;
+}
+.topup-create-button { width: 100%; }
+.topup-secure-note {
+  margin: 0 !important;
+  text-align: center;
+  font-size: 10px;
+  color: #94869f !important;
+}
+.topup-warning {
+  display: flex;
+  gap: 10px;
+  padding: 13px;
+  border-radius: 14px;
+  background: rgba(244,198,94,.11);
+  border: 1px solid rgba(244,198,94,.2);
+}
+.topup-warning > span {
+  width: 27px;
+  height: 27px;
+  flex: 0 0 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(244,198,94,.18);
+  color: #ffd77b;
+  font-weight: 900;
+}
+.topup-warning strong { color: #ffdb8a; font-size: 13px; }
+.topup-warning p { color: #d2bd91; }
+.topup-amount-card,
+.topup-requisites-card,
+.topup-pending-card {
+  padding: 15px;
+  border: 1px solid rgba(190,139,255,.13);
+  border-radius: 15px;
+  background: rgba(255,255,255,.035);
+}
+.topup-amount-card > span {
+  display: block;
+  color: #a99bb9;
+  font-size: 11px;
+}
+.topup-amount-card > strong {
+  display: block;
+  margin: 5px 0 12px;
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: -.7px;
+}
+.topup-copy-button,
+.topup-support-button {
+  min-height: 39px;
+  padding: 0 13px;
+  border: 1px solid rgba(190,139,255,.2);
+  border-radius: 10px;
+  background: rgba(155,85,255,.1);
+  color: #d9baff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.topup-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.topup-step {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #21152f;
+  font-weight: 900;
+}
+.topup-requisites-text {
+  padding: 12px;
+  border-radius: 11px;
+  background: rgba(0,0,0,.2);
+  color: #eee7f6;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  margin-bottom: 10px;
+}
+.topup-pending-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.topup-status-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #f4c65e;
+  box-shadow: 0 0 0 4px rgba(244,198,94,.12);
+}
+.topup-pending-card strong { font-size: 12px; }
+.topup-pending-card.is-approved {
+  border-color: rgba(66,217,133,.3);
+  background: rgba(66,217,133,.08);
+}
+.topup-pending-card.is-approved .topup-status-dot {
+  background: #42d985;
+  box-shadow: 0 0 0 4px rgba(66,217,133,.12);
+}
+.topup-pending-card.is-rejected {
+  border-color: rgba(255,105,105,.3);
+  background: rgba(255,105,105,.07);
+}
+.topup-pending-card.is-rejected .topup-status-dot {
+  background: #ff7777;
+  box-shadow: 0 0 0 4px rgba(255,105,105,.12);
+}
+.topup-reference {
+  color: #85788f;
+  text-align: center;
+  font-size: 10px;
+}
+.topup-support-button { width: 100%; background: rgba(255,255,255,.035); color: #d7c8e6; }
+.modal-panel:has(.topup-flow),
+.modal-panel:has(.topup-payment-view) {
+  padding-bottom: max(26px, env(safe-area-inset-bottom));
+  }
