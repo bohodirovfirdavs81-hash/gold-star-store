@@ -21,6 +21,7 @@ import config
 import database as db
 import shop
 import payments
+import admin
 
 
 logger = logging.getLogger(__name__)
@@ -402,6 +403,86 @@ def _order_with_receipt(order):
 
 
 # --------------------------------------------------
+# РЕКВИЗИТЫ ПОПОЛНЕНИЯ
+# --------------------------------------------------
+
+def _topup_card_data() -> dict:
+    """
+    Возвращает реквизиты из переменных окружения.
+
+    Старый TOPUP_REQUISITES сохраняется для совместимости.
+    """
+
+    card_type = str(
+        getattr(config, "TOPUP_CARD_TYPE", "UZCARD") or "UZCARD"
+    ).strip().upper()
+
+    card_number = str(
+        getattr(config, "TOPUP_CARD_NUMBER", "") or ""
+    ).strip()
+
+    recipient_name = str(
+        getattr(config, "TOPUP_RECIPIENT_NAME", "") or ""
+    ).strip()
+
+    legacy_requisites = str(
+        getattr(config, "TOPUP_REQUISITES", "") or ""
+    ).strip()
+
+    requisites = legacy_requisites or card_number
+
+    return {
+        "card_type": card_type,
+        "card_number": card_number,
+        "recipient_name": recipient_name,
+        "requisites": requisites,
+    }
+
+
+def _topup_bot_url(topup_id: int) -> str:
+    username = str(
+        getattr(
+            config,
+            "BOT_USERNAME",
+            "GoldStar_uz_bot",
+        ) or "GoldStar_uz_bot"
+    ).strip().lstrip("@")
+
+    return (
+        f"https://t.me/{username}"
+        f"?start=topup_{int(topup_id)}"
+    )
+
+
+def _notify_admins_about_topup(topup_id: int):
+    """
+    Использует существующую функцию admin.send_topup_to_admins.
+
+    Ошибка уведомления не отменяет заявку и не меняет баланс.
+    """
+
+    sender = getattr(
+        admin,
+        "send_topup_to_admins",
+        None,
+    )
+
+    if not callable(sender):
+        logger.error(
+            "В admin.py отсутствует send_topup_to_admins"
+        )
+        return
+
+    try:
+        sender(int(topup_id))
+    except Exception:
+        logger.exception(
+            "Не удалось уведомить администраторов о пополнении #%s",
+            topup_id,
+        )
+
+
+# --------------------------------------------------
 # HEALTH
 # --------------------------------------------------
 
@@ -410,6 +491,34 @@ def health():
     return success({
         "service": "Gold Star API",
         "status": "online",
+    })
+
+
+# --------------------------------------------------
+# ПУБЛИЧНАЯ КОНФИГУРАЦИЯ
+# --------------------------------------------------
+
+@api.get("/public-config")
+def public_config():
+    """
+    Публичные настройки, которые нужны Mini App
+    для формирования правильной ссылки приглашения.
+    """
+
+    return success({
+        "brand": getattr(
+            config,
+            "BRAND",
+            "Gold Star",
+        ),
+        "bot_username": str(
+            getattr(
+                config,
+                "BOT_USERNAME",
+                "GoldStar_uz_bot",
+            ) or "GoldStar_uz_bot"
+        ).strip().lstrip("@"),
+        "support_username": "GoldStar_help",
     })
 
 
@@ -505,11 +614,10 @@ def me():
 @require_telegram_user
 def recipient_details(username):
     """
-    Ищет пользователя только в локальной базе Gold Star.
+    Совместимый старый маршрут.
 
-    Telegram Bot API не позволяет получить произвольный профиль
-    только по username. Поэтому неизвестные аккаунты не выдаются
-    за подтверждённые.
+    Проверка получателя больше не должна блокировать
+    оформление покупок в Mini App.
     """
 
     username = str(username or "").strip()
@@ -859,22 +967,27 @@ def create_topup():
 
         topup_data = dict(result)
 
-        requisites = str(
-            getattr(
-                config,
-                "TOPUP_REQUISITES",
-                "",
-            ) or ""
-        )
+        topup_id = int(topup_data["id"])
+
+        card_data = _topup_card_data()
 
         response_data = dict(topup_data)
-        response_data["requisites"] = requisites
+        response_data.update(card_data)
 
-        topup_id = int(topup_data["id"])
-        response_data["bot_url"] = (
-            "https://t.me/GoldStar_uz_bot"
-            f"?start=topup_{topup_id}"
+        response_data["bot_url"] = _topup_bot_url(
+            topup_id
         )
+
+        response_data["receipt_instruction"] = (
+            "После перевода откройте бота Gold Star "
+            "по кнопке отправки чека и отправьте скриншот "
+            "или фотографию подтверждения оплаты. "
+            "Заявка будет проверена администратором."
+        )
+
+        # Уведомляем администраторов о заявке.
+        # Ошибка отправки уведомления не отменяет заявку.
+        _notify_admins_about_topup(topup_id)
 
         return success(
             response_data,
@@ -926,7 +1039,11 @@ def topup_details(topup_id):
             404,
         )
 
-    return success(dict(topup))
+    result = dict(topup)
+    result.update(_topup_card_data())
+    result["bot_url"] = _topup_bot_url(topup_id)
+
+    return success(result)
 
 
 # --------------------------------------------------
