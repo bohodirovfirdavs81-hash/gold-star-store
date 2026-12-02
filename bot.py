@@ -1371,6 +1371,29 @@ def process_topup_amount(message):
 
 def process_topup_receipt(message, topup_id):
     if (message.text or "").strip() in ("❌ Отменить", "/cancel"):
+        try:
+            payments.cancel_user_topup(
+                topup_id=topup_id,
+                user_id=message.from_user.id,
+            )
+            bot.send_message(
+                message.chat.id,
+                f"Заявка №{topup_id} отменена.\nНовая заявка больше не блокируется.",
+                reply_markup=types.ReplyKeyboardRemove(),
+            )
+        except payments.PaymentError as exc:
+            bot.send_message(
+                message.chat.id,
+                str(exc),
+                reply_markup=types.ReplyKeyboardRemove(),
+            )
+        except Exception:
+            logger.exception("Ошибка отмены заявки на пополнение #%s", topup_id)
+            bot.send_message(
+                message.chat.id,
+                "Не удалось отменить заявку. Попробуйте ещё раз.",
+                reply_markup=types.ReplyKeyboardRemove(),
+            )
         cancel_handler(message)
         return
 
