@@ -117,7 +117,7 @@
       "Не удалось получить Telegram ID.": "Telegram ID olinmadi.",
       "Ссылка приглашения пока не настроена.": "Taklif havolasi hali sozlanmagan.",
       "Ссылка приглашения скопирована.": "Taklif havolasi nusxalandi.",
-      "Не удалось скопировать ссылку.": "Havolani nusxalab bo‘lmadi.",
+      "Не удалось скопировать ссылку.": "Taklif havolasini nusxalab bo‘lmadi.",
       "Не удалось открыть отправку приглашения.": "Taklif yuborishni ochib bo‘lmadi.",
       "Присоединяйся к Gold Star!": "Gold Star'ga qo‘shiling!",
       "Больше возможностей в Telegram": "Telegram'da ko‘proq imkoniyatlar",
@@ -728,8 +728,6 @@
 
     return quantity !== "" ? `${quantity}` : title;
   }
-
-
   function renderProducts() {
     const container = $("#products");
     if (!container) return;
@@ -744,7 +742,6 @@
     container.classList.toggle("products-category-premium", state.category === "premium");
     container.classList.toggle("products-category-stars", state.category === "stars");
 
-    // Скрываем только позицию 300 Stars. Остальные товары и цены приходят с сервера.
     const visibleProducts = state.category === "stars"
       ? state.products.filter(product => {
           const quantity = productQuantity(product);
@@ -767,17 +764,11 @@
       const stars = state.category === "stars";
       const gifts = state.category === "gifts";
       const premium = state.category === "premium";
-
       const popular = stars && numericQuantity === 250;
 
       const premiumPeriod = [
-        title,
-        quantity,
-        product.duration,
-        product.period,
-        product.type_label,
-        product.unit,
-        product.description
+        title, quantity, product.duration, product.period,
+        product.type_label, product.unit, product.description
       ].filter(Boolean).join(" ");
 
       const premiumTwelveMonths = premium &&
@@ -949,14 +940,12 @@
     const title = productTitle(product);
     const price = Number(productPrice(product));
     const unitPrice = Number.isFinite(price) ? price : null;
-    const isStars = state.category === "stars";
     const visual = getProductVisual(product);
     const initialBalance = getBalance(state.profile || {});
 
-    const qtyControl = isStars ? `
-      <label for="orderQty">Количество наборов</label>
-      <input id="orderQty" type="number" min="1" max="50" value="1" inputmode="numeric">
-    ` : `<input id="orderQty" type="hidden" value="1">`;
+    let recipientVerified = false;
+    let recipientCheckInProgress = false;
+    let checkedRecipient = "";
 
     openModal(t("Оформление заказа"), `
       <div class="purchase-sheet" data-product-category="${escapeHTML(state.category)}">
@@ -969,14 +958,28 @@
         )}</div>
 
         <label for="orderRecipient">Кому отправить?</label>
-        <input id="orderRecipient" type="text" placeholder="@username" autocomplete="off" maxlength="64">
-        <button class="self-recipient-button" id="sendToSelf" type="button">Себе</button>
+        <input
+          id="orderRecipient"
+          type="text"
+          placeholder="@username"
+          autocomplete="off"
+          maxlength="64"
+        >
 
-        ${qtyControl}
+        <div class="recipient-actions">
+          <button class="self-recipient-button" id="sendToSelf" type="button">Себе</button>
+          <button class="self-recipient-button" id="checkRecipient" type="button">
+            Проверить получателя
+          </button>
+        </div>
+
+        <div id="recipientCheckResult" class="recipient-check-result" aria-live="polite"></div>
 
         <div class="purchase-summary-row">
           <span>Цена</span>
-          <strong id="purchaseTotal">${unitPrice == null ? "Цена уточняется" : money(unitPrice) + " сум"}</strong>
+          <strong id="purchaseTotal">
+            ${unitPrice == null ? "Цена уточняется" : money(unitPrice) + " сум"}
+          </strong>
         </div>
 
         <div class="purchase-summary-row purchase-balance-row">
@@ -985,14 +988,24 @@
         </div>
 
         <div class="purchase-shortage hidden" id="purchaseShortage"></div>
-        <button class="primary-button purchase-buy-button" id="confirmOrder" type="button">Купить</button>
-        <button class="purchase-topup-button hidden" id="purchaseTopup" type="button">Пополнить баланс</button>
-        <p class="purchase-note">Оплата будет выполнена с основного баланса после проверки заказа сервером.</p>
+
+        <button class="primary-button purchase-buy-button" id="confirmOrder" type="button" disabled>
+          Купить
+        </button>
+
+        <button class="purchase-topup-button hidden" id="purchaseTopup" type="button">
+          Пополнить баланс
+        </button>
+
+        <p class="purchase-note">
+          Оплата будет выполнена с основного баланса после проверки заказа сервером.
+        </p>
       </div>
     `);
 
-    const qtyInput = $("#orderQty");
     const recipientInput = $("#orderRecipient");
+    const checkButton = $("#checkRecipient");
+    const checkResult = $("#recipientCheckResult");
     const buyButton = $("#confirmOrder");
     const shortageEl = $("#purchaseShortage");
     const totalEl = $("#purchaseTotal");
@@ -1000,12 +1013,12 @@
     const topupButton = $("#purchaseTopup");
 
     function updatePurchaseSummary() {
-      const quantity = Math.max(1, Math.min(50, Number(qtyInput?.value) || 1));
-      if (qtyInput && qtyInput.type !== "hidden") qtyInput.value = String(quantity);
-
-      const total = unitPrice == null ? null : unitPrice * quantity;
+      const total = unitPrice;
       const balance = getBalance(state.profile || {});
       const enough = total != null && balance >= total;
+      const recipientReady =
+        recipientVerified &&
+        recipientInput?.value.trim() === checkedRecipient;
 
       if (totalEl) {
         totalEl.textContent = total == null
@@ -1022,22 +1035,152 @@
       if (shortageEl) {
         shortageEl.classList.toggle("hidden", total == null || enough);
         shortageEl.textContent =
-          total == null || enough ? "" : "Не хватает: " + money(total - balance) + " сум";
+          total == null || enough
+            ? ""
+            : "Не хватает: " + money(total - balance) + " сум";
       }
 
-      if (buyButton) buyButton.disabled = total == null || !enough;
+      if (buyButton) {
+        buyButton.disabled =
+          total == null || !enough || !recipientReady;
+      }
 
       if (topupButton) {
         topupButton.classList.toggle("hidden", total == null || enough);
         if (total != null && !enough) {
-          topupButton.textContent = "Пополнить на " + money(total - balance) + " сум";
+          topupButton.textContent =
+            "Пополнить на " + money(total - balance) + " сум";
         }
       }
     }
 
-    qtyInput?.addEventListener("input", updatePurchaseSummary);
+    async function verifyRecipient() {
+      const raw = recipientInput?.value.trim() || "";
+      const username = raw.replace(/^@/, "");
 
-    $("#sendToSelf")?.addEventListener("click", () => {
+      if (!username) {
+        toast("Введите Telegram username получателя.");
+        recipientInput?.focus();
+        return false;
+      }
+
+      if (recipientCheckInProgress) return false;
+
+      recipientCheckInProgress = true;
+      recipientVerified = false;
+      checkedRecipient = "";
+
+      if (checkButton) {
+        checkButton.disabled = true;
+        checkButton.textContent = "Проверяем...";
+      }
+
+      if (checkResult) {
+        checkResult.innerHTML = "Проверяем, зарегистрирован ли пользователь в Gold Star...";
+      }
+
+      updatePurchaseSummary();
+
+      try {
+        const response = await api(
+          "/recipients/" + encodeURIComponent(username)
+        );
+
+        const data = response?.data && typeof response.data === "object"
+          ? response.data
+          : response || {};
+
+        const user = data.user || data.recipient || data.profile || data;
+        const found =
+          data.found === true ||
+          data.exists === true ||
+          data.registered === true ||
+          data.is_registered === true ||
+          data.success === true && Boolean(user?.id || user?.telegram_id);
+
+        if (!found) {
+          if (checkResult) {
+            checkResult.innerHTML = `
+              <div class="recipient-check-warning">
+                Пользователь <b>${escapeHTML("@" + username)}</b>
+                не найден среди зарегистрированных пользователей Gold Star.
+                Это не означает, что Telegram-аккаунта не существует.
+              </div>
+            `;
+          }
+          return false;
+        }
+
+        const displayName = [
+          user.first_name || user.firstName || user.name || "",
+          user.last_name || user.lastName || ""
+        ].filter(Boolean).join(" ") || "Пользователь Gold Star";
+
+        const returnedUsername =
+          user.username || user.telegram_username || username;
+
+        const avatar =
+          user.avatar_url || user.photo_url || user.photo || user.avatar || "";
+
+        recipientVerified = true;
+        checkedRecipient = raw;
+
+        if (checkResult) {
+          checkResult.innerHTML = `
+            <div class="recipient-check-success">
+              ${avatar ? `
+                <img
+                  class="recipient-avatar"
+                  src="${escapeHTML(avatar)}"
+                  alt=""
+                  referrerpolicy="no-referrer"
+                >
+              ` : ""}
+              <div>
+                <b>${escapeHTML(displayName)}</b>
+                <div>@${escapeHTML(String(returnedUsername).replace(/^@/, ""))}</div>
+                <small>Пользователь найден в Gold Star</small>
+              </div>
+            </div>
+          `;
+        }
+
+        return true;
+
+      } catch (error) {
+        if (checkResult) {
+          checkResult.innerHTML = `
+            <div class="recipient-check-warning">
+              Не удалось проверить получателя: ${escapeHTML(error.message)}
+            </div>
+          `;
+        }
+        return false;
+
+      } finally {
+        recipientCheckInProgress = false;
+
+        if (checkButton) {
+          checkButton.disabled = false;
+          checkButton.textContent = "Проверить получателя";
+        }
+
+        updatePurchaseSummary();
+      }
+    }
+
+    checkButton?.addEventListener("click", verifyRecipient);
+
+    recipientInput?.addEventListener("input", () => {
+      recipientVerified = false;
+      checkedRecipient = "";
+
+      if (checkResult) checkResult.innerHTML = "";
+
+      updatePurchaseSummary();
+    });
+
+    $("#sendToSelf")?.addEventListener("click", async () => {
       const recipient = getTelegramRecipient();
 
       if (!recipient) {
@@ -1046,7 +1189,14 @@
         return;
       }
 
-      if (recipientInput) recipientInput.value = recipient;
+      if (recipientInput) {
+        recipientInput.value = recipient;
+        recipientVerified = false;
+        checkedRecipient = "";
+        if (checkResult) checkResult.innerHTML = "";
+      }
+
+      await verifyRecipient();
     });
 
     topupButton?.addEventListener("click", () => {
@@ -1058,22 +1208,26 @@
 
     buyButton?.addEventListener("click", async event => {
       const button = event.currentTarget;
-      const quantity = Number(qtyInput?.value || 1);
       const recipient = recipientInput?.value.trim() || "";
 
       if (!recipient) {
-        toast("Укажите получателя или нажмите «Себе».");
+        toast("Укажите получателя.");
         recipientInput?.focus();
         return;
       }
 
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
-        toast("Укажите количество от 1 до 50.");
+      if (!recipientVerified || checkedRecipient !== recipient) {
+        toast("Сначала проверьте получателя.");
         return;
       }
 
       if (id == null) {
         toast("У товара отсутствует ID.");
+        return;
+      }
+
+      if (unitPrice == null || getBalance(state.profile || {}) < unitPrice) {
+        updatePurchaseSummary();
         return;
       }
 
@@ -1085,34 +1239,147 @@
           method: "POST",
           body: JSON.stringify({
             product_id: id,
-            quantity,
+            quantity: 1,
             recipient,
             idempotency_key: makeIdempotencyKey()
           })
         });
 
+        const orderId =
+          result?.order_id ??
+          result?.id ??
+          result?.order?.id ??
+          result?.order?.order_id ??
+          null;
+
+        let orderDetails = result;
+
+        if (orderId != null) {
+          try {
+            orderDetails = await api(
+              "/orders/" + encodeURIComponent(orderId)
+            );
+          } catch (_) {
+            orderDetails = result;
+          }
+        }
+
         await loadProfile();
 
-        const remaining = getBalance(state.profile || {});
-        const orderId = result?.order_id ?? result?.id ?? result?.order?.id ?? "—";
-        const createdAt = result?.created_at ||
-          result?.created ||
+        const details = orderDetails?.data &&
+          typeof orderDetails.data === "object"
+          ? orderDetails.data
+          : orderDetails || {};
+
+        const order = details.order || details;
+        const receipt = details.receipt || order.receipt || {};
+
+        const remaining =
+          receipt.balance_after ??
+          order.balance_after ??
+          getBalance(state.profile || {});
+
+        const charged =
+          receipt.balance_used_uzs ??
+          order.balance_used_uzs ??
+          order.total_price_uzs ??
+          order.total_price ??
+          result?.total_price_uzs ??
+          result?.total_price ??
+          unitPrice;
+
+        const createdAt =
+          receipt.transaction_created_at ||
+          order.created_at ||
+          order.created ||
+          result?.created_at ||
           new Date().toLocaleString("ru-RU");
-        const finalRecipient = result?.recipient || recipient;
+
+        const finalRecipient =
+          order.recipient || result?.recipient || recipient;
+
+        const status = order.status || result?.status || "Принят";
+
+        const partnerOrderId =
+          order.partner_order_id ||
+          order.provider_order_id ||
+          result?.partner_order_id ||
+          result?.provider_order_id ||
+          "";
+
+        const formatReceiptDate = value => {
+          if (!value) return "Не указана";
+          const date = new Date(String(value).replace(" ", "T"));
+          return Number.isNaN(date.getTime())
+            ? String(value)
+            : date.toLocaleString("ru-RU");
+        };
 
         closeModal();
 
         openModal("Заказ принят", `
           <div class="purchase-success">
             <div class="purchase-success-visual">${visual}</div>
+
             <h4>${escapeHTML(title)}</h4>
-            <p>Получатель: <b>${escapeHTML(finalRecipient)}</b></p>
-            <p>Стоимость: <b>${unitPrice == null ? "—" : money(unitPrice * quantity) + " сум"}</b></p>
-            <p>Дата: <b>${escapeHTML(createdAt)}</b></p>
-            <p>Номер заказа: <b>${escapeHTML(orderId)}</b></p>
-            <p>Остаток баланса: <b>${money(remaining)} сум</b></p>
-            <div class="purchase-status">${escapeHTML(result?.message || "Заказ принят и передан на обработку.")}</div>
-            <button class="primary-button" id="purchaseDone" type="button">Готово</button>
+
+            <div class="purchase-receipt">
+              <p>Дата и время:
+                <b>${escapeHTML(formatReceiptDate(createdAt))}</b>
+              </p>
+
+              <p>Товар:
+                <b>${escapeHTML(title)}</b>
+              </p>
+
+              <p>Количество:
+                <b>1</b>
+              </p>
+
+              <p>Получатель:
+                <b>${escapeHTML(finalRecipient)}</b>
+              </p>
+
+              <p>Списано:
+                <b>${money(Math.abs(Number(charged) || 0))} сум</b>
+              </p>
+
+              <p>Остаток основного баланса:
+                <b>${money(Number(remaining) || 0)} сум</b>
+              </p>
+
+              <p>Номер заказа:
+                <b>${escapeHTML(orderId ?? "Не указан")}</b>
+              </p>
+
+              <p>Статус:
+                <b>${escapeHTML(status)}</b>
+              </p>
+
+              ${partnerOrderId ? `
+                <p>ID партнёра:
+                  <b>${escapeHTML(partnerOrderId)}</b>
+                </p>
+              ` : ""}
+            </div>
+
+            <div class="purchase-status">
+              Спасибо за покупку в Gold Star!
+            </div>
+
+            <div class="purchase-receipt-qr">
+              <img
+                src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Ft.me%2FGoldStar_uz_bot"
+                alt="QR-код Gold Star"
+                width="160"
+                height="160"
+              >
+              <p>Gold Star в Telegram</p>
+            </div>
+
+            <button class="primary-button" id="purchaseDone" type="button">
+              Готово
+            </button>
           </div>
         `);
 
@@ -1130,18 +1397,21 @@
       }
     });
   }
-
   function openTopup() {
+    const topupConfig = state.profile?.topup_config || {};
+
     const min = Number(
+      topupConfig.minimum ??
       state.profile?.topup_min_uzs ??
       state.profile?.topup_min ??
-      5000
+      1000
     );
 
     const max = Number(
+      topupConfig.maximum ??
       state.profile?.topup_max_uzs ??
       state.profile?.topup_max ??
-      10000000
+      100000000
     );
 
     openModal(t("Пополнение баланса"), `
@@ -1189,6 +1459,7 @@
         if (!amountInput) return;
 
         amountInput.value = button.dataset.topupAmount;
+
         document.querySelectorAll(".topup-quick-button").forEach(item => {
           item.classList.toggle("active", item === button);
         });
@@ -1197,6 +1468,7 @@
 
     $("#topupAmount")?.addEventListener("input", () => {
       const currentAmount = Number($("#topupAmount")?.value);
+
       document.querySelectorAll(".topup-quick-button").forEach(button => {
         button.classList.toggle(
           "active",
@@ -1271,6 +1543,7 @@
 
     const statusText = value => {
       const status = String(value || "").toLowerCase();
+
       const labels = {
         pending: "Ожидает подтверждения",
         approved: "Подтверждено",
@@ -1284,23 +1557,34 @@
         refunded: "Возвращено",
         failed: "Ошибка"
       };
+
       return labels[status] || value || "Статус не указан";
     };
 
     const formatDate = value => {
       if (!value) return "Дата не указана";
+
       const raw = String(value);
       const normalized = raw.includes("T") ? raw : raw.replace(" ", "T");
       const date = new Date(normalized);
+
       if (Number.isNaN(date.getTime())) return raw;
-      return date.toLocaleString(state.language === "ru" ? "ru-RU" : undefined, {
-        day: "2-digit", month: "2-digit", year: "numeric",
-        hour: "2-digit", minute: "2-digit"
-      });
+
+      return date.toLocaleString(
+        state.language === "ru" ? "ru-RU" : undefined,
+        {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        }
+      );
     };
 
     try {
       const response = await api("/history");
+
       const data = response?.data && typeof response.data === "object"
         ? response.data
         : response || {};
@@ -1310,28 +1594,44 @@
 
       const add = (item, kind) => {
         if (!item || typeof item !== "object") return;
+
         const id = item.id ?? item.reference_id ?? "";
         const ref = item.reference_type || "";
         const key = `${kind}:${id}:${ref}:${item.created_at || ""}`;
+
         if (seen.has(key)) return;
         seen.add(key);
 
         let title = "";
         let amount = null;
         let status = item.status || "";
-        let date = item.created_at || item.updated_at || item.confirmed_at ||
-          item.created || item.date || "";
+
+        const date =
+          item.created_at ||
+          item.updated_at ||
+          item.confirmed_at ||
+          item.created ||
+          item.date ||
+          "";
 
         if (kind === "topup") {
           title = `Пополнение баланса${id ? ` #${id}` : ""}`;
           amount = item.amount_uzs ?? item.amount;
+
         } else if (kind === "order") {
           title = item.product_title || item.title ||
             `Покупка${id ? ` #${id}` : ""}`;
-          amount = item.total_price_uzs ?? item.amount_uzs ??
-            item.total_price ?? item.price;
+
+          amount = item.total_price_uzs ??
+            item.amount_uzs ??
+            item.total_price ??
+            item.price;
+
         } else {
-          const type = String(item.transaction_type || item.type || "").toLowerCase();
+          const type = String(
+            item.transaction_type || item.type || ""
+          ).toLowerCase();
+
           const names = {
             topup: "Пополнение баланса",
             purchase: "Покупка",
@@ -1340,8 +1640,10 @@
             referral: "Реферальный бонус",
             bonus_spend: "Оплата бонусами"
           };
+
           title = item.description || names[type] || "Операция кошелька";
           amount = item.amount_uzs ?? item.amount;
+
           if (!status) status = "approved";
         }
 
@@ -1351,29 +1653,48 @@
           status: statusText(status),
           statusCode: String(status || "unknown").toLowerCase(),
           date,
-          sortDate: date ? new Date(String(date).replace(" ", "T")).getTime() : 0,
+          sortDate: date
+            ? new Date(String(date).replace(" ", "T")).getTime()
+            : 0,
           kind
         });
       };
 
-      (Array.isArray(data.topups) ? data.topups : []).forEach(item => add(item, "topup"));
-      (Array.isArray(data.orders) ? data.orders : []).forEach(item => add(item, "order"));
+      (Array.isArray(data.topups) ? data.topups : [])
+        .forEach(item => add(item, "topup"));
 
-      // Не показываем второй раз транзакции, которые уже представлены
-      // заявками на пополнение или заказами.
-      const topupIds = new Set((data.topups || []).map(x => String(x.id)));
-      const orderIds = new Set((data.orders || []).map(x => String(x.id)));
-      (Array.isArray(data.transactions) ? data.transactions : []).forEach(item => {
-        const refId = String(item.reference_id ?? "");
-        const refType = String(item.reference_type || "").toLowerCase();
-        if ((refType === "topup" && topupIds.has(refId)) ||
-            (["order", "wallet_order", "purchase"].includes(refType) && orderIds.has(refId))) {
-          return;
-        }
-        add(item, "transaction");
-      });
+      (Array.isArray(data.orders) ? data.orders : [])
+        .forEach(item => add(item, "order"));
 
-      const items = entries.sort((a, b) => b.sortDate - a.sortDate).slice(0, 100);
+      const topupIds = new Set(
+        (data.topups || []).map(x => String(x.id))
+      );
+
+      const orderIds = new Set(
+        (data.orders || []).map(x => String(x.id))
+      );
+
+      (Array.isArray(data.transactions) ? data.transactions : [])
+        .forEach(item => {
+          const refId = String(item.reference_id ?? "");
+          const refType = String(item.reference_type || "").toLowerCase();
+
+          if (
+            (refType === "topup" && topupIds.has(refId)) ||
+            (
+              ["order", "wallet_order", "purchase"].includes(refType) &&
+              orderIds.has(refId)
+            )
+          ) {
+            return;
+          }
+
+          add(item, "transaction");
+        });
+
+      const items = entries
+        .sort((a, b) => b.sortDate - a.sortDate)
+        .slice(0, 100);
 
       if (!items.length) {
         list.innerHTML =
@@ -1385,10 +1706,14 @@
         const amount = item.amount == null
           ? "—"
           : `${money(Math.abs(Number(item.amount) || 0))} ${escapeHTML(t("сум"))}`;
-        const statusClass = ["pending", "approved", "confirmed", "paid",
-          "processing", "delivered", "completed", "rejected", "cancelled",
-          "refunded", "failed"].includes(item.statusCode)
-          ? item.statusCode : "unknown";
+
+        const statusClass = [
+          "pending", "approved", "confirmed", "paid",
+          "processing", "delivered", "completed", "rejected",
+          "cancelled", "refunded", "failed"
+        ].includes(item.statusCode)
+          ? item.statusCode
+          : "unknown";
 
         return `
           <article class="history-item">
@@ -1396,6 +1721,7 @@
               <strong>${escapeHTML(item.title)}</strong>
               <b class="history-amount">${amount}</b>
             </div>
+
             <div class="history-item-meta">
               <span>${escapeHTML(formatDate(item.date))}</span>
               <span class="history-status ${statusClass}">
@@ -1426,6 +1752,7 @@
     if (!username) {
       openModal(t("Приглашение друга"), `
         <p>${escapeHTML(t("Ссылка приглашения пока не настроена."))}</p>
+
         <button class="primary-button" id="inviteClose">
           ${escapeHTML(t("Закрыть"))}
         </button>
@@ -1443,7 +1770,8 @@
       return;
     }
 
-    const link = `https://t.me/${username.replace(/^@/, "")}?start=ref_${userId}`;
+    const link =
+      `https://t.me/${username.replace(/^@/, "")}?start=ref_${userId}`;
 
     try {
       const shareUrl =
@@ -1454,15 +1782,18 @@
 
       if (tg?.openTelegramLink) {
         tg.openTelegramLink(shareUrl);
+
       } else if (navigator.share) {
         await navigator.share({
           title: "Gold Star",
           text: t("Присоединяйся к Gold Star!"),
           url: link
         });
+
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(link);
         toast("Ссылка приглашения скопирована.");
+
       } else {
         toast("Не удалось скопировать ссылку.");
       }
@@ -1564,6 +1895,7 @@
     } catch (error) {
       if (error.subscription) {
         showSubscriptionNotice();
+
       } else {
         const products = $("#products");
 
