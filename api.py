@@ -1,14 +1,6 @@
 # -*- coding: utf-8 -*-
 """
 Gold Star API для Telegram Mini App.
-
-Flask Blueprint:
-- проверка Telegram WebApp initData;
-- профиль и кошелёк;
-- каталог товаров;
-- история заказов и транзакций;
-- оформление заказов;
-- заявки на пополнение.
 """
 
 import hashlib
@@ -196,7 +188,10 @@ REQUIRED_CHANNEL = "@GoldStarUz_News"
 
 
 def _telegram_user_is_subscribed(user_id: int) -> bool:
-    token = str(getattr(config, "BOT_TOKEN", "") or "").strip()
+    token = str(
+        getattr(config, "BOT_TOKEN", "") or ""
+    ).strip()
+
     if not token:
         raise RuntimeError("BOT_TOKEN не настроен")
 
@@ -204,22 +199,40 @@ def _telegram_user_is_subscribed(user_id: int) -> bool:
         "chat_id": REQUIRED_CHANNEL,
         "user_id": int(user_id),
     })
-    url = f"https://api.telegram.org/bot{token}/getChatMember?{query}"
+
+    url = (
+        f"https://api.telegram.org/bot{token}"
+        f"/getChatMember?{query}"
+    )
+
     request_obj = urllib.request.Request(
         url,
         headers={"Accept": "application/json"},
         method="GET",
     )
-    with urllib.request.urlopen(request_obj, timeout=8) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+
+    with urllib.request.urlopen(
+        request_obj,
+        timeout=8,
+    ) as response:
+        payload = json.loads(
+            response.read().decode("utf-8")
+        )
 
     if not payload.get("ok"):
-        raise RuntimeError("Telegram не подтвердил проверку подписки")
+        raise RuntimeError(
+            "Telegram не подтвердил проверку подписки"
+        )
 
     member = payload.get("result") or {}
     status = member.get("status")
-    return status in ("member", "administrator", "creator") or (
-        status == "restricted" and bool(member.get("is_member"))
+
+    return (
+        status in ("member", "administrator", "creator")
+        or (
+            status == "restricted"
+            and bool(member.get("is_member"))
+        )
     )
 
 
@@ -250,15 +263,20 @@ def require_telegram_user(function):
             g.telegram_user = telegram_user
             g.telegram_user_id = telegram_user["id"]
 
-            # Проверка выполняется на сервере для каждого Mini App API-запроса.
             if int(telegram_user["id"]) not in config.ADMIN_IDS:
                 try:
                     subscribed = _telegram_user_is_subscribed(
                         telegram_user["id"]
                     )
                 except Exception:
-                    logger.exception("Не удалось проверить подписку Mini App")
-                    return error("Не удалось проверить подписку. Попробуйте позже.", 503)
+                    logger.exception(
+                        "Не удалось проверить подписку Mini App"
+                    )
+
+                    return error(
+                        "Не удалось проверить подписку. Попробуйте позже.",
+                        503,
+                    )
 
                 if not subscribed:
                     return error(
@@ -318,6 +336,71 @@ def _dict_or_empty(value):
     return dict(value) if value else {}
 
 
+def _get_order_transaction(order_id: int, user_id: int):
+    """
+    Возвращает настоящую транзакцию списания по заказу.
+    Никакие суммы и остатки здесь не рассчитываются.
+    """
+
+    row = db.q_one(
+        """
+        SELECT *
+        FROM wallet_transactions
+        WHERE user_id = ?
+          AND reference_type = 'wallet_order'
+          AND reference_id = ?
+          AND transaction_type = 'purchase'
+        ORDER BY id DESC
+        LIMIT 1
+        """,
+        (
+            int(user_id),
+            str(order_id),
+        ),
+    )
+
+    return dict(row) if row else None
+
+
+def _order_with_receipt(order):
+    """
+    Добавляет к заказу данные реального списания.
+    """
+
+    result = dict(order)
+
+    transaction = _get_order_transaction(
+        result["id"],
+        result["user_id"],
+    )
+
+    result["receipt"] = {
+        "transaction": transaction,
+        "balance_after": (
+            transaction.get("balance_after")
+            if transaction else None
+        ),
+        "bonus_after": (
+            transaction.get("bonus_after")
+            if transaction else None
+        ),
+        "balance_used_uzs": (
+            transaction.get("balance_delta") * -1
+            if transaction else None
+        ),
+        "bonus_used_uzs": (
+            transaction.get("bonus_delta") * -1
+            if transaction else None
+        ),
+        "transaction_created_at": (
+            transaction.get("created_at")
+            if transaction else None
+        ),
+    }
+
+    return result
+
+
 # --------------------------------------------------
 # HEALTH
 # --------------------------------------------------
@@ -325,7 +408,7 @@ def _dict_or_empty(value):
 @api.get("/health")
 def health():
     return success({
-        "service": "Gold  tar API",
+        "service": "Gold Star API",
         "status": "online",
     })
 
@@ -411,6 +494,71 @@ def me():
                 )
             ),
         },
+    })
+
+
+# --------------------------------------------------
+# ПРОВЕРКА ПОЛУЧАТЕЛЯ
+# --------------------------------------------------
+
+@api.get("/recipients/<username>")
+@require_telegram_user
+def recipient_details(username):
+    """
+    Ищет пользователя только в локальной базе Gold Star.
+
+    Telegram Bot API не позволяет получить произвольный профиль
+    только по username. Поэтому неизвестные аккаунты не выдаются
+    за подтверждённые.
+    """
+
+    username = str(username or "").strip()
+    username = username.lstrip("@")
+
+    if not re.fullmatch(
+        r"[A-Za-z0-9_]{5,32}",
+        username,
+    ):
+        return error(
+            "Некорректный Telegram username"
+        )
+
+    row = db.q_one(
+        """
+        SELECT
+            telegram_id,
+            username,
+            first_name,
+            last_name
+        FROM users
+        WHERE LOWER(username) = LOWER(?)
+        LIMIT 1
+        """,
+        (username,),
+    )
+
+    if not row:
+        return success({
+            "registered": False,
+            "username": username,
+            "profile": None,
+            "message": (
+                "Пользователь пока не найден среди клиентов Gold Star."
+            ),
+        })
+
+    profile = dict(row)
+
+    return success({
+        "registered": True,
+        "username": profile.get("username"),
+        "profile": {
+            "telegram_id": profile.get("telegram_id"),
+            "username": profile.get("username"),
+            "first_name": profile.get("first_name"),
+            "last_name": profile.get("last_name"),
+        },
+        "message": "Профиль найден в Gold Star.",
     })
 
 
@@ -562,7 +710,9 @@ def order_details(order_id):
             404,
         )
 
-    return success(dict(order))
+    return success(
+        _order_with_receipt(order)
+    )
 
 
 # --------------------------------------------------
@@ -580,14 +730,9 @@ def create_order():
             "product_id",
         )
 
-        quantity = _positive_int(
-            data.get(
-                "quantity",
-                data.get("qty", 1),
-            ),
-            "quantity",
-            maximum=50,
-        )
+        # В Mini App один выбранный товар = один заказ.
+        # Количество из браузера не принимается.
+        quantity = 1
 
         recipient = str(
             data.get("recipient", "")
@@ -614,6 +759,8 @@ def create_order():
             recipient=recipient,
             idempotency_key=idempotency_key,
         )
+
+        result = _order_with_receipt(result)
 
         return success(
             result,
@@ -712,7 +859,6 @@ def create_topup():
 
         topup_data = dict(result)
 
-        # Реквизиты только для ручного пополнения.
         requisites = str(
             getattr(
                 config,
@@ -731,18 +877,24 @@ def create_topup():
         )
 
     except payments.PaymentError as exc:
-        # Платёжные ошибки показываем пользователю понятным сообщением,
-        # а не скрываем за общей ошибкой 500.
-        logger.warning("Не удалось создать заявку на пополнение: %s", exc)
+        logger.warning(
+            "Не удалось создать заявку на пополнение: %s",
+            exc,
+        )
+
         return error(str(exc), 400)
 
     except ValueError as exc:
         return error(str(exc), 400)
 
     except Exception:
-        logger.exception("Ошибка создания пополнения")
+        logger.exception(
+            "Ошибка создания пополнения"
+        )
+
         return error(
-            "Внутренняя ошибка при создании заявки. Попробуйте позже или обратитесь в поддержку.",
+            "Внутренняя ошибка при создании заявки. "
+            "Попробуйте позже или обратитесь в поддержку.",
             500,
         )
 
@@ -801,4 +953,4 @@ def internal_error(exc):
     return error(
         "Внутренняя ошибка сервера",
         500,
-    )
+)
