@@ -2143,3 +2143,31 @@ body {
     animation: none !important;
   }
 }
+/* GOLD STAR — уменьшенная чистая звезда */
+
+.stars-product-icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gold-star-shape {
+  font-size: 25px;
+  line-height: 1;
+  color: #f4c65e;
+  background: none !important;
+  filter: none !important;
+  text-shadow: 0 0 5px rgba(244, 198, 94, 0.2);
+  animation: none !important;
+}
+
+.gold-star-crack {
+  display: none !important;
+}
+
+.stars-product-marks {
+  display: none !important;
+}
