@@ -2595,6 +2595,106 @@ if config.AUTO_SET_WEBHOOK:
 # LOCAL START
 # ---------------------------------------------------------
 
+# ============================================================
+# GOLD STAR PATCH: исправление повторного запроса чека
+# Добавить после всех обработчиков, перед if __name__ == "__main__":
+# ============================================================
+
+_original_start_handler = None
+
+for _handler in bot.message_handlers:
+    if getattr(_handler.get("function"), "__name__", "") == "start_handler":
+        _original_start_handler = _handler["function"]
+        break
+
+if _original_start_handler is None:
+    raise RuntimeError(
+        "Gold Star PATCH: не найден зарегистрированный start_handler"
+    )
+
+
+def _goldstar_fixed_start_handler(message):
+    try:
+        user_id = message.from_user.id
+        parts = (message.text or "").split(maxsplit=1)
+        payload = parts[1].strip() if len(parts) == 2 else ""
+
+        # Обычный /start и реферальные ссылки обрабатываются
+        # первоначальным обработчиком без изменений.
+        if not payload.startswith("topup_"):
+            return _original_start_handler(message)
+
+        db.get_user(user_id)
+        db.upsert_user(get_user_info(message.from_user))
+
+        if not user_has_required_subscription(user_id):
+            send_subscription_required(message.chat.id)
+            return
+
+        topup_id = safe_int(payload[6:])
+
+        if not topup_id or topup_id <= 0:
+            bot.send_message(
+                message.chat.id,
+                "Некорректная ссылка на заявку.",
+                reply_markup=home_keyboard(),
+            )
+            return
+
+        topup = payments.get_topup(topup_id)
+
+        if not topup or int(topup["user_id"]) != user_id:
+            bot.send_message(
+                message.chat.id,
+                "Заявка не найдена.",
+                reply_markup=home_keyboard(),
+            )
+            return
+
+        if str(topup["status"]).lower() != "pending":
+            bot.send_message(
+                message.chat.id,
+                "Эта заявка уже обработана или отменена.",
+                reply_markup=home_keyboard(),
+            )
+            return
+
+        bot.send_message(
+            message.chat.id,
+            (
+                f"<b>Заявка №{topup_id}</b>\n\n"
+                f"Сумма: <b>{uzs(topup['amount_uzs'])}</b>\n\n"
+                "Отправьте фотографию или документ "
+                "с подтверждением оплаты."
+            ),
+            parse_mode="HTML",
+            reply_markup=topup_cancel_keyboard(),
+        )
+
+        # Единственный запрос чека и регистрация обработчика.
+        ask_for_topup_receipt(message, topup_id)
+
+    except Exception:
+        logger.exception("Ошибка исправленного обработчика /start")
+        bot.send_message(
+            message.chat.id,
+            "Произошла ошибка. Попробуйте открыть заявку ещё раз.",
+            reply_markup=home_keyboard(),
+        )
+
+
+# Заменяем зарегистрированный обработчик, не создавая второй.
+for _handler in bot.message_handlers:
+    if _handler.get("function") is _original_start_handler:
+        _handler["function"] = _goldstar_fixed_start_handler
+        break
+else:
+    raise RuntimeError(
+        "Gold Star PATCH: не удалось заменить start_handler"
+    )
+
+logger.info("Gold Star PATCH: обработчик пополнения подключён")
+
 if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
