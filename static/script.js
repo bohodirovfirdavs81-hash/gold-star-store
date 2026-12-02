@@ -1269,26 +1269,111 @@
     list.innerHTML =
       `<div class="loading">${escapeHTML(t("Загрузка истории..."))}</div>`;
 
-    try {
-      const data = await api("/history");
-      const entries = [];
+    const statusText = value => {
+      const status = String(value || "").toLowerCase();
+      const labels = {
+        pending: "Ожидает подтверждения",
+        approved: "Подтверждено",
+        confirmed: "Подтверждено",
+        paid: "Оплачено",
+        processing: "В обработке",
+        delivered: "Выполнено",
+        completed: "Выполнено",
+        rejected: "Отклонено",
+        cancelled: "Отменено",
+        refunded: "Возвращено",
+        failed: "Ошибка"
+      };
+      return labels[status] || value || "Статус не указан";
+    };
 
-      [
-        "orders",
-        "topups",
-        "transactions",
-        "wallet_transactions"
-      ].forEach(key => {
-        if (Array.isArray(data?.[key])) {
-          data[key].forEach(item => entries.push(item));
+    const formatDate = value => {
+      if (!value) return "Дата не указана";
+      const raw = String(value);
+      const normalized = raw.includes("T") ? raw : raw.replace(" ", "T");
+      const date = new Date(normalized);
+      if (Number.isNaN(date.getTime())) return raw;
+      return date.toLocaleString(state.language === "ru" ? "ru-RU" : undefined, {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      });
+    };
+
+    try {
+      const response = await api("/history");
+      const data = response?.data && typeof response.data === "object"
+        ? response.data
+        : response || {};
+
+      const entries = [];
+      const seen = new Set();
+
+      const add = (item, kind) => {
+        if (!item || typeof item !== "object") return;
+        const id = item.id ?? item.reference_id ?? "";
+        const ref = item.reference_type || "";
+        const key = `${kind}:${id}:${ref}:${item.created_at || ""}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+
+        let title = "";
+        let amount = null;
+        let status = item.status || "";
+        let date = item.created_at || item.updated_at || item.confirmed_at ||
+          item.created || item.date || "";
+
+        if (kind === "topup") {
+          title = `Пополнение баланса${id ? ` #${id}` : ""}`;
+          amount = item.amount_uzs ?? item.amount;
+        } else if (kind === "order") {
+          title = item.product_title || item.title ||
+            `Покупка${id ? ` #${id}` : ""}`;
+          amount = item.total_price_uzs ?? item.amount_uzs ??
+            item.total_price ?? item.price;
+        } else {
+          const type = String(item.transaction_type || item.type || "").toLowerCase();
+          const names = {
+            topup: "Пополнение баланса",
+            purchase: "Покупка",
+            refund: "Возврат средств",
+            bonus: "Начисление бонуса",
+            referral: "Реферальный бонус",
+            bonus_spend: "Оплата бонусами"
+          };
+          title = item.description || names[type] || "Операция кошелька";
+          amount = item.amount_uzs ?? item.amount;
+          if (!status) status = "approved";
         }
+
+        entries.push({
+          title,
+          amount,
+          status: statusText(status),
+          statusCode: String(status || "unknown").toLowerCase(),
+          date,
+          sortDate: date ? new Date(String(date).replace(" ", "T")).getTime() : 0,
+          kind
+        });
+      };
+
+      (Array.isArray(data.topups) ? data.topups : []).forEach(item => add(item, "topup"));
+      (Array.isArray(data.orders) ? data.orders : []).forEach(item => add(item, "order"));
+
+      // Не показываем второй раз транзакции, которые уже представлены
+      // заявками на пополнение или заказами.
+      const topupIds = new Set((data.topups || []).map(x => String(x.id)));
+      const orderIds = new Set((data.orders || []).map(x => String(x.id)));
+      (Array.isArray(data.transactions) ? data.transactions : []).forEach(item => {
+        const refId = String(item.reference_id ?? "");
+        const refType = String(item.reference_type || "").toLowerCase();
+        if ((refType === "topup" && topupIds.has(refId)) ||
+            (["order", "wallet_order", "purchase"].includes(refType) && orderIds.has(refId))) {
+          return;
+        }
+        add(item, "transaction");
       });
 
-      const items = entries.length
-        ? entries
-        : Array.isArray(data)
-          ? data
-          : data.items || data.history || [];
+      const items = entries.sort((a, b) => b.sortDate - a.sortDate).slice(0, 100);
 
       if (!items.length) {
         list.innerHTML =
@@ -1296,33 +1381,34 @@
         return;
       }
 
-      list.innerHTML = items.slice(0, 50).map(item => {
-        const title = item.title ||
-          item.product_name ||
-          item.type ||
-          item.status ||
-          t("Операция");
-
-        const amount = item.amount_uzs ??
-          item.amount ??
-          item.total_price ??
-          item.price;
-
-        const date = item.created_at || item.created || item.date || "";
+      list.innerHTML = items.map(item => {
+        const amount = item.amount == null
+          ? "—"
+          : `${money(Math.abs(Number(item.amount) || 0))} ${escapeHTML(t("сум"))}`;
+        const statusClass = ["pending", "approved", "confirmed", "paid",
+          "processing", "delivered", "completed", "rejected", "cancelled",
+          "refunded", "failed"].includes(item.statusCode)
+          ? item.statusCode : "unknown";
 
         return `
-          <div class="history-item">
-            <strong>${escapeHTML(title)}</strong>
-            <span>
-              ${escapeHTML(date)} ·
-              ${amount == null ? "—" : money(amount) + " " + escapeHTML(t("сум"))}
-            </span>
-          </div>
+          <article class="history-item">
+            <div class="history-item-main">
+              <strong>${escapeHTML(item.title)}</strong>
+              <b class="history-amount">${amount}</b>
+            </div>
+            <div class="history-item-meta">
+              <span>${escapeHTML(formatDate(item.date))}</span>
+              <span class="history-status ${statusClass}">
+                ${escapeHTML(t(item.status))}
+              </span>
+            </div>
+          </article>
         `;
       }).join("");
 
     } catch (error) {
-      list.innerHTML = `<div class="empty-state">${escapeHTML(error.message)}</div>`;
+      list.innerHTML =
+        `<div class="empty-state">${escapeHTML(error.message || t("Не удалось загрузить историю."))}</div>`;
     }
   }
 
