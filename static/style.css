@@ -1813,153 +1813,333 @@ body {
 .purchase-status { margin:14px 0; padding:12px; border-radius:12px; background:rgba(66,217,133,.10); color:#75e7a5; font-size:13px; }
 .purchase-success .primary-button { width:100%; }
 
-function renderProducts() {
-  const container = $("#products");
+/* ==========================================
+   GOLD STAR — STARS / GIFTS / PREMIUM
+   Существующий фон и цветовая палитра сохранены
+========================================== */
 
-  if (!container) return;
+/* STARS — горизонтальные строки */
 
-  container.classList.toggle("products-category-gifts", state.category === "gifts");
-  container.classList.toggle("products-category-premium", state.category === "premium");
-  container.classList.toggle("products-category-stars", state.category === "stars");
+.products-category-stars {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
 
-  if (!state.products.length) {
-    container.innerHTML =
-      `<div class="empty-state">${escapeHTML(t("В этой категории пока нет товаров."))}</div>`;
-    return;
+.products-category-stars .stars-product-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  min-height: 78px;
+  width: 100%;
+  padding: 11px 13px;
+  text-align: left;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(190,139,255,.18);
+  background:
+    radial-gradient(ellipse at 0% 50%,rgba(244,198,94,.10),transparent 55%),
+    linear-gradient(145deg,#21182f,#15101f);
+  box-shadow: 0 7px 20px rgba(0,0,0,.16),
+              inset 0 1px 0 rgba(255,255,255,.04);
+  transition: transform .18s,border-color .18s;
+}
+
+.products-category-stars .stars-product-row:active {
+  transform: scale(.985);
+}
+
+.stars-product-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.gold-star-shape {
+  position: relative;
+  display: block;
+  color: #f6c95e;
+  font-size: 43px;
+  line-height: 1;
+  background: linear-gradient(145deg,#fff3bd 5%,#f8d36d 38%,#d99a35 72%,#95601e);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 7px rgba(244,198,94,.35))
+          drop-shadow(0 5px 5px rgba(0,0,0,.3));
+  animation: goldStarFloat 3s ease-in-out infinite;
+}
+
+.gold-star-crack {
+  position: absolute;
+  z-index: 2;
+  left: 16px;
+  bottom: 13px;
+  width: 2px;
+  height: 11px;
+  border-radius: 2px;
+  background: #80501d;
+  transform: rotate(24deg);
+  box-shadow: 1px 0 1px rgba(255,240,180,.55);
+}
+
+.stars-product-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stars-product-quantity {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.4px;
+}
+
+.stars-product-marks {
+  color: #ffd76a;
+  font-size: 11px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.stars-product-price {
+  justify-self: end;
+  white-space: nowrap;
+  padding: 8px 10px;
+  border: 1px solid rgba(255,255,255,.17);
+  border-radius: 9px;
+  background: rgba(255,255,255,.10);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.stars-product-row .product-popular-label {
+  position: absolute;
+  top: 5px;
+  right: 12px;
+  margin: 0;
+  font-size: 8px;
+}
+
+@keyframes goldStarFloat {
+  0%,100% {
+    transform: translateY(0) rotate(-5deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(-2deg);
+  }
+}
+
+/* GIFTS — компактная сетка 3 колонки */
+
+.products-category-gifts {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 9px;
+}
+
+.products-category-gifts .gift-product-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 137px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 12px 7px 10px;
+  overflow: hidden;
+  text-align: center;
+  border-radius: 16px;
+  border: 1px solid rgba(190,139,255,.20);
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(190,82,255,.16),transparent 70%),
+    linear-gradient(145deg,#2b1b39,#171020);
+  box-shadow: 0 10px 23px rgba(190,82,255,.13),
+              0 5px 14px rgba(0,0,0,.25),
+              inset 0 1px 0 rgba(255,255,255,.06);
+  transition: transform .18s,border-color .18s;
+}
+
+.gift-product-card:active {
+  transform: scale(.96);
+}
+
+.gift-product-art {
+  width: 65px;
+  height: 65px;
+  display: grid;
+  place-items: center;
+  font-size: 43px;
+  line-height: 1;
+  filter: drop-shadow(0 7px 9px rgba(0,0,0,.35));
+  animation: giftFloat 3.2s ease-in-out infinite;
+}
+
+.gift-product-card:nth-child(2n) .gift-product-art {
+  animation-delay: .4s;
+}
+
+.gift-product-card:nth-child(3n) .gift-product-art {
+  animation-delay: .8s;
+}
+
+.gift-product-name {
+  width: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gift-product-price {
+  width: 100%;
+  padding: 6px 3px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 8px;
+  background: rgba(255,255,255,.09);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes giftFloat {
+  0%,100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(2deg);
+  }
+}
+
+/* PREMIUM — горизонтальные строки */
+
+.products-category-premium {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.products-category-premium .premium-product-row {
+  display: grid;
+  grid-template-columns: 54px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 11px;
+  min-height: 82px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  border-radius: 16px;
+  border: 1px solid rgba(130,155,255,.20);
+  background:
+    radial-gradient(ellipse at 0% 50%,rgba(91,125,255,.15),transparent 60%),
+    linear-gradient(145deg,#202943,#151526);
+  box-shadow: 0 8px 22px rgba(0,0,0,.20),
+              inset 0 1px 0 rgba(255,255,255,.05);
+  transition: transform .18s,border-color .18s;
+}
+
+.premium-product-row:active {
+  transform: scale(.985);
+}
+
+.premium-product-icon {
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: linear-gradient(145deg,rgba(119,143,255,.22),rgba(83,69,151,.13));
+  border: 1px solid rgba(151,168,255,.20);
+  color: #d1d8ff;
+  font-size: 29px;
+  filter: drop-shadow(0 0 8px rgba(112,139,255,.20));
+}
+
+.premium-product-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.premium-product-name {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.premium-product-duration {
+  color: #aeb8dc;
+  font-size: 10px;
+}
+
+.premium-product-price {
+  justify-self: end;
+  padding: 8px 10px;
+  border: 1px solid rgba(255,255,255,.17);
+  border-radius: 9px;
+  background: rgba(255,255,255,.10);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* АДАПТАЦИЯ ПОД ТЕЛЕФОНЫ */
+
+@media (max-width: 380px) {
+  .products-category-gifts {
+    gap: 7px;
   }
 
-  const starIconCounts = {
-    50: 1,
-    75: 2,
-    100: 2,
-    150: 3,
-    200: 3,
-    250: 3,
-    300: 4,
-    350: 4,
-    400: 4,
-    500: 5
-  };
+  .products-category-gifts .gift-product-card {
+    min-height: 128px;
+    padding: 9px 5px;
+  }
 
-  container.innerHTML = state.products.map((product, index) => {
-    const title = productTitle(product);
-    const quantity = productQuantity(product);
-    const price = productPrice(product);
+  .gift-product-art {
+    width: 57px;
+    height: 57px;
+    font-size: 38px;
+  }
 
-    const premium = state.category === "premium";
-    const gift = state.category === "gifts";
-    const stars = state.category === "stars";
+  .gift-product-name {
+    font-size: 10px;
+  }
 
-    const premiumPeriod = [
-      title,
-      quantity,
-      product.duration,
-      product.period,
-      product.type_label,
-      product.unit,
-      product.description
-    ].filter(Boolean).join(" ");
+  .gift-product-price {
+    font-size: 9px;
+  }
 
-    const premiumTwelveMonths = premium &&
-      /(?:12\s*(?:мес(?:яц(?:ев|а)?)?|months?|mos?|oy)|12[-\s]?месячн|1\s*год|one\s*year)/i.test(premiumPeriod);
+  .stars-product-quantity {
+    font-size: 16px;
+  }
 
-    const numericQuantity = Number(
-      String(quantity || title).replace(/[^0-9]/g, "")
-    );
+  .stars-product-price,
+  .premium-product-price {
+    padding: 7px;
+    font-size: 10px;
+  }
+}
 
-    const unit = product.unit || product.type_label ||
-      (premium ? "Telegram Premium" : gift ? "Telegram Gift" : "Telegram Stars");
+/* Отключение анимации по настройке устройства */
 
-    const starCount = stars
-      ? (starIconCounts[numericQuantity] || 1)
-      : 0;
-
-    const starMarks = starCount
-      ? `<span class="product-star-marks">${"🌟".repeat(starCount)}</span>`
-      : "";
-
-    const popular = stars && numericQuantity === 250;
-    const starsBestValue = stars && numericQuantity === 300;
-    const bestValue = premiumTwelveMonths || starsBestValue;
-
-    const visual = gift
-      ? getProductVisual(product)
-      : premium
-        ? "👑"
-        : "";
-
-    const starSVG = `
-      <svg class="product-star-svg" viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <linearGradient id="goldStarGradient${index}" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#fff2b5"/>
-            <stop offset="48%" stop-color="#f4c65e"/>
-            <stop offset="100%" stop-color="#b87520"/>
-          </linearGradient>
-        </defs>
-        <path
-          d="M50 5 L62 35 L95 38 L70 60 L77 93 L50 76 L23 93 L30 60 L5 38 L38 35 Z"
-          fill="url(#goldStarGradient${index})"
-          stroke="#ffe5a0"
-          stroke-width="2"
-          stroke-linejoin="round"
-        />
-        <path
-          d="M28 59 L35 54 L31 68 L40 63"
-          fill="none"
-          stroke="#7d4a18"
-          stroke-width="2.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    `;
-
-    const displayQuantity = quantity !== "" ? quantity : title;
-
-    return `
-      <button
-        class="product-card
-          ${stars ? "product-card-stars" : ""}
-          ${premium ? "product-card-premium" : ""}
-          ${gift ? "product-card-gift" : ""}"
-        type="button"
-        data-product-index="${index}"
-      >
-        ${bestValue
-          ? '<span class="premium-best-label">ВЫГОДНЕЕ ВСЕГО</span>'
-          : ""}
-        ${popular
-          ? '<span class="product-popular-label">ПОПУЛЯРНОЕ</span>'
-          : ""}
-
-        <div class="product-row-layout">
-          <div class="product-icon-wrap">
-            ${stars ? starSVG : `<span class="product-category-icon">${visual}</span>`}
-          </div>
-
-          <div class="product-main">
-            <div class="product-amount ${stars ? "product-amount-stars" : ""}">
-              <span class="product-quantity">${escapeHTML(displayQuantity)}</span>
-              ${starMarks}
-            </div>
-            <div class="product-label">${escapeHTML(unit)}</div>
-          </div>
-
-          <span class="product-price">
-            ${price == null
-              ? escapeHTML(t("Цена уточняется"))
-              : money(price) + " " + escapeHTML(t("сум"))}
-          </span>
-        </div>
-      </button>
-    `;
-  }).join("");
-
-  $$(".product-card", container).forEach(button => {
-    button.addEventListener("click", () => {
-      const product = state.products[Number(button.dataset.productIndex)];
-      if (product) openProduct(product);
-    });
-  });
+@media (prefers-reduced-motion: reduce) {
+  .gold-star-shape,
+  .gift-product-art {
+    animation: none !important;
+  }
 }
