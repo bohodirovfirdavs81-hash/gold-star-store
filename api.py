@@ -730,16 +730,19 @@ def create_topup():
             201,
         )
 
+    except payments.PaymentError as exc:
+        # Платёжные ошибки показываем пользователю понятным сообщением,
+        # а не скрываем за общей ошибкой 500.
+        logger.warning("Не удалось создать заявку на пополнение: %s", exc)
+        return error(str(exc), 400)
+
     except ValueError as exc:
-        return error(str(exc))
+        return error(str(exc), 400)
 
     except Exception:
-        logger.exception(
-            "Ошибка создания пополнения"
-        )
-
+        logger.exception("Ошибка создания пополнения")
         return error(
-            "Не удалось создать заявку",
+            "Внутренняя ошибка при создании заявки. Попробуйте позже или обратитесь в поддержку.",
             500,
         )
 
