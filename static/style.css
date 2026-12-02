@@ -1295,6 +1295,38 @@ button {
   font: inherit;
 }
 
+
+.topup-quick-amounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 10px 0 8px;
+}
+
+.topup-quick-button {
+  min-height: 43px;
+  padding: 9px 10px;
+  color: #eee5fa;
+  background: rgba(255,255,255,.055);
+  border: 1px solid rgba(190,139,255,.22);
+  border-radius: 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.topup-quick-button:active {
+  transform: scale(.98);
+}
+
+.topup-quick-button.active {
+  color: #fff;
+  background: rgba(155,85,255,.22);
+  border-color: var(--purple2);
+  box-shadow: 0 0 0 2px rgba(155,85,255,.10);
+}
+
 .modal-panel input:focus {
   border-color: var(--purple2);
   box-shadow: 0 0 0 3px rgba(155,85,255,.12);
