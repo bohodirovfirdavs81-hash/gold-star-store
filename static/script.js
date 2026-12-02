@@ -1147,6 +1147,18 @@
     openModal(t("Пополнение баланса"), `
       <label for="topupAmount">${escapeHTML(t("Сумма пополнения, сум"))}</label>
 
+      <div class="topup-quick-amounts" aria-label="Быстрый выбор суммы">
+        ${[10000, 20000, 50000, 100000]
+          .filter(value => value >= min && value <= max)
+          .map(value => `
+            <button
+              class="topup-quick-button"
+              type="button"
+              data-topup-amount="${value}"
+            >${money(value)} ${escapeHTML(t("сум"))}</button>
+          `).join("")}
+      </div>
+
       <input
         id="topupAmount"
         type="number"
@@ -1170,6 +1182,28 @@
         ${escapeHTML(t("Баланс зачисляется после проверки оплаты."))}
       </p>
     `);
+
+    document.querySelectorAll("[data-topup-amount]").forEach(button => {
+      button.addEventListener("click", () => {
+        const amountInput = $("#topupAmount");
+        if (!amountInput) return;
+
+        amountInput.value = button.dataset.topupAmount;
+        document.querySelectorAll(".topup-quick-button").forEach(item => {
+          item.classList.toggle("active", item === button);
+        });
+      });
+    });
+
+    $("#topupAmount")?.addEventListener("input", () => {
+      const currentAmount = Number($("#topupAmount")?.value);
+      document.querySelectorAll(".topup-quick-button").forEach(button => {
+        button.classList.toggle(
+          "active",
+          Number(button.dataset.topupAmount) === currentAmount
+        );
+      });
+    });
 
     $("#createTopup")?.addEventListener("click", async event => {
       const button = event.currentTarget;
