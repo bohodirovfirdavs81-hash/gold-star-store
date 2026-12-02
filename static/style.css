@@ -2198,3 +2198,67 @@ body {
   font-size: 12px;
   line-height: 1.65;
 }
+
+/* Обновлённая история операций */
+.history-item {
+  display: block;
+  padding: 14px;
+}
+.history-item-main,
+.history-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.history-item-main strong {
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.history-amount {
+  flex: 0 0 auto;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.history-item-meta {
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.history-item-meta > span:first-child {
+  font-size: 11px;
+  color: #aa9bbd;
+}
+.history-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(255,255,255,.08);
+  color: #d9d0e5;
+}
+.history-status.pending,
+.history-status.processing {
+  color: #ffd36e;
+  background: rgba(244,198,94,.12);
+}
+.history-status.approved,
+.history-status.confirmed,
+.history-status.paid,
+.history-status.delivered,
+.history-status.completed {
+  color: #55df98;
+  background: rgba(66,217,133,.12);
+}
+.history-status.rejected,
+.history-status.cancelled,
+.history-status.refunded,
+.history-status.failed {
+  color: #ff8585;
+  background: rgba(255,100,100,.12);
+}
