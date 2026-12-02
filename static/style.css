@@ -1738,6 +1738,897 @@ body {
   cursor: pointer;
 }
 
+/* ==========================================
+   GOLD STAR — CATALOG PRODUCT LAYOUT
+   Compact Stars, 3-column Gifts, Premium rows
+========================================== */
+
+/* Telegram Stars: compact horizontal rows */
+#products.products-category-stars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#products .stars-product-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+#products .stars-product-icon {
+  display: inline-flex;
+  flex: 0 0 23px;
+  width: 23px;
+  height: 23px;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font-size: 19px;
+  line-height: 1;
+}
+
+#products .stars-product-info {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+}
+
+#products .stars-product-quantity {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+#products .stars-product-price {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(255,255,255,.10);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Popular badge sits directly beside 250 Stars */
+#products .product-popular-label {
+  position: static;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  color: #42d985;
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+/* Gifts: compact three-column product grid */
+#products.products-category-gifts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#products .gift-product-card {
+  min-width: 0;
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 6px;
+  text-align: center;
+  border-radius: 14px;
+}
+
+#products .gift-product-art {
+  min-height: 42px;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  line-height: 1;
+  filter: drop-shadow(0 5px 8px rgba(0,0,0,.24));
+  animation: goldStarGiftFloat 2.8s ease-in-out infinite;
+}
+
+#products .gift-product-card:nth-child(3n + 2) .gift-product-art {
+  animation-delay: -.8s;
+}
+
+#products .gift-product-card:nth-child(3n) .gift-product-art {
+  animation-delay: -1.5s;
+}
+
+#products .gift-product-name {
+  width: 100%;
+  overflow-wrap: anywhere;
+  color: #f5efff;
+  font-size: 10px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+#products .gift-product-price {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 6px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 7px;
+  color: #fff;
+  background: rgba(255,255,255,.09);
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@keyframes goldStarGiftFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* Premium: horizontal product rows */
+#products.products-category-premium {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#products .premium-product-row {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 14px;
+}
+
+#products .premium-product-icon {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  font-size: 27px;
+}
+
+#products .premium-product-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#products .premium-product-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 800;
+}
+
+/* Best-value badge sits beside Premium 12 title */
+#products .premium-best-label {
+  position: static;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  width: fit-content;
+  margin: 0;
+  padding: 0;
+  color: #42d985;
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+#products .premium-product-duration {
+  color: #aa9dbd;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+#products .premium-product-price {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(255,255,255,.10);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  #products .stars-product-row {
+    min-height: 52px;
+    padding: 7px 8px;
+  }
+  #products .stars-product-price {
+    padding: 5px 6px;
+    font-size: 10px;
+  }
+  #products .stars-product-quantity {
+    font-size: 12px;
+  }
+  #products.products-category-gifts {
+    gap: 6px;
+  }
+  #products .gift-product-card {
+    min-height: 105px;
+    padding: 8px 4px;
+  }
+  #products .gift-product-art {
+    font-size: 29px;
+  }
+  #products .gift-product-name,
+  #products .gift-product-price {
+    font-size: 9px;
+  }
+}
+
+/* Old decorative star marks are intentionally not used in product rows */
+#products .product-star-marks,
+#products .stars-product-marks,
+#products .gold-star-shape,
+#products .gold-star-crack {
+  display: none !important;
+}  margin-top: 4px;
+}
+
+.profile-status {
+  color: var(--gold);
+  font-size: 20px;
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 8px;
+}
+
+.profile-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.profile-stats span {
+  color: #aa9bbd;
+  font-size: 10px;
+}
+
+.profile-stats strong {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.profile-menu {
+  margin-top: 14px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: rgba(25,17,36,.75);
+}
+
+.profile-action {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 3px;
+  background: transparent;
+  border-bottom: 1px solid rgba(190,139,255,.13);
+  text-align: left;
+  font-size: 12px;
+}
+
+.profile-action:last-child {
+  border-bottom: 0;
+}
+
+.profile-action span:last-child {
+  color: var(--gold);
+  font-size: 19px;
+}
+
+/* HISTORY */
+
+.history-list {
+  margin-top: 13px;
+}
+
+.history-item {
+  background: linear-gradient(145deg,#21182f,#15101f);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 13px;
+  margin-bottom: 9px;
+}
+
+.history-item strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.history-item span {
+  color: #aa9bbd;
+  font-size: 10px;
+}
+
+/* BOTTOM NAV */
+
+.bottom-nav {
+  position: fixed;
+  z-index: 5;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 520px;
+  min-height: 70px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(15,10,24,.94);
+  border-top: 1px solid rgba(190,139,255,.18);
+  backdrop-filter: blur(18px);
+  display: grid;
+  grid-template-columns: repeat(5,1fr);
+  box-shadow: 0 -8px 30px rgba(0,0,0,.2);
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: transparent;
+  color: #8e829e;
+}
+
+.nav-item span {
+  font-size: 19px;
+}
+
+.nav-item small {
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.nav-item.active {
+  color: var(--gold);
+  text-shadow: 0 0 15px rgba(244,198,94,.28);
+}
+
+/* MODALS */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(4,2,9,.78);
+  backdrop-filter: blur(7px);
+}
+
+.modal-panel {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: 82vh;
+  overflow-y: auto;
+  padding: 27px 18px 30px;
+  background: radial-gradient(ellipse at 50% 0%,rgba(139,70,204,.2),transparent 60%),#191224;
+  border: 1px solid rgba(190,139,255,.25);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 40px rgba(0,0,0,.35);
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  background: transparent;
+  color: #c5b6d5;
+  font-size: 25px;
+}
+
+.modal-panel h3 {
+  font-size: 18px;
+  margin: 0 30px 16px 0;
+}
+
+.modal-panel p {
+  color: #c0b2d0;
+  line-height: 1.65;
+}
+
+.modal-panel input {
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 12px;
+  padding: 0 12px;
+  color: #fff;
+  background: #100b18;
+  border: 1px solid rgba(190,139,255,.25);
+  border-radius: 11px;
+  outline: none;
+  font: inherit;
+}
+
+.modal-panel input:focus {
+  border-color: var(--purple2);
+  box-shadow: 0 0 0 3px rgba(155,85,255,.12);
+}
+
+.modal-panel .primary-button {
+  margin-top: 8px;
+}
+
+.modal-panel:has(.benefit-sheet) {
+  padding: 24px 18px 26px;
+  background: radial-gradient(ellipse at 50% 0%,rgba(160,88,230,.24),transparent 55%),#191224;
+  border-color: rgba(190,139,255,.28);
+}
+
+.modal-panel:has(.benefit-sheet) h3 {
+  display: none;
+}
+
+/* BENEFITS */
+
+.benefit-sheet {
+  padding-top: 5px;
+}
+
+.benefit-hero {
+  position: relative;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 10px;
+  border: 1px solid rgba(190,139,255,.24);
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 45%,rgba(175,105,255,.3),transparent 60%),linear-gradient(145deg,#39204f,#1a1226 75%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+.benefit-hero-orbit {
+  position: absolute;
+  width: 118px;
+  height: 118px;
+  border: 1px solid rgba(222,186,255,.25);
+  border-radius: 50%;
+  box-shadow: 0 0 35px rgba(172,102,255,.18);
+}
+
+.benefit-hero-symbol {
+  position: relative;
+  font-size: 48px;
+  filter: drop-shadow(0 0 18px rgba(255,218,140,.3));
+}
+
+.benefit-hero-label {
+  position: relative;
+  margin-top: 5px;
+  color: var(--gold2);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.benefit-subtitle {
+  color: #bcaed0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.benefit-list {
+  display: grid;
+  gap: 9px;
+  margin: 15px 0;
+}
+
+.benefit-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px;
+  border: 1px solid rgba(190,139,255,.14);
+  border-radius: 13px;
+  background: rgba(255,255,255,.025);
+}
+
+.benefit-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: rgba(155,85,255,.13);
+  font-size: 18px;
+}
+
+.benefit-copy {
+  flex: 1;
+}
+
+.benefit-title {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.benefit-description {
+  color: #a99bb9;
+  font-size: 10px;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+
+.benefit-cta {
+  margin-top: 8px;
+}
+
+/* TOAST */
+
+.toast {
+  position: fixed;
+  z-index: 20;
+  bottom: 88px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 11px 16px;
+  border-radius: 11px;
+  background: #332344;
+  border: 1px solid rgba(190,139,255,.25);
+  color: #fff;
+  font-size: 11px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+  max-width: 90%;
+  text-align: center;
+  box-shadow: 0 8px 25px rgba(0,0,0,.3);
+}
+
+.toast.show {
+  opacity: 1;
+}
+
+/* GENERAL */
+
+.hidden {
+  display: none !important;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (max-width: 360px) {
+  .app {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  .hero-content h1 {
+    font-size: 22px;
+  }
+
+  .hero-main-star {
+    font-size: 76px;
+  }
+
+  .category-card {
+    min-height: 120px;
+    padding: 11px;
+  }
+
+  .category-art {
+    font-size: 36px;
+  }
+
+  .product-card {
+    padding: 11px;
+  }
+
+  .product-quantity {
+    font-size: 23px;
+  }
+
+  .advantage {
+    font-size: 8px;
+  }
+
+  .balance-value strong {
+    font-size: 31px;
+  }
+}
+
+/* ==========================================
+   GOLD STAR STORE — UI REFINEMENT
+   Typography, modal close button and spacing
+========================================== */
+
+/* Общая типографика */
+body {
+  font-size: 15px;
+}
+
+.brand-name {
+  font-size: 20px;
+}
+
+.brand-subtitle {
+  font-size: 10px;
+}
+
+.language-button {
+  font-size: 13px;
+}
+
+.hero-label,
+.hero-caption,
+.eyebrow,
+.bonus-hero-label {
+  font-size: 10px;
+}
+
+.hero-content h1 {
+  font-size: 27px;
+}
+
+.hero-content p {
+  font-size: 11px;
+}
+
+.muted-label,
+.cashback,
+.balance-hint {
+  font-size: 11px;
+}
+
+.balance-value strong {
+  font-size: 37px;
+}
+
+.balance-value span {
+  font-size: 14px;
+}
+
+.primary-button {
+  font-size: 14px;
+}
+
+/* Преимущества */
+.advantage {
+  font-size: 10px;
+}
+
+.advantage-icon {
+  font-size: 15px;
+}
+
+/* Рейтинг */
+.rating-title,
+.rating-bonus {
+  font-size: 13px;
+}
+
+.rating-position {
+  font-size: 11px;
+}
+
+/* Заголовки разделов */
+.catalog-intro h2,
+.products-heading h2,
+.section-heading h2,
+.content-section h2 {
+  font-size: 19px;
+}
+
+/* Категории */
+.category-card-title {
+  font-size: 16px;
+}
+
+.category-card-description {
+  font-size: 11px;
+}
+
+.category-tab {
+  font-size: 12px;
+}
+
+/* Товары */
+.product-quantity {
+  font-size: 27px;
+}
+
+.product-label {
+  font-size: 12px;
+}
+
+.product-price {
+  font-size: 13px;
+}
+
+.details-button {
+  font-size: 11px;
+}
+
+/* Приглашения */
+.invite-preview h3 {
+  font-size: 18px;
+}
+
+.invite-preview p,
+.benefit-subtitle {
+  font-size: 11px;
+}
+
+.invite-preview-button {
+  font-size: 11px;
+}
+
+/* Остальные страницы */
+.section-description,
+.info-card p,
+.bonus-hero p {
+  font-size: 13px;
+}
+
+.profile-name {
+  font-size: 15px;
+}
+
+.profile-id,
+.profile-stats span,
+.history-item span {
+  font-size: 11px;
+}
+
+.profile-action {
+  font-size: 13px;
+}
+
+.nav-item small {
+  font-size: 10px;
+}
+
+/* Заметная кнопка закрытия модального окна */
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 13px;
+  background: rgba(255,255,255,.10);
+  color: #fff;
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 8px rgba(0,0,0,.55);
+  box-shadow: 0 4px 15px rgba(0,0,0,.22);
+}
+
+.modal-close:active {
+  transform: scale(.95);
+  background: rgba(255,255,255,.17);
+}
+
+/* Окно преимуществ */
+.benefit-hero-symbol {
+  font-size: 52px;
+}
+
+.benefit-hero-label {
+  font-size: 13px;
+}
+
+.benefit-icon {
+  font-size: 20px;
+}
+
+.benefit-title {
+  font-size: 13px;
+}
+
+.benefit-description {
+  font-size: 11px;
+}
+
+/* Уведомления */
+.toast {
+  font-size: 12px;
+}
+
+/* Маленькие экраны */
+@media (max-width: 360px) {
+  .hero-content h1 {
+    font-size: 24px;
+  }
+
+  .advantage {
+    font-size: 9px;
+  }
+
+  .balance-value strong {
+    font-size: 33px;
+  }
+
+  .product-quantity {
+    font-size: 24px;
+  }
+
+  .category-card-title {
+    font-size: 15px;
+  }
+}
+
+
+.modal-panel {
+  position: relative;
+  isolation: isolate;
+}
+
+.modal-close {
+  position: absolute !important;
+  top: 10px !important;
+  right: 12px !important;
+  z-index: 9999 !important;
+  width: 42px !important;
+  height: 42px !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+  font-size: 29px !important;
+  color: #fff !important;
+  background: #292033 !important;
+  border: 1px solid rgba(255,255,255,.3) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 4px 15px rgba(0,0,0,.35) !important;
+  cursor: pointer;
+}
+
 /* Gold Star catalog refinement — palette/background intentionally unchanged. */
 .products-category-stars .product-amount-stars {
   display: grid;
