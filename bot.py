@@ -1008,37 +1008,91 @@ def start_handler(message):
             message.text,
         )
 
-        # Проверяем, был ли пользователь в базе до этого запуска.
         existing_user = db.get_user(user_id)
 
         db.upsert_user(
             get_user_info(message.from_user)
         )
 
-        # Регистрируем реферала только при первом появлении пользователя.
+        parts = (message.text or "").split(maxsplit=1)
+        payload = parts[1].strip() if len(parts) == 2 else ""
+
+        # Переход из Mini App к отправке чека пополнения.
+        if payload.startswith("topup_"):
+            if not user_has_required_subscription(user_id):
+                send_subscription_required(message.chat.id)
+                return
+
+            topup_id = safe_int(payload[6:])
+
+            if not topup_id or topup_id <= 0:
+                bot.send_message(
+                    message.chat.id,
+                    "Некорректная ссылка на заявку.",
+                    reply_markup=home_keyboard(),
+                )
+                return
+
+            topup = payments.get_topup(topup_id)
+
+            if not topup or int(topup["user_id"]) != user_id:
+                bot.send_message(
+                    message.chat.id,
+                    "Заявка не найдена.",
+                    reply_markup=home_keyboard(),
+                )
+                return
+
+            if str(topup["status"]).lower() != "pending":
+                bot.send_message(
+                    message.chat.id,
+                    "Эта заявка уже обработана или отменена.",
+                    reply_markup=home_keyboard(),
+                )
+                return
+
+            bot.send_message(
+                message.chat.id,
+                (
+                    f"<b>Заявка №{topup_id}</b>\n\n"
+                    f"Сумма: <b>{uzs(topup['amount_uzs'])}</b>\n\n"
+                    "Отправьте фотографию или документ "
+                    "с подтверждением оплаты."
+                ),
+                reply_markup=topup_cancel_keyboard(),
+            )
+
+            prompt = bot.send_message(
+                message.chat.id,
+                "Прикрепите чек к следующему сообщению.",
+            )
+
+            bot.register_next_step_handler(
+                prompt,
+                process_topup_receipt,
+                topup_id,
+            )
+            return
+
+        # Существующая реферальная логика.
         referral_registered = False
 
-        parts = (message.text or "").split(maxsplit=1)
+        if not existing_user and payload.startswith("ref_"):
+            inviter_id = safe_int(payload[4:])
 
-        if not existing_user and len(parts) == 2:
-            payload = parts[1].strip()
+            referral_registered = register_referral(
+                user_id,
+                inviter_id,
+            )
 
-            if payload.startswith("ref_"):
-                inviter_id = safe_int(payload[4:])
-
-                referral_registered = register_referral(
-                    user_id,
+            if referral_registered:
+                logger.info(
+                    "Реферал зарегистрирован: inviter=%s invitee=%s",
                     inviter_id,
+                    user_id,
                 )
 
-                if referral_registered:
-                    logger.info(
-                        "Реферал зарегистрирован: inviter=%s invitee=%s",
-                        inviter_id,
-                        user_id,
-                    )
-
-        text = (
+        welcome_text = (
             f"⭐ <b>{h(config.BRAND)}</b>\n\n"
             "Добро пожаловать в магазин!\n\n"
             "Здесь можно просматривать товары, оформлять "
@@ -1049,20 +1103,21 @@ def start_handler(message):
         if user_has_required_subscription(user_id):
             bot.send_message(
                 message.chat.id,
-                text,
+                welcome_text,
                 reply_markup=main_keyboard(),
                 disable_web_page_preview=True,
             )
         else:
             send_subscription_required(message.chat.id)
+
             if referral_registered:
                 bot.send_message(
                     message.chat.id,
                     (
                         "🎁 <b>Вас пригласили в Gold Star!</b>\n\n"
                         "После подтверждения подписки пригласившему "
-                        "начислится 250 сум. После вашего первого успешного "
-                        "пополнения — ещё 500 сум."
+                        "начислится 250 сум. После вашего первого "
+                        "успешного пополнения — ещё 500 сум."
                     ),
                     disable_web_page_preview=True,
                 )
@@ -1084,7 +1139,6 @@ def start_handler(message):
             logger.exception(
                 "Не удалось отправить сообщение об ошибке /start"
             )
-
 
 @bot.message_handler(commands=["help"])
 def help_handler(message):
