@@ -2000,4 +2000,169 @@ body {
 #products .gold-star-shape,
 #products .gold-star-crack {
   display: none !important;
-    }
+}
+
+/* ==========================================
+   GOLD STAR — PURCHASE MODAL CONTROLS
+   Fix native grey button appearance in Telegram WebView
+========================================== */
+
+.modal-panel:has(.purchase-sheet) {
+  padding: 27px 18px 34px;
+}
+
+.purchase-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+}
+
+.purchase-sheet .purchase-visual {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 25px;
+  line-height: 1.25;
+}
+
+.purchase-sheet .purchase-product-name,
+.purchase-sheet .purchase-description {
+  display: block;
+  color: #f7f1ff;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.purchase-sheet .purchase-product-name {
+  font-weight: 600;
+}
+
+.purchase-sheet .purchase-description {
+  margin-bottom: 8px;
+  color: #d0c3df;
+}
+
+.purchase-sheet > label {
+  display: block;
+  margin: 9px 0 2px;
+  color: #f0e9f8;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.purchase-sheet input:not([type="hidden"]) {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 7px 0 8px;
+  padding: 0 14px;
+  border: 1px solid rgba(190,139,255,.28);
+  border-radius: 13px;
+  color: #fff;
+  background: #100b18;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.purchase-sheet input:not([type="hidden"]):focus {
+  border-color: #bd83ff;
+  box-shadow: 0 0 0 3px rgba(155,85,255,.14);
+}
+
+.purchase-sheet .self-recipient-button {
+  appearance: none;
+  -webkit-appearance: none;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  margin: 0 0 8px;
+  padding: 0 15px;
+  border: 1px solid rgba(190,139,255,.38);
+  border-radius: 10px;
+  color: #eadcff;
+  background: rgba(155,85,255,.16);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+}
+
+.purchase-sheet .self-recipient-button:active {
+  background: rgba(155,85,255,.28);
+  transform: scale(.97);
+}
+
+.purchase-sheet .purchase-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 7px;
+  color: #d7cce3;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.purchase-sheet .purchase-summary-row strong {
+  color: #fff;
+  font-weight: 800;
+  text-align: right;
+}
+
+.purchase-sheet .purchase-balance-row {
+  margin-top: 2px;
+}
+
+.purchase-sheet .purchase-shortage {
+  margin-top: 5px;
+  color: #ffb3a9;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.purchase-sheet .purchase-buy-button {
+  min-height: 52px;
+  margin-top: 14px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.purchase-sheet .purchase-topup-button {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(190,139,255,.42);
+  border-radius: 12px;
+  color: #f1e7ff;
+  background: linear-gradient(110deg,rgba(155,85,255,.22),rgba(193,138,255,.12));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+}
+
+.purchase-sheet .purchase-topup-button:active {
+  background: rgba(155,85,255,.3);
+  transform: scale(.99);
+}
+
+.purchase-sheet .purchase-note {
+  margin: 14px 0 0;
+  color: #a99bb9;
+  font-size: 12px;
+  line-height: 1.65;
+}
