@@ -870,6 +870,12 @@ def create_topup():
         response_data = dict(topup_data)
         response_data["requisites"] = requisites
 
+        topup_id = int(topup_data["id"])
+        response_data["bot_url"] = (
+            "https://t.me/GoldStar_uz_bot"
+            f"?start=topup_{topup_id}"
+        )
+
         return success(
             response_data,
             "Заявка на пополнение создана",
@@ -924,6 +930,47 @@ def topup_details(topup_id):
 
 
 # --------------------------------------------------
+# ОТМЕНА СОБСТВЕННОЙ ЗАЯВКИ НА ПОПОЛНЕНИЕ
+# --------------------------------------------------
+
+@api.post("/topups/<int:topup_id>/cancel")
+@require_telegram_user
+def cancel_topup(topup_id):
+    """
+    Пользователь может отменить только собственную
+    заявку со статусом pending.
+
+    Запись не удаляется.
+    Баланс и бонусный баланс не меняются.
+    """
+
+    try:
+        result = payments.cancel_user_topup(
+            topup_id=topup_id,
+            user_id=_user_id(),
+        )
+
+        return success(
+            dict(result),
+            "Заявка отменена",
+        )
+
+    except payments.PaymentError as exc:
+        return error(str(exc), 400)
+
+    except Exception:
+        logger.exception(
+            "Ошибка отмены заявки на пополнение #%s",
+            topup_id,
+        )
+
+        return error(
+            "Не удалось отменить заявку. Попробуйте позже.",
+            500,
+        )
+
+
+# --------------------------------------------------
 # ОШИБКИ
 # --------------------------------------------------
 
@@ -953,4 +1000,4 @@ def internal_error(exc):
     return error(
         "Внутренняя ошибка сервера",
         500,
-)
+    )
