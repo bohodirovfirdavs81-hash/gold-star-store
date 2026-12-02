@@ -1133,78 +1133,55 @@
 
   function openTopup() {
     const min = Number(
-      state.profile?.topup_config?.minimum ??
       state.profile?.topup_min_uzs ??
       state.profile?.topup_min ??
       5000
     );
 
     const max = Number(
-      state.profile?.topup_config?.maximum ??
       state.profile?.topup_max_uzs ??
       state.profile?.topup_max ??
       10000000
     );
 
     openModal(t("Пополнение баланса"), `
-      <div class="topup-flow">
-        <div class="topup-intro">
-          <span class="topup-intro-icon">✦</span>
-          <div>
-            <strong>Пополнение Gold Star</strong>
-            <p>Выберите сумму — реквизиты появятся здесь, внутри приложения.</p>
-          </div>
-        </div>
+      <label for="topupAmount">${escapeHTML(t("Сумма пополнения, сум"))}</label>
 
-        <label for="topupAmount">${escapeHTML(t("Сумма пополнения, сум"))}</label>
-        <input
-          id="topupAmount"
-          type="number"
-          min="${min}"
-          max="${max}"
-          placeholder="Например, 50 000"
-          inputmode="numeric"
-        >
+      <input
+        id="topupAmount"
+        type="number"
+        min="${min}"
+        max="${max}"
+        placeholder="Например, 50 000"
+        inputmode="numeric"
+      >
 
-        <div class="topup-limits">
-          Минимум ${money(min)} сум <span>·</span> Максимум ${money(max)} сум
-        </div>
+      <p class="section-description">
+        ${escapeHTML(t("Минимум"))} ${money(min)} ${escapeHTML(t("сум"))} ·
+        ${escapeHTML(t("Максимум"))} ${money(max)} ${escapeHTML(t("сум"))}.
+      </p>
 
-        <div class="topup-quick-amounts">
-          ${[10000, 20000, 50000, 100000].filter(value => value >= min && value <= max).map(value => `
-            <button type="button" class="topup-quick-button" data-topup-amount="${value}">
-              ${money(value)}
-            </button>
-          `).join("")}
-        </div>
+      <button class="primary-button" id="createTopup">
+        ${escapeHTML(t("Создать заявку"))}
+      </button>
 
-        <button class="primary-button topup-create-button" id="createTopup" type="button">
-          Продолжить
-        </button>
-        <p class="topup-secure-note">Баланс зачисляется только после подтверждения фактического платежа.</p>
-      </div>
+      <p class="section-description">
+        ${escapeHTML(t("Это заявка на ручное пополнение."))}
+        ${escapeHTML(t("Баланс зачисляется после проверки оплаты."))}
+      </p>
     `);
-
-    const amountInput = $("#topupAmount");
-    $$(".topup-quick-button").forEach(button => {
-      button.addEventListener("click", () => {
-        if (amountInput) amountInput.value = button.dataset.topupAmount;
-        $$(".topup-quick-button").forEach(item => item.classList.toggle("active", item === button));
-      });
-    });
 
     $("#createTopup")?.addEventListener("click", async event => {
       const button = event.currentTarget;
-      const amount = Number(amountInput?.value);
+      const amount = Number($("#topupAmount")?.value);
 
       if (!Number.isInteger(amount) || amount < min || amount > max) {
         toast("Проверьте сумму пополнения.");
-        amountInput?.focus();
         return;
       }
 
       button.disabled = true;
-      button.textContent = "Создаём заявку...";
+      button.textContent = t("Создание...");
 
       try {
         const result = await api("/topups", {
@@ -1216,141 +1193,39 @@
         });
 
         const topup = result.topup || result;
-        const topupId = topup.id ?? topup.topup_id;
         const requisites = result.requisites ?? result.payment_details ?? "";
+
         const requisitesText = typeof requisites === "string"
-          ? requisites.trim()
+          ? requisites
           : JSON.stringify(requisites, null, 2);
 
-        const safeRequisites = escapeHTML(requisitesText || "Реквизиты пока не настроены. Обратитесь в поддержку.");
-        const idText = topupId == null ? "—" : String(topupId);
+        openModal(t("Заявка создана"), `
+          <p>
+            ${escapeHTML(t("Заявка"))} №${escapeHTML(topup.id ?? topup.topup_id ?? "—")}
+            ${escapeHTML(t("создана на сумму"))}
+            <b>${money(amount)} ${escapeHTML(t("сум"))}</b>.
+          </p>
 
-        openModal("Заявка на пополнение", `
-          <div class="topup-payment-view">
-            <div class="topup-warning">
-              <span>!</span>
-              <div><strong>Переведите точную сумму</strong><p>Не округляйте платёж. Используйте сумму, указанную ниже.</p></div>
-            </div>
+          ${
+            requisitesText
+              ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHTML(requisitesText)}</p>`
+              : `<p>${escapeHTML(t("Реквизиты не получены от сервера."))}
+                 ${escapeHTML(t("Обратитесь в поддержку."))}</p>`
+          }
 
-            <div class="topup-amount-card">
-              <span>Сумма к переводу</span>
-              <strong>${money(amount)} сум</strong>
-              <button type="button" class="topup-copy-button" id="copyTopupAmount">Копировать сумму</button>
-            </div>
-
-            <div class="topup-requisites-card">
-              <div class="topup-card-heading"><span class="topup-step">1</span><strong>Способ оплаты и реквизиты</strong></div>
-              <div class="topup-requisites-text">${safeRequisites.replace(/\n/g, "<br>")}</div>
-              <button type="button" class="topup-copy-button" id="copyTopupRequisites">Копировать реквизиты</button>
-            </div>
-
-            <div class="topup-pending-card" id="topupStatusCard">
-              <span class="topup-status-dot"></span>
-              <div><strong id="topupStatusTitle">Ожидаем оплату</strong><p id="topupStatusText">После перевода платёж будет проверен. Баланс пополнится после подтверждения.</p></div>
-            </div>
-
-            <div class="topup-reference">Заявка №${escapeHTML(idText)}</div>
-            <button class="primary-button" id="topupRefreshStatus" type="button">Проверить статус</button>
-            <button class="topup-support-button" id="topupSupport" type="button">Поддержка</button>
-          </div>
+          <button class="primary-button" id="topupClose">
+            ${escapeHTML(t("Понятно"))}
+          </button>
         `);
 
-        $("#copyTopupAmount")?.addEventListener("click", async () => {
-          await copyTopupText(String(amount));
-        });
-        $("#copyTopupRequisites")?.addEventListener("click", async () => {
-          await copyTopupText(requisitesText);
-        });
-        $("#topupSupport")?.addEventListener("click", support);
-
-        const refreshButton = $("#topupRefreshStatus");
-        let statusTimer = null;
-        let statusChecks = 0;
-
-        const refreshStatus = async () => {
-          if (!topupId) {
-            toast("Номер заявки не получен.");
-            return;
-          }
-          if (refreshButton) {
-            refreshButton.disabled = true;
-            refreshButton.textContent = "Проверяем...";
-          }
-          try {
-            const current = await api("/topups/" + encodeURIComponent(topupId));
-            const status = String(current.status || "").toLowerCase();
-            const statusTitle = $("#topupStatusTitle");
-            const statusText = $("#topupStatusText");
-            const statusCard = $("#topupStatusCard");
-
-            if (["approved", "completed", "success", "paid"].includes(status)) {
-              if (statusTitle) statusTitle.textContent = "Оплата подтверждена";
-              if (statusText) statusText.textContent = "Пополнение зачислено. Обновляем баланс...";
-              statusCard?.classList.add("is-approved");
-              if (statusTimer) clearInterval(statusTimer);
-              await loadProfile();
-              if (refreshButton) refreshButton.textContent = "Баланс обновлён";
-            } else if (["rejected", "cancelled", "failed"].includes(status)) {
-              if (statusTitle) statusTitle.textContent = "Заявка отклонена";
-              if (statusText) statusText.textContent = "Свяжитесь с поддержкой, если вы уже перевели деньги.";
-              statusCard?.classList.add("is-rejected");
-              if (statusTimer) clearInterval(statusTimer);
-            } else {
-              if (statusTitle) statusTitle.textContent = "Ожидаем подтверждение";
-              if (statusText) statusText.textContent = "Заявка ожидает проверки администратором.";
-            }
-          } catch (error) {
-            toast(error.message);
-          } finally {
-            if (refreshButton && !refreshButton.textContent.includes("обновлён")) {
-              refreshButton.disabled = false;
-              refreshButton.textContent = "Проверить статус";
-            }
-          }
-        };
-
-        refreshButton?.addEventListener("click", refreshStatus);
-        if (topupId) {
-          statusTimer = setInterval(() => {
-            statusChecks += 1;
-            if (statusChecks >= 36) {
-              clearInterval(statusTimer);
-              return;
-            }
-            refreshStatus();
-          }, 10000);
-        }
+        $("#topupClose")?.addEventListener("click", closeModal);
 
       } catch (error) {
         toast(error.message);
         button.disabled = false;
-        button.textContent = "Продолжить";
+        button.textContent = t("Создать заявку");
       }
     });
-  }
-
-  async function copyTopupText(value) {
-    if (!value) {
-      toast("Нет данных для копирования.");
-      return;
-    }
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(value);
-      } else {
-        const field = document.createElement("textarea");
-        field.value = value;
-        field.style.position = "fixed";
-        field.style.opacity = "0";
-        document.body.appendChild(field);
-        field.select();
-        document.execCommand("copy");
-        field.remove();
-      }
-      toast("Скопировано.");
-    } catch (_) {
-      toast("Не удалось скопировать. Выделите текст вручную.");
-    }
   }
 
   async function loadHistory() {
