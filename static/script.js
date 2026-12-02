@@ -729,6 +729,7 @@
     return quantity !== "" ? `${quantity}` : title;
   }
 
+
   function renderProducts() {
     const container = $("#products");
     if (!container) return;
@@ -743,20 +744,22 @@
     container.classList.toggle("products-category-premium", state.category === "premium");
     container.classList.toggle("products-category-stars", state.category === "stars");
 
-    const starIconCounts = {
-      50: 1,
-      75: 2,
-      100: 2,
-      150: 3,
-      200: 3,
-      250: 3,
-      300: 4,
-      350: 4,
-      400: 4,
-      500: 5
-    };
+    // Скрываем только позицию 300 Stars. Остальные товары и цены приходят с сервера.
+    const visibleProducts = state.category === "stars"
+      ? state.products.filter(product => {
+          const quantity = productQuantity(product);
+          const numeric = Number(String(quantity || productTitle(product)).replace(/[^0-9]/g, ""));
+          return numeric !== 300;
+        })
+      : state.products;
 
-    container.innerHTML = state.products.map((product, index) => {
+    if (!visibleProducts.length) {
+      container.innerHTML =
+        `<div class="empty-state">${escapeHTML(t("В этой категории пока нет товаров."))}</div>`;
+      return;
+    }
+
+    container.innerHTML = visibleProducts.map((product, index) => {
       const title = productTitle(product);
       const quantity = productQuantity(product);
       const price = productPrice(product);
@@ -766,7 +769,6 @@
       const premium = state.category === "premium";
 
       const popular = stars && numericQuantity === 250;
-      const starsBestValue = stars && numericQuantity === 300;
 
       const premiumPeriod = [
         title,
@@ -781,39 +783,27 @@
       const premiumTwelveMonths = premium &&
         /(?:12\s*(?:мес(?:яц(?:ев|а)?)?|months?|mos?|oy)|12[-\s]?месячн|1\s*год|one\s*year)/i.test(premiumPeriod);
 
-      const bestValue = premiumTwelveMonths || starsBestValue;
       const priceHTML = price == null
         ? escapeHTML(t("Цена уточняется"))
         : `${money(price)} ${escapeHTML(t("сум"))}`;
 
       if (stars) {
-        const starCount = starIconCounts[numericQuantity] || 1;
-
         return `
           <button class="product-card stars-product-row" type="button" data-product-index="${index}">
-            <span class="stars-product-icon" aria-hidden="true">
-              <span class="gold-star-shape">★</span>
-              <span class="gold-star-crack"></span>
-            </span>
-
+            <span class="stars-product-icon" aria-hidden="true">⭐</span>
             <span class="stars-product-info">
-              <span class="stars-product-quantity">${escapeHTML(quantity || title)} Stars</span>
-              <span class="stars-product-marks" aria-label="${starCount} звёзд">
-                ${Array.from({ length: starCount }, () => '<span>★</span>').join("")}
+              <span class="stars-product-quantity">
+                ${escapeHTML(quantity || title)} Stars
+                ${popular ? '<span class="product-popular-label">ПОПУЛЯРНОЕ</span>' : ""}
               </span>
             </span>
-
             <span class="stars-product-price">${priceHTML}</span>
-
-            ${popular ? '<span class="product-popular-label">ПОПУЛЯРНОЕ</span>' : ""}
-            ${bestValue ? '<span class="premium-best-label">ВЫГОДНЕЕ ВСЕГО</span>' : ""}
           </button>
         `;
       }
 
       if (gifts) {
         const visual = getProductVisual(product);
-
         return `
           <button class="product-card gift-product-card" type="button" data-product-index="${index}">
             <span class="gift-product-art" aria-hidden="true">${visual}</span>
@@ -830,18 +820,20 @@
         <button class="product-card premium-product-row" type="button" data-product-index="${index}">
           <span class="premium-product-icon" aria-hidden="true">${visual}</span>
           <span class="premium-product-info">
-            <span class="premium-product-name">${escapeHTML(title)}</span>
+            <span class="premium-product-name">
+              ${escapeHTML(title)}
+              ${premiumTwelveMonths ? '<span class="premium-best-label">ВЫГОДНЕЕ ВСЕГО</span>' : ""}
+            </span>
             <span class="premium-product-duration">${escapeHTML(duration)}</span>
           </span>
           <span class="premium-product-price">${priceHTML}</span>
-          ${bestValue ? '<span class="premium-best-label">ВЫГОДНЕЕ ВСЕГО</span>' : ""}
         </button>
       `;
     }).join("");
 
     $$(".product-card", container).forEach(button => {
       button.addEventListener("click", () => {
-        const product = state.products[Number(button.dataset.productIndex)];
+        const product = visibleProducts[Number(button.dataset.productIndex)];
         if (product) openProduct(product);
       });
     });
