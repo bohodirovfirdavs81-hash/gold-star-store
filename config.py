@@ -50,6 +50,10 @@ def _safe_int(env_name: str, default: int, min_val: int) -> int:
 
 BOT_TOKEN = (os.getenv("BOT_TOKEN", "") or "").strip()
 
+BOT_USERNAME = (
+    os.getenv("BOT_USERNAME", "GoldStar_uz_bot") or ""
+).strip().lstrip("@")
+
 WEBHOOK_URL = (
     os.getenv("WEBHOOK_URL", "") or ""
 ).strip().rstrip("/")
@@ -68,7 +72,8 @@ WEBAPP_URL = (
 
 DATABASE_URL = (os.getenv("DATABASE_URL", "") or "").strip()
 
-# SQLite path is retained only for local development. Render requires DATABASE_URL.
+# SQLite is retained only for local development.
+# Render production must use DATABASE_URL.
 DATABASE_PATH = (
     os.getenv("DATABASE_PATH", "gold_star.db") or ""
 ).strip() or "gold_star.db"
@@ -81,8 +86,23 @@ ADMIN_IDS = _parse_admin_ids(
     os.getenv("ADMIN_IDS", "")
 )
 
+# Legacy requisites setting.
+# Kept for compatibility with the existing payment system.
 TOPUP_REQUISITES = (
     os.getenv("TOPUP_REQUISITES", "") or ""
+).strip()
+
+# Top-up card details.
+TOPUP_CARD_TYPE = (
+    os.getenv("TOPUP_CARD_TYPE", "UZCARD") or "UZCARD"
+).strip().upper() or "UZCARD"
+
+TOPUP_CARD_NUMBER = (
+    os.getenv("TOPUP_CARD_NUMBER", "") or ""
+).strip()
+
+TOPUP_RECIPIENT_NAME = (
+    os.getenv("TOPUP_RECIPIENT_NAME", "") or ""
 ).strip()
 
 TOPUP_MIN_UZS = _safe_int(
@@ -146,8 +166,11 @@ def problems() -> list[str]:
     if not ADMIN_IDS:
         errors.append("Не задан ADMIN_IDS")
 
-    if not TOPUP_REQUISITES:
-        errors.append("Не задан TOPUP_REQUISITES")
+    # Accept either the legacy requisites setting or a separate card number.
+    if not TOPUP_REQUISITES and not TOPUP_CARD_NUMBER:
+        errors.append(
+            "Задайте TOPUP_CARD_NUMBER или TOPUP_REQUISITES"
+        )
 
     if TOPUP_MIN_UZS <= 0:
         errors.append("TOPUP_MIN_UZS должен быть больше нуля")
