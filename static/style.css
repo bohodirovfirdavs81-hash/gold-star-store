@@ -2171,3 +2171,79 @@ body {
 .stars-product-marks {
   display: none !important;
 }
+/* ==================================
+   GOLD STAR — ИЗМЕНЕНИЯ КАТАЛОГА
+================================== */
+
+/* ЗВЕЗДЫ — компактные прямоугольники */
+.stars-product-row {
+  min-height: 58px !important;
+  padding: 9px 12px !important;
+  gap: 9px !important;
+  border-radius: 13px !important;
+}
+
+/* Обычная маленькая звезда */
+.stars-product-icon {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.gold-star-shape {
+  font-size: 21px !important;
+  color: inherit !important;
+  background: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.gold-star-crack,
+.stars-product-marks {
+  display: none !important;
+}
+
+/* Цена и текст компактнее */
+.stars-product-quantity {
+  font-size: 13px !important;
+}
+
+.stars-product-price {
+  font-size: 12px !important;
+  padding: 6px 9px !important;
+}
+
+/* PREMIUM — надпись рядом с Premium 12 */
+.premium-product-row {
+  position: relative;
+}
+
+.premium-best-label {
+  display: inline-flex !important;
+  position: static !important;
+  margin-left: 7px !important;
+  vertical-align: middle;
+  font-size: 9px !important;
+  white-space: nowrap;
+}
+
+/* Убираем лишние отступы в Premium */
+.premium-product-name {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Компактный Premium */
+.premium-product-row {
+  min-height: 64px !important;
+  padding: 10px 12px !important;
+}
