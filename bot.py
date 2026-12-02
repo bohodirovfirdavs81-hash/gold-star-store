@@ -2664,8 +2664,7 @@ def _goldstar_fixed_start_handler(message):
             (
                 f"<b>Заявка №{topup_id}</b>\n\n"
                 f"Сумма: <b>{uzs(topup['amount_uzs'])}</b>\n\n"
-                "Отправьте фотографию или документ "
-                "с подтверждением оплаты."
+                
             ),
             parse_mode="HTML",
             reply_markup=topup_cancel_keyboard(),
