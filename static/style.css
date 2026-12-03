@@ -1297,7 +1297,8 @@ button {
 
 
 .topup-quick-amounts {
-  display: grid;
+
+display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 9px;
   margin: 10px 0 8px;
@@ -2490,3 +2491,109 @@ body {
 .topup-payment-sheet { gap: 9px; }
 .topup-payment-intro { padding: 0 2px 5px; }
 .topup-requisites-card { padding: 13px; }
+
+/* Gold Star — refined product, payment and purchase receipt modals */
+.purchase-sheet .purchase-visual {
+  margin-top: 10px;
+  margin-bottom: 10px;
+  min-height: 190px;
+}
+.purchase-sheet .purchase-visual img,
+.purchase-sheet .purchase-visual span {
+  animation: gsStickerFloat 3.2s ease-in-out infinite;
+  transform-origin: 50% 60%;
+}
+.purchase-sheet .purchase-visual span {
+  display: inline-block;
+}
+.purchase-success-visual {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  margin: 4px auto 12px;
+  color: #fff;
+  font-size: 112px;
+  line-height: 1;
+  text-align: center;
+}
+.purchase-success-visual img {
+  display: block;
+  width: min(190px, 58vw);
+  height: 165px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 24px rgba(0,0,0,.3));
+  animation: gsStickerFloat 3.2s ease-in-out infinite;
+}
+.purchase-success-visual:not(:has(img)) {
+  animation: gsStickerFloat 3.2s ease-in-out infinite;
+}
+.purchase-receipt-status {
+  color: #ffd45f;
+  font-weight: 800;
+}
+.purchase-success .purchase-status {
+  margin: 18px 0 12px;
+  padding: 13px 14px;
+  border: 1px solid rgba(244,198,94,.28);
+  border-radius: 14px;
+  color: #ffe5a0;
+  background: linear-gradient(110deg, rgba(244,198,94,.15), rgba(155,85,255,.10));
+  font-weight: 800;
+  text-align: center;
+}
+.topup-requisites-card .topup-card-value-row {
+  margin-top: 0;
+}
+.topup-requisites-card .topup-card-number {
+  margin-top: 0;
+}
+.topup-card-value-row .topup-copy-button {
+  min-width: 112px;
+}
+@keyframes gsStickerFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.035); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .purchase-sheet .purchase-visual img,
+  .purchase-sheet .purchase-visual span,
+  .purchase-success-visual,
+  .purchase-success-visual img {
+    animation: none !important;
+  }
+}
+
+
+/* В окне созданной заявки оставляем действия внутри самой формы. */
+.modal-panel:has(.topup-payment-sheet) .modal-close {
+  display: none !important;
+}
+
+
+/* Gold Star secure admin panel */
+.admin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0}
+.admin-tabs button,.admin-refresh,.admin-product-edit button{border:1px solid rgba(193,138,255,.25);border-radius:10px;padding:10px 8px;color:#f4eaff;background:#241832;font:inherit;font-size:11px;font-weight:800}
+.admin-tabs button:active,.admin-refresh:active{background:#39234f}
+.admin-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.admin-stat-grid>div{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border:1px solid rgba(193,138,255,.16);border-radius:13px;background:#171020}
+.admin-stat-grid small,.admin-product-copy small,.admin-record-list small{color:#a99bb9;font-size:10px;line-height:1.4}
+.admin-stat-grid b{font-size:14px;overflow-wrap:anywhere;color:#fff}
+.admin-note{color:#b9abc9;font-size:11px;line-height:1.5;margin:13px 0}
+.admin-product-list,.admin-record-list{display:flex;flex-direction:column;gap:8px;max-height:48vh;overflow:auto}
+.admin-product-row,.admin-record-list>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px;border:1px solid rgba(193,138,255,.15);border-radius:12px;background:#171020}
+.admin-product-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.admin-product-copy b,.admin-record-list b{font-size:12px;color:#fff}
+.admin-product-edit{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto}
+.admin-product-edit strong{font-size:11px;white-space:nowrap}
+.admin-product-edit button{padding:7px 10px}
+.admin-record-list>div{align-items:flex-start;flex-direction:column;gap:5px}
+.admin-record-list span{font-size:11px;color:#e4d9ee;overflow-wrap:anywhere}
+.admin-table-wrap{max-height:48vh;overflow:auto}
+.admin-table{width:100%;border-collapse:collapse;font-size:10px}
+.admin-table th,.admin-table td{padding:8px 5px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+.admin-table td small{display:block;color:#a99bb9;font-size:9px}
+.admin-price-form{display:flex;flex-direction:column;gap:10px}
+.admin-price-form p{color:#d8c9e8;font-size:13px}
+.admin-price-form label{font-size:12px;color:#b9abc9}
+.admin-price-form input{width:100%;min-height:46px;padding:10px 12px;border:1px solid rgba(193,138,255,.3);border-radius:12px;background:#100b18;color:#fff;font:inherit}
+.admin-refresh{width:100%;margin-top:12px;min-height:42px}
