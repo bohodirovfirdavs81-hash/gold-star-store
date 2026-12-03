@@ -1662,7 +1662,8 @@
           sortDate: date
             ? new Date(String(date).replace(" ", "T")).getTime()
             : 0,
-          kind
+          kind,
+          raw: item
         });
       };
 
@@ -1722,7 +1723,14 @@
           : "unknown";
 
         return `
-          <article class="history-item">
+          <article
+            class="history-item"
+            role="button"
+            tabindex="0"
+            data-history-index="${items.indexOf(item)}"
+            aria-label="${escapeHTML(item.title)} — ${escapeHTML(t("Открыть подробности"))}"
+            style="cursor:pointer"
+          >
             <div class="history-item-main">
               <strong>${escapeHTML(item.title)}</strong>
               <b class="history-amount">${amount}</b>
@@ -1737,6 +1745,61 @@
           </article>
         `;
       }).join("");
+
+      const openHistoryDetails = index => {
+        const item = items[index];
+        if (!item) return;
+
+        const raw = item.raw || {};
+        const amountValue = item.amount == null
+          ? "Не указана"
+          : `${money(Math.abs(Number(item.amount) || 0))} ${t("сум")}`;
+
+        const fields = [
+          ["Операция", item.title],
+          ["Сумма", amountValue],
+          ["Дата и время", formatDate(item.date)],
+          ["Статус", item.status],
+          ["ID операции", raw.id ?? raw.reference_id],
+          ["Получатель", raw.recipient ?? raw.username ?? raw.telegram_username],
+          ["Товар", raw.product_title ?? raw.title],
+          ["Количество", raw.quantity ?? raw.count],
+          ["Способ оплаты", raw.payment_method ?? raw.payment_type],
+          ["Тип карты", raw.card_type],
+          ["Номер карты", raw.card_number],
+          ["Получатель платежа", raw.recipient_name],
+          ["Описание", raw.description ?? raw.comment],
+          ["ID заказа партнёра", raw.partner_order_id ?? raw.provider_order_id]
+        ].filter(([label, value]) => value !== undefined && value !== null && value !== "");
+
+        const detailsHTML = fields.map(([label, value]) => `
+          <div class="history-detail-row" style="display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)">
+            <span style="opacity:.72">${escapeHTML(label)}</span>
+            <b style="text-align:right;overflow-wrap:anywhere">${escapeHTML(String(value))}</b>
+          </div>
+        `).join("");
+
+        openModal("Подробности операции", `
+          <div class="history-details">
+            ${detailsHTML}
+            <button class="primary-button" id="historyDetailsClose" type="button" style="margin-top:16px;width:100%">
+              Закрыть
+            </button>
+          </div>
+        `);
+        $("#historyDetailsClose")?.addEventListener("click", closeModal);
+      };
+
+      list.querySelectorAll("[data-history-index]").forEach(element => {
+        const open = () => openHistoryDetails(Number(element.dataset.historyIndex));
+        element.addEventListener("click", open);
+        element.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            open();
+          }
+        });
+      });
 
     } catch (error) {
       list.innerHTML =
