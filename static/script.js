@@ -1368,27 +1368,16 @@
             </div>
 
             <div class="purchase-receipt-qr">
-  <div class="heart-qr-frame">
-    <svg class="heart-qr-outline" viewBox="0 0 200 190" aria-hidden="true">
-      <path
-        d="M100 178 C82 160 12 111 12 61 C12 29 35 10 63 10 C80 10 94 20 100 36 C106 20 120 10 137 10 C165 10 188 29 188 61 C188 111 118 160 100 178Z"
-        fill="#171020"
-        stroke="#f4c65e"
-        stroke-width="5"
-      />
-    </svg>
-
-    <div class="heart-qr-code">
-      <img
-        src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Ft.me%2FGoldStar_uz_bot"
-        alt="QR-код Gold Star"
-        width="140"
-        height="140"
-      >
-    </div>
-  </div>
+  <img
+    src="/static/gold-star-qr.png?v=1"
+    alt="QR-код Gold Star"
+    width="250"
+    height="250"
+    style="display:block;width:min(260px,80vw);height:auto;margin:0 auto 12px;border-radius:12px;background:#fff;"
+  >
 
   <p>Gold Star в Telegram</p>
+
   <a href="https://t.me/GoldStar_uz_bot" target="_blank" rel="noopener">
     Открыть бот
   </a>
