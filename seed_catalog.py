@@ -43,6 +43,11 @@ PRODUCTS = {
 
 
 def seed_catalog():
+    """
+    Добавляет только отсутствующие категории и товары.
+    Существующие записи каталога не обновляются: это сохраняет
+    цены, статусы, сортировку и настройки, изменённые администратором.
+    """
     timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     added_categories = 0
     added_products = 0
@@ -50,17 +55,15 @@ def seed_catalog():
 
     with db.transaction() as conn:
         category_ids = {}
+
         for slug, title, description, order in CATEGORIES:
             existing = conn.execute(
-                "SELECT id FROM categories WHERE slug = ? LIMIT 1", (slug,)
+                "SELECT id FROM categories WHERE slug = ? LIMIT 1",
+                (slug,),
             ).fetchone()
+
             if existing:
                 category_id = int(existing["id"])
-                conn.execute(
-                    """UPDATE categories SET title = ?, description = ?,
-                       sort_order = ?, active = 1 WHERE id = ?""",
-                    (title, description, order, category_id),
-                )
             else:
                 cur = conn.execute(
                     """INSERT INTO categories
@@ -68,18 +71,22 @@ def seed_catalog():
                        VALUES (?, ?, ?, ?, 1, ?)""",
                     (slug, title, description, order, timestamp),
                 )
-                category_id = cur.lastrowid
+                category_id = int(cur.lastrowid)
                 added_categories += 1
-            category_ids[slug] = int(category_id)
+
+            category_ids[slug] = category_id
 
         for slug, items in PRODUCTS.items():
             category_id = category_ids[slug]
+
             for order, (sku, title, price, description) in enumerate(items, 1):
                 existing = conn.execute(
-                    "SELECT id FROM products WHERE sku = ? LIMIT 1", (sku,)
+                    "SELECT id FROM products WHERE sku = ? LIMIT 1",
+                    (sku,),
                 ).fetchone()
+
                 if not existing:
-                    # Avoid duplicates if an earlier catalog used a different SKU.
+                    # Старые каталоги могли использовать другое SKU.
                     existing = conn.execute(
                         """SELECT id FROM products
                            WHERE category_id = ? AND lower(title) = lower(?)
@@ -88,26 +95,27 @@ def seed_catalog():
                     ).fetchone()
 
                 if existing:
-                    product_id = int(existing["id"])
-                    conn.execute(
-                        """UPDATE products SET category_id = ?, title = ?,
-                           description = ?, price_uzs = ?, price_xtr = 0,
-                           fulfillment_mode = 'manual', active = 1,
-                           bonus_eligible = 1, sort_order = ?, updated_at = ?
-                           WHERE id = ?""",
-                        (category_id, title, description, price, order, timestamp, product_id),
-                    )
-                    updated_products += 1
-                else:
-                    conn.execute(
-                        """INSERT INTO products (
-                           category_id, sku, title, description, price_uzs,
-                           price_xtr, fulfillment_mode, active, bonus_eligible,
-                           stock, image_url, sort_order, created_at, updated_at
-                           ) VALUES (?, ?, ?, ?, ?, 0, 'manual', 1, 1, NULL, NULL, ?, ?, ?)""",
-                        (category_id, sku, title, description, price, order, timestamp, timestamp),
-                    )
-                    added_products += 1
+                    # Не изменяем существующий товар ни при каких условиях.
+                    continue
+
+                conn.execute(
+                    """INSERT INTO products (
+                       category_id, sku, title, description, price_uzs,
+                       price_xtr, fulfillment_mode, active, bonus_eligible,
+                       stock, image_url, sort_order, created_at, updated_at
+                       ) VALUES (?, ?, ?, ?, ?, 0, 'manual', 1, 1, NULL, NULL, ?, ?, ?)""",
+                    (
+                        category_id,
+                        sku,
+                        title,
+                        description,
+                        price,
+                        order,
+                        timestamp,
+                        timestamp,
+                    ),
+                )
+                added_products += 1
 
     return added_categories, added_products, updated_products
 
