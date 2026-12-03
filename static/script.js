@@ -4,6 +4,8 @@
   const tg = window.Telegram?.WebApp;
   const API = "/api";
   const SUPPORT_URL = "https://t.me/GoldStar_help";
+  const readCache = new Map();
+  const READ_CACHE_TTL = 12000;
 
   if (tg) {
     tg.ready();
@@ -406,6 +408,21 @@
   }
 
   async function api(path, options = {}) {
+    const method = String(options.method || "GET").toUpperCase();
+    const cacheable = method === "GET" &&
+      (/^\/products(?:\?|$)/.test(path) || path === "/history");
+    const cacheKey = method + ":" + path;
+    const cached = cacheable ? readCache.get(cacheKey) : null;
+    if (cached && Date.now() - cached.time < READ_CACHE_TTL) {
+      return cached.value;
+    }
+    if (method !== "GET") {
+      // После любой записи история перечитывается с сервера, а не из кэша.
+      readCache.delete("GET:/history");
+      for (const key of readCache.keys()) {
+        if (key.startsWith("GET:/products")) readCache.delete(key);
+      }
+    }
     const headers = {
       Accept: "application/json",
       ...(options.headers || {})
@@ -439,7 +456,9 @@
       );
     }
 
-    return payload.data ?? payload;
+    const result = payload.data ?? payload;
+    if (cacheable) readCache.set(cacheKey, { time: Date.now(), value: result });
+    return result;
   }
 
   function getUser(profile) {
@@ -1010,9 +1029,23 @@
 
     const id = tgUser.id || profileUser.telegram_id || profileUser.id;
     return id ? String(id) : "";
-      }
+  }
 
- (() => {
+  function openProduct(product) {
+    const id = productId(product);
+    const title = productTitle(product);
+    const price = Number(productPrice(product));
+
+  const unitPrice = Number.isFinite(price) ? price : null;
+    const visual = getProductVisual(product);
+    const initialBalance = getBalance(state.profile || {});
+
+
+    openModal(t("Оформление заказа"), `
+      <div class="purchase-sheet" data-product-category="${escapeHTML(state.category)}">
+        <div class="purchase-visual" aria-hidden="true">
+          ${
+            (() => {
               const imageUrl = String(
                 product.image_url || product.image || product.photo_url || product.sticker_url || ""
               ).trim();
@@ -1296,7 +1329,7 @@
 
             <div class="purchase-receipt-qr">
   <img
-    src="/static/gold-star-qr.png?v=2"
+    src="/static/gold-star-qr.png?v=3"
     alt="QR-код Gold Star"
     width="250"
     height="250"
