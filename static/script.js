@@ -1012,7 +1012,7 @@
     return id ? String(id) : "";
   }
 
-  function openProduct(product) {
+function openProduct(product) {
     const id = productId(product);
     const title = productTitle(product);
     const price = Number(productPrice(product));
@@ -1023,7 +1023,18 @@
 
     openModal(t("Оформление заказа"), `
       <div class="purchase-sheet" data-product-category="${escapeHTML(state.category)}">
-        <div class="purchase-visual" aria-hidden="true">${visual}</div>
+        <div class="purchase-visual" aria-hidden="true">
+          ${
+            (() => {
+              const imageUrl = String(
+                product.image_url || product.image || product.photo_url || product.sticker_url || ""
+              ).trim();
+              return /^https?:\/\//i.test(imageUrl)
+                ? `<img src="${escapeHTML(imageUrl)}" alt="${escapeHTML(title)}" loading="lazy">`
+                : `<span>${visual}</span>`;
+            })()
+          }
+        </div>
 
         <div class="purchase-product-name">${escapeHTML(title)}</div>
         <div class="purchase-description">${escapeHTML(
@@ -1033,15 +1044,14 @@
         )}</div>
 
         <label for="orderRecipient">Кому отправить?</label>
-        <input
-          id="orderRecipient"
-          type="text"
-          placeholder="@username"
-          autocomplete="off"
-          maxlength="64"
-        >
-
-        <div class="recipient-actions">
+        <div class="recipient-input-row">
+          <input
+            id="orderRecipient"
+            type="text"
+            placeholder="@username"
+            autocomplete="off"
+            maxlength="64"
+          >
           <button class="self-recipient-button" id="sendToSelf" type="button">Себе</button>
         </div>
 
@@ -1450,16 +1460,15 @@
         );
 
         const safeBotUrl = /^https:\/\/t\.me\//i.test(botUrl) ? botUrl : "";
-        const clickUrl = String(result.click_url || result.payment_url || "").trim();
-        const safeClickUrl = /^https:\/\//i.test(clickUrl) ? clickUrl : "";
-
         openModal(t("Заявка создана"), `
           <div class="topup-payment-sheet">
             <div class="topup-payment-intro">
               <span class="topup-step-label">ЗАЯВКА #${escapeHTML(topupId)}</span>
               <h4>Переведите точную сумму</h4>
-              <div class="topup-total">${money(amount)} <span>сум</span></div>
-              <button class="topup-copy-amount" id="copyTopupAmount" type="button">Копировать сумму</button>
+              <div class="topup-value-row">
+                <div class="topup-total">${money(amount)} <span>сум</span></div>
+                <button class="topup-copy-amount" id="copyTopupAmount" type="button">Копировать</button>
+              </div>
             </div>
 
             <div class="topup-requisites-card">
@@ -1469,8 +1478,10 @@
               </div>
               ${
                 cardNumber
-                  ? `<div class="topup-card-number" id="topupCardNumber">${escapeHTML(cardNumber)}</div>
-                     <button class="topup-copy-button" id="copyTopupCard" type="button">Копировать номер карты</button>`
+                  ? `<div class="topup-card-value-row">
+                       <div class="topup-card-number" id="topupCardNumber">${escapeHTML(cardNumber)}</div>
+                       <button class="topup-copy-button" id="copyTopupCard" type="button">Копировать</button>
+                     </div>`
                   : `<div class="topup-card-number topup-card-no-number">${escapeHTML(requisitesText || "Реквизиты не получены")}</div>`
               }
               ${
@@ -1485,11 +1496,7 @@
               <div><span>На баланс будет зачислено</span><b>${money(amount)} сум</b></div>
             </div>
 
-            ${
-              safeClickUrl
-                ? `<a class="topup-click-link" id="openClickPayment" href="${escapeHTML(safeClickUrl)}" target="_blank" rel="noopener">Оплатить через Click</a>`
-                : `<div class="topup-payment-note">Переведите сумму по указанным реквизитам через приложение вашего банка.</div>`
-            }
+            <div class="topup-payment-note">Переведите точную сумму на указанную банковскую карту через приложение вашего банка.</div>
 
             <p class="topup-receipt-instruction">${escapeHTML(receiptInstruction)}</p>
             ${
@@ -1497,26 +1504,37 @@
                 ? `<button class="primary-button topup-receipt-button" id="sendTopupReceipt" type="button">Я оплатил — отправить чек</button>`
                 : `<p class="topup-receipt-instruction">Откройте @GoldStar_uz_bot и отправьте чек по заявке #${escapeHTML(topupId)}.</p>`
             }
-            <button class="self-recipient-button topup-close-button" id="topupClose" type="button">Закрыть</button>
+            <button class="topup-cancel-button" id="cancelTopup" type="button">Отменить операцию</button>
           </div>
         `);
 
-        $("#copyTopupAmount")?.addEventListener("click", async () => {
+        async function copyTopupValue(value, successMessage) {
           try {
-            await navigator.clipboard.writeText(String(amount));
-            toast("Сумма скопирована.");
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(String(value));
+            } else {
+              const field = document.createElement("textarea");
+              field.value = String(value);
+              field.style.position = "fixed";
+              field.style.opacity = "0";
+              document.body.appendChild(field);
+              field.select();
+              const copied = document.execCommand("copy");
+              field.remove();
+              if (!copied) throw new Error("copy_failed");
+            }
+            toast(successMessage);
           } catch (_) {
-            toast("Не удалось скопировать сумму.");
+            toast("Не удалось скопировать. Выделите значение вручную.");
           }
+        }
+
+        $("#copyTopupAmount")?.addEventListener("click", () => {
+          copyTopupValue(amount, "Сумма скопирована.");
         });
 
-        $("#copyTopupCard")?.addEventListener("click", async () => {
-          try {
-            await navigator.clipboard.writeText(cardNumber);
-            toast("Номер карты скопирован.");
-          } catch (_) {
-            toast("Не удалось скопировать номер карты.");
-          }
+        $("#copyTopupCard")?.addEventListener("click", () => {
+          copyTopupValue(cardNumber, "Номер карты скопирован.");
         });
 
         $("#sendTopupReceipt")?.addEventListener("click", () => {
@@ -1527,7 +1545,28 @@
           }
         });
 
-        $("#topupClose")?.addEventListener("click", closeModal);
+        $("#cancelTopup")?.addEventListener("click", async event => {
+          const cancelButton = event.currentTarget;
+          if (!topupId || topupId === "—") {
+            toast("Не удалось определить номер заявки.");
+            return;
+          }
+
+          cancelButton.disabled = true;
+          cancelButton.textContent = "Отмена...";
+          try {
+            await api("/topups/" + encodeURIComponent(topupId) + "/cancel", {
+              method: "POST"
+            });
+            closeModal();
+            toast("Заявка отменена.");
+            await loadProfile();
+          } catch (error) {
+            cancelButton.disabled = false;
+            cancelButton.textContent = "Отменить операцию";
+            toast(error.message || "Не удалось отменить заявку.");
+          }
+        });
 
       } catch (error) {
         toast(error.message);
