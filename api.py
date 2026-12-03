@@ -585,6 +585,7 @@ def me():
             "Gold Star",
         ),
         "user": dict(user),
+        "is_admin": user_id in config.ADMIN_IDS,
         "wallet": wallet_data,
         "stats": stats,
         "topup_config": {
@@ -1087,6 +1088,218 @@ def cancel_topup(topup_id):
         )
 
 
+
+# --------------------------------------------------
+# АДМИН-ПАНЕЛЬ MINI APP
+# --------------------------------------------------
+
+def _admin_api_guard(action: str):
+    """Проверяет права на сервере; скрытие кнопки во frontend не считается защитой."""
+    uid = _user_id()
+    if uid not in config.ADMIN_IDS:
+        try:
+            db.record_admin_action(
+                uid, "access_denied", "admin_api", action,
+                {"path": request.path, "method": request.method},
+            )
+        except Exception:
+            logger.exception("Не удалось записать отказ в доступе к админ API")
+        return False
+    return True
+
+
+def _admin_log(uid: int, action: str, target_type: str = "", target_id: str = "", details=None):
+    db.record_admin_action(
+        int(uid), action, target_type or None,
+        str(target_id) if target_id != "" else None,
+        details if details is not None else "",
+    )
+
+
+@api.get("/admin/dashboard")
+@require_telegram_user
+def admin_dashboard():
+    uid = _user_id()
+    if not _admin_api_guard("dashboard"):
+        return error("Доступ запрещён", 403)
+    stats = admin.get_stats(uid)
+    totals = db.fetchone("""
+        SELECT
+          (SELECT COUNT(*) FROM topups WHERE status='approved') AS approved_topups_count,
+          (SELECT COUNT(*) FROM wallet_orders WHERE status='refunded') AS refunded_orders_count,
+          (SELECT COALESCE(SUM(total_price_uzs),0) FROM wallet_orders WHERE status='delivered') AS delivered_volume_uzs,
+          (SELECT COUNT(*) FROM admin_audit_log) AS audit_events
+    """)
+    data = dict(stats)
+    data.update(dict(totals) if totals else {})
+    return success(data)
+
+
+@api.get("/admin/products")
+@require_telegram_user
+def admin_products():
+    if not _admin_api_guard("products"):
+        return error("Доступ запрещён", 403)
+    rows = db.fetchall("""
+        SELECT p.id, p.sku, p.title, p.description, p.price_uzs, p.price_xtr,
+               p.active, p.stock, p.fulfillment_mode, p.sort_order,
+               c.slug AS category_slug, c.title AS category_title
+        FROM products p
+        LEFT JOIN categories c ON c.id=p.category_id
+        ORDER BY c.sort_order, p.sort_order, p.id
+    """)
+    return success([dict(row) for row in rows])
+
+
+@api.patch("/admin/products/<int:product_id>")
+@require_telegram_user
+def admin_update_product(product_id: int):
+    uid = _user_id()
+    if not _admin_api_guard("update_product"):
+        return error("Доступ запрещён", 403)
+    body = _body()
+    allowed = {"price_uzs", "price_xtr", "active", "stock"}
+    if not body or not set(body).issubset(allowed):
+        return error("Переданы недопустимые поля")
+    product = db.fetchone("SELECT * FROM products WHERE id=?", (product_id,))
+    if not product:
+        return error("Товар не найден", 404)
+    before = {key: product[key] for key in allowed}
+    changes = {}
+    try:
+        if "price_uzs" in body:
+            value = int(body["price_uzs"])
+            if value < 0 or value > 1_000_000_000:
+                raise ValueError("Цена в сумах должна быть от 0 до 1 000 000 000")
+            changes["price_uzs"] = value
+        if "price_xtr" in body:
+            value = int(body["price_xtr"])
+            if value < 0 or value > 10_000_000:
+                raise ValueError("Цена XTR вне допустимого диапазона")
+            changes["price_xtr"] = value
+        if "active" in body:
+            if not isinstance(body["active"], bool):
+                raise ValueError("Поле active должно быть true или false")
+            changes["active"] = 1 if body["active"] else 0
+        if "stock" in body:
+            value = body["stock"]
+            if value is not None:
+                value = int(value)
+                if value < 0 or value > 1_000_000_000:
+                    raise ValueError("Некорректный остаток товара")
+            changes["stock"] = value
+    except (TypeError, ValueError) as exc:
+        try:
+            _admin_log(uid, "update_product_failed", "product", product_id,
+                       {"error": str(exc), "input": body})
+        except Exception:
+            logger.exception("Не удалось записать ошибку изменения товара")
+        return error(str(exc))
+
+    if not changes:
+        return error("Нет изменений для сохранения")
+    changes["updated_at"] = db.now()
+    assignments = ", ".join(f"{key}=?" for key in changes)
+    try:
+        with db.transaction():
+            db.execute(
+                f"UPDATE products SET {assignments} WHERE id=?",
+                (*changes.values(), product_id),
+            )
+            after = db.fetchone("SELECT * FROM products WHERE id=?", (product_id,))
+            changed_fields = {
+                key: {"old": before[key], "new": after[key]}
+                for key in changes if key != "updated_at" and before[key] != after[key]
+            }
+            _admin_log(uid, "update_product", "product", product_id,
+                       {"title": product["title"], "changes": changed_fields})
+    except Exception:
+        logger.exception("Ошибка изменения товара из админ-панели")
+        try:
+            _admin_log(uid, "update_product_failed", "product", product_id,
+                       {"input": body, "error": "database_error"})
+        except Exception:
+            logger.exception("Не удалось записать ошибку изменения товара")
+        return error("Не удалось сохранить изменения", 500)
+    return success(dict(after), "Изменения сохранены")
+
+
+@api.get("/admin/users")
+@require_telegram_user
+def admin_users():
+    if not _admin_api_guard("users"):
+        return error("Доступ запрещён", 403)
+    limit = min(max(int(request.args.get("limit", 50)), 1), 100)
+    offset = max(int(request.args.get("offset", 0)), 0)
+    rows = db.fetchall("""
+        SELECT u.telegram_id, u.username, u.first_name, u.last_name,
+               u.created_at, u.updated_at,
+               COALESCE(w.balance_uzs,0) AS balance_uzs,
+               COALESCE(w.bonus_uzs,0) AS bonus_uzs,
+               (SELECT COUNT(*) FROM wallet_orders o WHERE o.user_id=u.telegram_id) AS orders_count,
+               (SELECT COUNT(*) FROM topups t WHERE t.user_id=u.telegram_id) AS topups_count
+        FROM users u LEFT JOIN wallets w ON w.user_id=u.telegram_id
+        ORDER BY u.created_at DESC LIMIT ? OFFSET ?
+    """, (limit, offset))
+    return success([dict(row) for row in rows])
+
+
+@api.get("/admin/orders")
+@require_telegram_user
+def admin_orders():
+    if not _admin_api_guard("orders"):
+        return error("Доступ запрещён", 403)
+    limit = min(max(int(request.args.get("limit", 50)), 1), 100)
+    rows = db.fetchall("SELECT * FROM wallet_orders ORDER BY id DESC LIMIT ?", (limit,))
+    return success([dict(row) for row in rows])
+
+
+@api.get("/admin/topups")
+@require_telegram_user
+def admin_topups():
+    if not _admin_api_guard("topups"):
+        return error("Доступ запрещён", 403)
+    limit = min(max(int(request.args.get("limit", 50)), 1), 100)
+    rows = db.fetchall("SELECT * FROM topups ORDER BY id DESC LIMIT ?", (limit,))
+    return success([dict(row) for row in rows])
+
+
+@api.get("/admin/logs")
+@require_telegram_user
+def admin_logs():
+    if not _admin_api_guard("logs"):
+        return error("Доступ запрещён", 403)
+    limit = min(max(int(request.args.get("limit", 100)), 1), 200)
+    offset = max(int(request.args.get("offset", 0)), 0)
+    action = (request.args.get("action") or "").strip()[:80]
+    params = []
+    where = ""
+    if action:
+        where = "WHERE action = ?"
+        params.append(action)
+    params.extend([limit, offset])
+    rows = db.fetchall(f"""
+        SELECT l.id, l.admin_id, l.action, l.target_type, l.target_id,
+               l.details, l.created_at,
+               u.username AS admin_username, u.first_name AS admin_first_name
+        FROM admin_audit_log l
+        LEFT JOIN users u ON u.telegram_id=l.admin_id
+        {where}
+        ORDER BY l.id DESC LIMIT ? OFFSET ?
+    """, tuple(params))
+    return success([dict(row) for row in rows])
+
+
+@api.post("/admin/opened")
+@require_telegram_user
+def admin_opened():
+    uid = _user_id()
+    if not _admin_api_guard("opened"):
+        return error("Доступ запрещён", 403)
+    _admin_log(uid, "open_admin_panel", "admin_panel", "", {"source": "mini_app"})
+    return success({"opened": True})
+
+
 # --------------------------------------------------
 # ОШИБКИ
 # --------------------------------------------------
@@ -1117,4 +1330,4 @@ def internal_error(exc):
     return error(
         "Внутренняя ошибка сервера",
         500,
-        )
+            )
