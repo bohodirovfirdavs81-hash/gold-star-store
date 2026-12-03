@@ -1010,22 +1010,9 @@
 
     const id = tgUser.id || profileUser.telegram_id || profileUser.id;
     return id ? String(id) : "";
-  }
+      }
 
-function openProduct(product) {
-    const id = productId(product);
-    const title = productTitle(product);
-    const price = Number(productPrice(product));
-    const unitPrice = Number.isFinite(price) ? price : null;
-    const visual = getProductVisual(product);
-    const initialBalance = getBalance(state.profile || {});
-
-
-    openModal(t("Оформление заказа"), `
-      <div class="purchase-sheet" data-product-category="${escapeHTML(state.category)}">
-        <div class="purchase-visual" aria-hidden="true">
-          ${
-            (() => {
+ (() => {
               const imageUrl = String(
                 product.image_url || product.image || product.photo_url || product.sticker_url || ""
               ).trim();
@@ -1309,7 +1296,7 @@ function openProduct(product) {
 
             <div class="purchase-receipt-qr">
   <img
-    src="/static/gold-star-qr.png?v=1"
+    src="/static/gold-star-qr.png?v=2"
     alt="QR-код Gold Star"
     width="250"
     height="250"
