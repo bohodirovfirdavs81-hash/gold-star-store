@@ -608,6 +608,14 @@
       $("#profileBonuses").textContent = money(bonuses) + " " + t("сум");
     }
 
+    const adminButton = $("#openAdminButton");
+    if (adminButton) {
+      const isAdmin = Boolean(state.profile.is_admin);
+      adminButton.style.display = isAdmin ? "flex" : "none";
+      adminButton.classList.toggle("hidden", !isAdmin);
+    }
+
+
     const subtitle = $(".brand-subtitle");
     if (subtitle) {
       subtitle.textContent = t("Добро пожаловать в Gold Star") + ", " + firstName;
@@ -1035,8 +1043,7 @@
     const id = productId(product);
     const title = productTitle(product);
     const price = Number(productPrice(product));
-
-  const unitPrice = Number.isFinite(price) ? price : null;
+    const unitPrice = Number.isFinite(price) ? price : null;
     const visual = getProductVisual(product);
     const initialBalance = getBalance(state.profile || {});
 
@@ -1057,12 +1064,6 @@
         </div>
 
         <div class="purchase-product-name">${escapeHTML(title)}</div>
-        <div class="purchase-description">${escapeHTML(
-          state.category === "stars" ? "Для чего нужны Stars?" :
-          state.category === "gifts" ? "Что такое Telegram Gifts?" :
-          "Что даёт Telegram Premium?"
-        )}</div>
-
         <label for="orderRecipient">Кому отправить?</label>
         <div class="recipient-input-row">
           <input
@@ -1100,7 +1101,8 @@
         <p class="purchase-note">
           Оплата будет выполнена с основного баланса после проверки заказа сервером.
         </p>
-      </div>
+
+              </div>
     `);
 
     const recipientInput = $("#orderRecipient");
@@ -1258,7 +1260,24 @@
         const finalRecipient =
           order.recipient || result?.recipient || recipient;
 
-        const status = order.status || result?.status || "Принят";
+        const rawStatus = String(order.status || result?.status || "Принят");
+        const statusLabels = {
+          processing: "В процессе",
+          pending: "Ожидает обработки",
+          accepted: "Принят",
+          delivered: "Доставлен",
+          completed: "Завершён",
+          rejected: "Отклонён",
+          cancelled: "Отменён",
+          failed: "Ошибка"
+        };
+        const status = statusLabels[rawStatus.toLowerCase()] || rawStatus;
+        const receiptImageUrl = String(
+          product.image_url || product.image || product.photo_url || product.sticker_url || ""
+        ).trim();
+        const receiptVisual = /^https?:\/\//i.test(receiptImageUrl)
+          ? `<img src="${escapeHTML(receiptImageUrl)}" alt="${escapeHTML(title)}" loading="eager">`
+          : escapeHTML(visual);
 
         const partnerOrderId =
           order.partner_order_id ||
@@ -1279,7 +1298,7 @@
 
         openModal("Заказ принят", `
           <div class="purchase-success">
-            <div class="purchase-success-visual">${visual}</div>
+            <div class="purchase-success-visual">${receiptVisual}</div>
 
             <h4>${escapeHTML(title)}</h4>
 
@@ -1313,7 +1332,7 @@
               </p>
 
               <p>Статус:
-                <b>${escapeHTML(status)}</b>
+                <b class="purchase-receipt-status">${escapeHTML(status)}</b>
               </p>
 
               ${partnerOrderId ? `
@@ -1466,13 +1485,23 @@
 
         const topup = result.topup || result;
         const topupId = topup.id ?? topup.topup_id ?? "—";
-        const cardType = String(result.card_type || "").trim();
-        const cardNumber = String(result.card_number || "").trim();
-        const recipientName = String(result.recipient_name || "").trim();
         const requisites = result.requisites ?? result.payment_details ?? "";
         const requisitesText = typeof requisites === "string"
           ? requisites
           : JSON.stringify(requisites, null, 2);
+        const rawCardNumber = String(result.card_number || "").trim();
+        // Показываем только банковскую карту. Не выводим legacy-реквизиты целиком:
+        // там могут находиться старые способы оплаты (Click и другие).
+        const cardSource = rawCardNumber || requisitesText;
+        const cardMatch = cardSource.match(/(?:\d[\s-]*){16,19}/);
+        const extractedCardDigits = cardMatch
+          ? cardMatch[0].replace(/\D/g, "")
+          : rawCardNumber.replace(/\D/g, "");
+        const cardNumber = extractedCardDigits.length >= 16
+          ? extractedCardDigits.slice(0, 19).replace(/(\d{4})(?=\d)/g, "$1 ").trim()
+          : "";
+        const cardType = String(result.card_type || "БАНКОВСКАЯ КАРТА").trim().toUpperCase();
+        const recipientName = String(result.recipient_name || "").trim();
         const botUrl = String(result.bot_url || "").trim();
         const receiptInstruction = String(
           result.receipt_instruction ||
@@ -1493,8 +1522,8 @@
 
             <div class="topup-requisites-card">
               <div class="topup-card-heading">
-                <span class="topup-card-symbol">▰</span>
-                <span>${escapeHTML(cardType || "Реквизиты для оплаты")}</span>
+                <span class="topup-card-symbol">▣</span>
+                <span>${escapeHTML(cardType || "БАНКОВСКАЯ КАРТА")}</span>
               </div>
               ${
                 cardNumber
@@ -1502,7 +1531,7 @@
                        <div class="topup-card-number" id="topupCardNumber">${escapeHTML(cardNumber)}</div>
                        <button class="topup-copy-button" id="copyTopupCard" type="button">Копировать</button>
                      </div>`
-                  : `<div class="topup-card-number topup-card-no-number">${escapeHTML(requisitesText || "Реквизиты не получены")}</div>`
+                  : `<div class="topup-card-number topup-card-no-number">Номер карты пока не настроен. Обратитесь в поддержку.</div>`
               }
               ${
                 recipientName
@@ -1955,6 +1984,108 @@
     }
   }
 
+  async function openAdminPanel() {
+    try {
+      await api("/admin/opened", { method: "POST", body: JSON.stringify({}) });
+      const [dashboard, products, logs] = await Promise.all([
+        api("/admin/dashboard"), api("/admin/products"), api("/admin/logs?limit=12")
+      ]);
+      renderAdminPanel("home", { dashboard, products, logs });
+    } catch (error) {
+      toast(error.message || "Нет доступа к админ-панели.");
+    }
+  }
+
+  function adminMoney(value) {
+    return Number(value || 0).toLocaleString("ru-RU") + " сум";
+  }
+
+  function renderAdminPanel(view, data = {}) {
+    const nav = `
+      <div class="admin-tabs">
+        <button type="button" data-admin-view="home">Обзор</button>
+        <button type="button" data-admin-view="products">Цены</button>
+        <button type="button" data-admin-view="users">Пользователи</button>
+        <button type="button" data-admin-view="orders">Заказы</button>
+        <button type="button" data-admin-view="topups">Пополнения</button>
+        <button type="button" data-admin-view="logs">Логи</button>
+      </div>`;
+    let body = "";
+    if (view === "home") {
+      const d = data.dashboard || {};
+      body = `<div class="admin-stat-grid">
+        <div><small>Пользователи</small><b>${d.users || 0}</b></div>
+        <div><small>Активные товары</small><b>${d.products || 0}</b></div>
+        <div><small>Ожидают пополнения</small><b>${d.pending_topups || 0}</b></div>
+        <div><small>Ожидают заказы</small><b>${d.pending_orders || 0}</b></div>
+        <div><small>Завершённые заказы</small><b>${d.paid_orders || 0}</b></div>
+        <div><small>Оборот доставленных</small><b>${adminMoney(d.delivered_volume_uzs)}</b></div>
+        <div><small>Баланс пользователей</small><b>${adminMoney(d.wallet_balance_uzs)}</b></div>
+        <div><small>События в журнале</small><b>${d.audit_events || 0}</b></div>
+      </div>
+      <p class="admin-note">Изменения каталога сохраняются в Neon. Стоимость уже оформленных заказов не меняется.</p>`;
+    } else if (view === "products") {
+      const products = data.products || [];
+      body = `<div class="admin-product-list">${products.map(p => `
+        <div class="admin-product-row">
+          <div class="admin-product-copy"><b>${escapeHTML(p.title)}</b><small>${escapeHTML(p.category_title || "Без категории")} · #${p.id} · ${p.active ? "Активен" : "Выключен"}</small></div>
+          <div class="admin-product-edit"><strong>${adminMoney(p.price_uzs)}</strong><small>${Number(p.price_xtr || 0)} XTR</small>
+            <button type="button" data-admin-edit-price="${p.id}" data-admin-title="${escapeHTML(p.title)}" data-admin-price="${p.price_uzs}" data-admin-xtr="${p.price_xtr || 0}">Изменить</button>
+          </div>
+        </div>`).join("") || `<p class="admin-note">Товары не найдены.</p>`}</div>`;
+    } else if (view === "users") {
+      body = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Пользователь</th><th>ID</th><th>Баланс</th><th>Заказы</th></tr></thead><tbody>${(data.users||[]).map(u=>`<tr><td>${escapeHTML(u.first_name||u.username||"—")}${u.username?`<small>@${escapeHTML(u.username)}</small>`:""}</td><td>${u.telegram_id}</td><td>${adminMoney(u.balance_uzs)}</td><td>${u.orders_count||0}</td></tr>`).join("")}</tbody></table></div>`;
+    } else if (view === "orders") {
+      body = `<div class="admin-record-list">${(data.orders||[]).map(o=>`<div><b>Заказ #${o.id}</b><span>${escapeHTML(o.product_title||"Товар")} · ${adminMoney(o.total_price_uzs)}</span><small>ID ${o.user_id} · ${escapeHTML(o.status)} · ${escapeHTML(o.created_at||"")}</small></div>`).join("")||"<p class='admin-note'>Заказов пока нет.</p>"}</div>`;
+    } else if (view === "topups") {
+      body = `<div class="admin-record-list">${(data.topups||[]).map(t=>`<div><b>Пополнение #${t.id}</b><span>${adminMoney(t.amount_uzs)} · ${escapeHTML(t.status)}</span><small>ID ${t.user_id} · ${escapeHTML(t.created_at||"")}</small></div>`).join("")||"<p class='admin-note'>Заявок пока нет.</p>"}</div>`;
+    } else if (view === "logs") {
+      body = `<div class="admin-record-list">${(data.logs||[]).map(l=>`<div><b>${escapeHTML(l.action)}</b><span>${escapeHTML(l.details||"")}</span><small>#${l.id} · админ ${l.admin_id} · ${escapeHTML(l.target_type||"")} ${escapeHTML(l.target_id||"")} · ${escapeHTML(l.created_at||"")}</small></div>`).join("")||"<p class='admin-note'>Записей пока нет.</p>"}</div>`;
+    }
+    openModal("⚙️ Админ-панель Gold Star", `${nav}<div class="admin-view">${body}</div><button type="button" class="admin-refresh" id="adminRefresh">Обновить данные</button>`);
+    const content = $("#modalContent");
+    content?.querySelectorAll("[data-admin-view]").forEach(button => {
+      button.addEventListener("click", () => loadAdminView(button.dataset.adminView));
+    });
+    $("#adminRefresh")?.addEventListener("click", () => loadAdminView(view));
+    content?.querySelectorAll("[data-admin-edit-price]").forEach(button => {
+      button.addEventListener("click", () => openAdminPriceEditor(button.dataset.adminEditPrice, button.dataset.adminTitle, button.dataset.adminPrice, button.dataset.adminXtr));
+    });
+  }
+
+  async function loadAdminView(view) {
+    try {
+      if (view === "home") {
+        const [dashboard, products, logs] = await Promise.all([api("/admin/dashboard"), api("/admin/products"), api("/admin/logs?limit=12")]);
+        renderAdminPanel(view, { dashboard, products, logs });
+      } else {
+        const endpoint = { products: "/admin/products", users: "/admin/users?limit=100", orders: "/admin/orders?limit=100", topups: "/admin/topups?limit=100", logs: "/admin/logs?limit=100" }[view];
+        if (!endpoint) return;
+        const result = await api(endpoint);
+        renderAdminPanel(view, { [view]: result });
+      }
+    } catch (error) { toast(error.message || "Не удалось загрузить раздел."); }
+  }
+
+  function openAdminPriceEditor(id, title, price, xtr = 0) {
+    openModal("Изменить цену", `<form id="adminPriceForm" class="admin-price-form"><p>${escapeHTML(title)}</p><label for="adminPriceInput">Цена в сумах (UZS)</label><input id="adminPriceInput" type="number" min="0" max="1000000000" step="1" required value="${Number(price)||0}"><label for="adminPriceXtrInput">Цена в Telegram Stars (XTR)</label><input id="adminPriceXtrInput" type="number" min="0" max="10000000" step="1" required value="${Number(xtr)||0}"><input type="hidden" id="adminPriceProductId" value="${Number(id)}"><button class="admin-refresh" type="submit">Сохранить цены</button></form>`);
+    $("#adminPriceForm")?.addEventListener("submit", async event => {
+      event.preventDefault();
+      const productId = Number($("#adminPriceProductId")?.value);
+      const newPrice = Number($("#adminPriceInput")?.value);
+      const newXtr = Number($("#adminPriceXtrInput")?.value);
+      if (!Number.isSafeInteger(newPrice) || newPrice < 0 || newPrice > 1000000000 || !Number.isSafeInteger(newXtr) || newXtr < 0 || newXtr > 10000000) {
+        toast("Укажи корректные цены."); return;
+      }
+      try {
+        await api(`/admin/products/${productId}`, { method: "PATCH", body: JSON.stringify({ price_uzs: newPrice, price_xtr: newXtr }) });
+        toast("Цены обновлены. Изменение записано в журнал.");
+        readCache.clear();
+        loadAdminView("products");
+      } catch (error) { toast(error.message || "Не удалось изменить цену."); }
+    });
+  }
+
   function bindEvents() {
     $$(".nav-item").forEach(button => {
       button.addEventListener("click", () => {
@@ -1980,6 +2111,7 @@
     $("#topupButton")?.addEventListener("click", openTopup);
     $("#supportButton")?.addEventListener("click", support);
     $("#profileSupportButton")?.addEventListener("click", support);
+    $("#openAdminButton")?.addEventListener("click", openAdminPanel);
     $("#inviteButton")?.addEventListener("click", inviteFriend);
     $("#homeInviteButton")?.addEventListener("click", inviteFriend);
 
