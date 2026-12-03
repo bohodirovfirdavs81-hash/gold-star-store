@@ -2458,3 +2458,35 @@ body {
   .purchase-visual span { font-size: 88px; }
   .topup-card-value-row { align-items: flex-start; flex-direction: column; }
 }
+
+/* Full-height purchase receipt and raised payment-requisites sheets */
+.modal:has(.purchase-success),
+.modal:has(.topup-payment-sheet) {
+  align-items: flex-start;
+  padding: max(8px, env(safe-area-inset-top)) 0 max(8px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.modal-panel:has(.purchase-success),
+.modal-panel:has(.topup-payment-sheet) {
+  width: min(100%, 520px);
+  max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+  min-height: min(94dvh, 760px);
+  margin: 0 auto;
+  border-radius: 22px;
+  overflow-y: auto;
+  padding-top: 22px;
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+.modal-panel:has(.purchase-success) .purchase-receipt-qr {
+  margin: 10px auto 12px;
+}
+.modal-panel:has(.purchase-success) .purchase-success-visual {
+  margin-top: 0;
+}
+.modal-panel:has(.topup-payment-sheet) {
+  min-height: 0;
+  justify-content: flex-start;
+}
+.topup-payment-sheet { gap: 9px; }
+.topup-payment-intro { padding: 0 2px 5px; }
+.topup-requisites-card { padding: 13px; }
