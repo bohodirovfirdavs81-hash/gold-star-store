@@ -493,13 +493,54 @@
     if ($("#balanceValue")) $("#balanceValue").textContent = balance;
     if ($("#profileName")) $("#profileName").textContent = name;
 
+    const telegramUser = tg?.initDataUnsafe?.user || {};
+    const telegramId = telegramUser.id || user.telegram_id || user.id || "—";
+    const username = telegramUser.username ||
+      user.username ||
+      user.telegram_username ||
+      "";
+
     if ($("#profileId")) {
       $("#profileId").textContent =
-        "Telegram ID: " + (user.telegram_id || user.id || "—");
+        (username ? "@" + String(username).replace(/^@/, "") + " · " : "") +
+        "Telegram ID: " + telegramId;
     }
 
     if ($("#profileAvatar")) {
-      $("#profileAvatar").textContent = (name[0] || "G").toUpperCase();
+      const avatar = $("#profileAvatar");
+      const photoUrl = String(
+        telegramUser.photo_url ||
+        user.photo_url ||
+        user.photo ||
+        user.avatar_url ||
+        ""
+      ).trim();
+
+      avatar.textContent = (name[0] || "U").toUpperCase();
+      avatar.classList.remove("has-photo");
+      avatar.replaceChildren();
+
+      if (/^https:\/\/[^\s]+$/i.test(photoUrl)) {
+        const image = document.createElement("img");
+        image.src = photoUrl;
+        image.alt = "Фото профиля Telegram";
+        image.referrerPolicy = "no-referrer";
+        image.addEventListener("error", () => {
+          avatar.classList.remove("has-photo");
+          avatar.textContent = (name[0] || "U").toUpperCase();
+        }, { once: true });
+        avatar.appendChild(image);
+        avatar.classList.add("has-photo");
+      } else {
+        avatar.textContent = (name[0] || "U").toUpperCase();
+      }
+    }
+
+    const profileHandle = $("#profileHandle");
+    if (profileHandle) {
+      profileHandle.textContent = username
+        ? "@" + String(username).replace(/^@/, "")
+        : "Имя пользователя не указано";
     }
 
     if ($("#profileBalance")) {
@@ -947,6 +988,7 @@
     openModal(t("Оформление заказа"), `
       <div class="purchase-sheet" data-product-category="${escapeHTML(state.category)}">
         <div class="purchase-visual" aria-hidden="true">${visual}</div>
+
         <div class="purchase-product-name">${escapeHTML(title)}</div>
         <div class="purchase-description">${escapeHTML(
           state.category === "stars" ? "Для чего нужны Stars?" :
@@ -1371,40 +1413,55 @@
           "После перевода откройте бота и отправьте фотографию или документ с подтверждением оплаты."
         );
 
+        const safeBotUrl = /^https:\/\/t\.me\//i.test(botUrl) ? botUrl : "";
+        const clickUrl = String(result.click_url || result.payment_url || "").trim();
+        const safeClickUrl = /^https:\/\//i.test(clickUrl) ? clickUrl : "";
+
         openModal(t("Заявка создана"), `
-          <div class="topup-created-details">
-            <p>
-              Заявка <b>#${escapeHTML(topupId)}</b> создана.
-            </p>
-            <p>
-              Сумма:
-              <b id="topupCopyAmountValue">${money(amount)} ${escapeHTML(t("сум"))}</b>
-              <button class="self-recipient-button" id="copyTopupAmount" type="button">Копировать сумму</button>
-            </p>
+          <div class="topup-payment-sheet">
+            <div class="topup-payment-intro">
+              <span class="topup-step-label">ЗАЯВКА #${escapeHTML(topupId)}</span>
+              <h4>Переведите точную сумму</h4>
+              <div class="topup-total">${money(amount)} <span>сум</span></div>
+              <button class="topup-copy-amount" id="copyTopupAmount" type="button">Копировать сумму</button>
+            </div>
+
+            <div class="topup-requisites-card">
+              <div class="topup-card-heading">
+                <span class="topup-card-symbol">▰</span>
+                <span>${escapeHTML(cardType || "Реквизиты для оплаты")}</span>
+              </div>
+              ${
+                cardNumber
+                  ? `<div class="topup-card-number" id="topupCardNumber">${escapeHTML(cardNumber)}</div>
+                     <button class="topup-copy-button" id="copyTopupCard" type="button">Копировать номер карты</button>`
+                  : `<div class="topup-card-number topup-card-no-number">${escapeHTML(requisitesText || "Реквизиты не получены")}</div>`
+              }
+              ${
+                recipientName
+                  ? `<div class="topup-recipient"><span>Получатель</span><b>${escapeHTML(recipientName)}</b></div>`
+                  : ""
+              }
+            </div>
+
+            <div class="topup-credit-confirmation">
+              <span class="topup-credit-check">✓</span>
+              <div><span>На баланс будет зачислено</span><b>${money(amount)} сум</b></div>
+            </div>
+
             ${
-              cardNumber
-                ? `<p>Карта: <b>${escapeHTML(cardType || "UZCARD")}</b></p>
-                   <p>Номер карты: <b id="topupCardNumber">${escapeHTML(cardNumber)}</b>
-                   <button class="self-recipient-button" id="copyTopupCard" type="button">Копировать номер</button></p>`
-                : ""
+              safeClickUrl
+                ? `<a class="topup-click-link" id="openClickPayment" href="${escapeHTML(safeClickUrl)}" target="_blank" rel="noopener">Оплатить через Click</a>`
+                : `<div class="topup-payment-note">Переведите сумму по указанным реквизитам через приложение вашего банка.</div>`
             }
+
+            <p class="topup-receipt-instruction">${escapeHTML(receiptInstruction)}</p>
             ${
-              recipientName
-                ? `<p>Получатель: <b>${escapeHTML(recipientName)}</b></p>`
-                : ""
+              safeBotUrl
+                ? `<button class="primary-button topup-receipt-button" id="sendTopupReceipt" type="button">Я оплатил — отправить чек</button>`
+                : `<p class="topup-receipt-instruction">Откройте @GoldStar_uz_bot и отправьте чек по заявке #${escapeHTML(topupId)}.</p>`
             }
-            ${
-              !cardNumber && requisitesText
-                ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHTML(requisitesText)}</p>`
-                : ""
-            }
-            <p class="section-description">${escapeHTML(receiptInstruction)}</p>
-            ${
-              botUrl
-                ? `<button class="primary-button" id="sendTopupReceipt" type="button">Открыть бота и отправить чек</button>`
-                : `<p>Ссылка на бота не получена. Откройте @GoldStar_uz_bot и отправьте чек по заявке #${escapeHTML(topupId)}.</p>`
-            }
-            <button class="self-recipient-button" id="topupClose" type="button">Понятно</button>
+            <button class="self-recipient-button topup-close-button" id="topupClose" type="button">Закрыть</button>
           </div>
         `);
 
@@ -1676,12 +1733,39 @@
           ["ID заказа партнёра", raw.partner_order_id ?? raw.provider_order_id]
         ].filter(([label, value]) => value !== undefined && value !== null && value !== "");
 
-        const detailsHTML = fields.map(([label, value]) => `
-          <div class="history-detail-row" style="display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)">
-            <span style="opacity:.72">${escapeHTML(label)}</span>
-            <b style="text-align:right;overflow-wrap:anywhere">${escapeHTML(String(value))}</b>
-          </div>
-        `).join("");
+        const statusCode = String(item.statusCode || "").toLowerCase();
+        const statusTone = ({
+          pending: "pending",
+          processing: "processing",
+          approved: "success",
+          confirmed: "success",
+          paid: "success",
+          delivered: "success",
+          completed: "success",
+          rejected: "danger",
+          cancelled: "danger",
+          refunded: "danger",
+          failed: "danger"
+        })[statusCode] || "neutral";
+
+        const detailsHTML = fields.map(([label, value]) => {
+          if (label === "Статус") {
+            return `
+              <div class="history-detail-row history-detail-status-row">
+                <span>Статус</span>
+                <b class="history-detail-status ${statusTone}">
+                  ${escapeHTML(String(value))}
+                </b>
+              </div>
+            `;
+          }
+          return `
+            <div class="history-detail-row" style="display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)">
+              <span style="opacity:.72">${escapeHTML(label)}</span>
+              <b style="text-align:right;overflow-wrap:anywhere">${escapeHTML(String(value))}</b>
+            </div>
+          `;
+        }).join("");
 
         openModal("Подробности операции", `
           <div class="history-details">
