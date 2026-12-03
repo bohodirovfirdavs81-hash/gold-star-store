@@ -500,6 +500,42 @@
       user.telegram_username ||
       "";
 
+    // Keep the shop header synchronized with the real Telegram profile.
+    const headerName = $("#headerUserName");
+    const headerAvatar = $("#headerAvatar");
+    const headerNameValue = [
+      telegramUser.first_name || user.first_name,
+      telegramUser.last_name || user.last_name
+    ].filter(Boolean).join(" ") || user.name || "";
+    const headerPhoto = String(
+      telegramUser.photo_url ||
+      user.photo_url ||
+      user.photo ||
+      user.avatar_url ||
+      ""
+    ).trim();
+
+    if (headerName && headerNameValue) {
+      headerName.textContent = headerNameValue;
+    }
+
+    if (headerAvatar && headerNameValue) {
+      headerAvatar.replaceChildren();
+      headerAvatar.textContent = (headerNameValue[0] || "G").toUpperCase();
+
+      if (/^https:\/\/[^\s]+$/i.test(headerPhoto)) {
+        const headerImage = document.createElement("img");
+        headerImage.src = headerPhoto;
+        headerImage.alt = "Фото профиля Telegram";
+        headerImage.referrerPolicy = "no-referrer";
+        headerImage.addEventListener("error", () => {
+          headerAvatar.replaceChildren();
+          headerAvatar.textContent = (headerNameValue[0] || "G").toUpperCase();
+        }, { once: true });
+        headerAvatar.replaceChildren(headerImage);
+      }
+    }
+
     if ($("#profileId")) {
       $("#profileId").textContent =
         (username ? "@" + String(username).replace(/^@/, "") + " · " : "") +
@@ -824,7 +860,7 @@
           <button class="product-card stars-product-row" type="button" data-product-index="${index}">
             <span class="stars-product-icon" aria-hidden="true">⭐</span>
             <span class="stars-product-info">
-              <span class="stars-product-quantity">
+<span class="stars-product-quantity">
                 ${escapeHTML(quantity || title)} Stars
                 ${popular ? '<span class="product-popular-label">ПОПУЛЯРНОЕ</span>' : ""}
               </span>
