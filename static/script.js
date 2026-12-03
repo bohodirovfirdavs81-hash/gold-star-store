@@ -943,9 +943,6 @@
     const visual = getProductVisual(product);
     const initialBalance = getBalance(state.profile || {});
 
-    let recipientVerified = false;
-    let recipientCheckInProgress = false;
-    let checkedRecipient = "";
 
     openModal(t("Оформление заказа"), `
       <div class="purchase-sheet" data-product-category="${escapeHTML(state.category)}">
@@ -968,12 +965,7 @@
 
         <div class="recipient-actions">
           <button class="self-recipient-button" id="sendToSelf" type="button">Себе</button>
-          <button class="self-recipient-button" id="checkRecipient" type="button">
-            Проверить получателя
-          </button>
         </div>
-
-        <div id="recipientCheckResult" class="recipient-check-result" aria-live="polite"></div>
 
         <div class="purchase-summary-row">
           <span>Цена</span>
@@ -1004,8 +996,6 @@
     `);
 
     const recipientInput = $("#orderRecipient");
-    const checkButton = $("#checkRecipient");
-    const checkResult = $("#recipientCheckResult");
     const buyButton = $("#confirmOrder");
     const shortageEl = $("#purchaseShortage");
     const totalEl = $("#purchaseTotal");
@@ -1016,10 +1006,6 @@
       const total = unitPrice;
       const balance = getBalance(state.profile || {});
       const enough = total != null && balance >= total;
-      const recipientReady =
-        recipientVerified &&
-        recipientInput?.value.trim() === checkedRecipient;
-
       if (totalEl) {
         totalEl.textContent = total == null
           ? "Цена уточняется"
@@ -1041,8 +1027,7 @@
       }
 
       if (buyButton) {
-        buyButton.disabled =
-          total == null || !enough || !recipientReady;
+        buyButton.disabled = total == null || !enough;
       }
 
       if (topupButton) {
@@ -1054,133 +1039,9 @@
       }
     }
 
-    async function verifyRecipient() {
-      const raw = recipientInput?.value.trim() || "";
-      const username = raw.replace(/^@/, "");
+    recipientInput?.addEventListener("input", updatePurchaseSummary);
 
-      if (!username) {
-        toast("Введите Telegram username получателя.");
-        recipientInput?.focus();
-        return false;
-      }
-
-      if (recipientCheckInProgress) return false;
-
-      recipientCheckInProgress = true;
-      recipientVerified = false;
-      checkedRecipient = "";
-
-      if (checkButton) {
-        checkButton.disabled = true;
-        checkButton.textContent = "Проверяем...";
-      }
-
-      if (checkResult) {
-        checkResult.innerHTML = "Проверяем, зарегистрирован ли пользователь в Gold Star...";
-      }
-
-      updatePurchaseSummary();
-
-      try {
-        const response = await api(
-          "/recipients/" + encodeURIComponent(username)
-        );
-
-        const data = response?.data && typeof response.data === "object"
-          ? response.data
-          : response || {};
-
-        const user = data.user || data.recipient || data.profile || data;
-        const found =
-          data.found === true ||
-          data.exists === true ||
-          data.registered === true ||
-          data.is_registered === true ||
-          data.success === true && Boolean(user?.id || user?.telegram_id);
-
-        if (!found) {
-          if (checkResult) {
-            checkResult.innerHTML = `
-              <div class="recipient-check-warning">
-                Пользователь <b>${escapeHTML("@" + username)}</b>
-                не найден среди зарегистрированных пользователей Gold Star.
-                Это не означает, что Telegram-аккаунта не существует.
-              </div>
-            `;
-          }
-          return false;
-        }
-
-        const displayName = [
-          user.first_name || user.firstName || user.name || "",
-          user.last_name || user.lastName || ""
-        ].filter(Boolean).join(" ") || "Пользователь Gold Star";
-
-        const returnedUsername =
-          user.username || user.telegram_username || username;
-
-        const avatar =
-          user.avatar_url || user.photo_url || user.photo || user.avatar || "";
-
-        recipientVerified = true;
-        checkedRecipient = raw;
-
-        if (checkResult) {
-          checkResult.innerHTML = `
-            <div class="recipient-check-success">
-              ${avatar ? `
-                <img
-                  class="recipient-avatar"
-                  src="${escapeHTML(avatar)}"
-                  alt=""
-                  referrerpolicy="no-referrer"
-                >
-              ` : ""}
-              <div>
-                <b>${escapeHTML(displayName)}</b>
-                <div>@${escapeHTML(String(returnedUsername).replace(/^@/, ""))}</div>
-                <small>Пользователь найден в Gold Star</small>
-              </div>
-            </div>
-          `;
-        }
-
-        return true;
-
-      } catch (error) {
-        if (checkResult) {
-          checkResult.innerHTML = `
-            <div class="recipient-check-warning">
-              Не удалось проверить получателя: ${escapeHTML(error.message)}
-            </div>
-          `;
-        }
-        return false;
-
-      } finally {
-        recipientCheckInProgress = false;
-
-        if (checkButton) {
-          checkButton.disabled = false;
-          checkButton.textContent = "Проверить получателя";
-        }
-
-        updatePurchaseSummary();
-      }
-    }
-
-    checkButton?.addEventListener("click", verifyRecipient);
-
-    recipientInput?.addEventListener("input", () => {
-      recipientVerified = false;
-      checkedRecipient = "";
-
-      if (checkResult) checkResult.innerHTML = "";
-
-      updatePurchaseSummary();
-    });
-
-    $("#sendToSelf")?.addEventListener("click", async () => {
+    $("#sendToSelf")?.addEventListener("click", () => {
       const recipient = getTelegramRecipient();
 
       if (!recipient) {
@@ -1191,12 +1052,8 @@
 
       if (recipientInput) {
         recipientInput.value = recipient;
-        recipientVerified = false;
-        checkedRecipient = "";
-        if (checkResult) checkResult.innerHTML = "";
+        updatePurchaseSummary();
       }
-
-      await verifyRecipient();
     });
 
     topupButton?.addEventListener("click", () => {
@@ -1213,11 +1070,6 @@
       if (!recipient) {
         toast("Укажите получателя.");
         recipientInput?.focus();
-        return;
-      }
-
-      if (!recipientVerified || checkedRecipient !== recipient) {
-        toast("Сначала проверьте получателя.");
         return;
       }
 
@@ -1505,30 +1357,82 @@
         });
 
         const topup = result.topup || result;
+        const topupId = topup.id ?? topup.topup_id ?? "—";
+        const cardType = String(result.card_type || "").trim();
+        const cardNumber = String(result.card_number || "").trim();
+        const recipientName = String(result.recipient_name || "").trim();
         const requisites = result.requisites ?? result.payment_details ?? "";
-
         const requisitesText = typeof requisites === "string"
           ? requisites
           : JSON.stringify(requisites, null, 2);
+        const botUrl = String(result.bot_url || "").trim();
+        const receiptInstruction = String(
+          result.receipt_instruction ||
+          "После перевода откройте бота и отправьте фотографию или документ с подтверждением оплаты."
+        );
 
         openModal(t("Заявка создана"), `
-          <p>
-            ${escapeHTML(t("Заявка"))} №${escapeHTML(topup.id ?? topup.topup_id ?? "—")}
-            ${escapeHTML(t("создана на сумму"))}
-            <b>${money(amount)} ${escapeHTML(t("сум"))}</b>.
-          </p>
-
-          ${
-            requisitesText
-              ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHTML(requisitesText)}</p>`
-              : `<p>${escapeHTML(t("Реквизиты не получены от сервера."))}
-                 ${escapeHTML(t("Обратитесь в поддержку."))}</p>`
-          }
-
-          <button class="primary-button" id="topupClose">
-            ${escapeHTML(t("Понятно"))}
-          </button>
+          <div class="topup-created-details">
+            <p>
+              Заявка <b>#${escapeHTML(topupId)}</b> создана.
+            </p>
+            <p>
+              Сумма:
+              <b id="topupCopyAmountValue">${money(amount)} ${escapeHTML(t("сум"))}</b>
+              <button class="self-recipient-button" id="copyTopupAmount" type="button">Копировать сумму</button>
+            </p>
+            ${
+              cardNumber
+                ? `<p>Карта: <b>${escapeHTML(cardType || "UZCARD")}</b></p>
+                   <p>Номер карты: <b id="topupCardNumber">${escapeHTML(cardNumber)}</b>
+                   <button class="self-recipient-button" id="copyTopupCard" type="button">Копировать номер</button></p>`
+                : ""
+            }
+            ${
+              recipientName
+                ? `<p>Получатель: <b>${escapeHTML(recipientName)}</b></p>`
+                : ""
+            }
+            ${
+              !cardNumber && requisitesText
+                ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHTML(requisitesText)}</p>`
+                : ""
+            }
+            <p class="section-description">${escapeHTML(receiptInstruction)}</p>
+            ${
+              botUrl
+                ? `<button class="primary-button" id="sendTopupReceipt" type="button">Открыть бота и отправить чек</button>`
+                : `<p>Ссылка на бота не получена. Откройте @GoldStar_uz_bot и отправьте чек по заявке #${escapeHTML(topupId)}.</p>`
+            }
+            <button class="self-recipient-button" id="topupClose" type="button">Понятно</button>
+          </div>
         `);
+
+        $("#copyTopupAmount")?.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(String(amount));
+            toast("Сумма скопирована.");
+          } catch (_) {
+            toast("Не удалось скопировать сумму.");
+          }
+        });
+
+        $("#copyTopupCard")?.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(cardNumber);
+            toast("Номер карты скопирован.");
+          } catch (_) {
+            toast("Не удалось скопировать номер карты.");
+          }
+        });
+
+        $("#sendTopupReceipt")?.addEventListener("click", () => {
+          if (tg?.openTelegramLink) {
+            tg.openTelegramLink(botUrl);
+          } else {
+            window.open(botUrl, "_blank", "noopener");
+          }
+        });
 
         $("#topupClose")?.addEventListener("click", closeModal);
 
@@ -1954,6 +1858,16 @@
     const detailsButton = $("#detailsButton");
     if (detailsButton) {
       detailsButton.textContent = t(CATEGORY_INFO.stars.title);
+    }
+
+    try {
+      const publicConfig = await api("/public-config");
+      const botUsername = String(publicConfig?.bot_username || "")
+        .trim()
+        .replace(/^@/, "");
+      if (botUsername) window.GOLD_STAR_BOT_USERNAME = botUsername;
+    } catch (error) {
+      console.warn("Не удалось загрузить публичные настройки Gold Star:", error);
     }
 
     try {
