@@ -220,6 +220,11 @@ def approve_topup(
     if topup["status"] != "pending":
         raise ValueError("Заявка уже обработана")
 
+    if not topup.get("receipt_file_id"):
+        raise ValueError(
+            "Нельзя подтвердить пополнение до получения чека"
+        )
+
     result = payments.approve_topup_once(
         topup_id,
         admin_id,
@@ -290,6 +295,11 @@ def reject_topup(
 
 
 def send_topup_to_admins(topup_id: int) -> None:
+    """
+    Уведомляет администраторов о новой заявке.
+    Кнопки подтверждения появляются только после получения чека.
+    """
+
     topup = payments.get_topup(int(topup_id))
 
     if not topup or topup["status"] != "pending":
@@ -297,30 +307,48 @@ def send_topup_to_admins(topup_id: int) -> None:
 
     user_id = int(topup["user_id"])
     amount = int(topup["amount_uzs"])
-    receipt = topup["receipt_file_id"]
+    receipt = topup.get("receipt_file_id")
+
+    card_type = str(
+        getattr(config, "TOPUP_CARD_TYPE", "UZCARD") or "UZCARD"
+    ).strip()
+    card_number = str(
+        getattr(config, "TOPUP_CARD_NUMBER", "") or ""
+    ).strip()
+    recipient_name = str(
+        getattr(config, "TOPUP_RECIPIENT_NAME", "") or ""
+    ).strip()
+    legacy_requisites = str(
+        getattr(config, "TOPUP_REQUISITES", "") or ""
+    ).strip()
 
     text = (
-        "<b>Новое пополнение баланса</b>\n\n"
-        f"Номер заявки: <code>#{topup_id}</code>\n"
-        f"Пользователь: <code>{user_id}</code>\n"
-        f"Сумма: <b>{h(uzs(amount))}</b>\n"
-        "Статус: ожидает проверки"
+        "<b>Новое пополнение баланса</b>\\n\\n"
+        f"Номер заявки: <code>#{topup_id}</code>\\n"
+        f"Пользователь: <code>{user_id}</code>\\n"
+        f"Сумма: <b>{h(uzs(amount))}</b>\\n"
+        f"Карта: <b>{h(card_type)}</b>\\n"
+        f"Номер карты: <code>{h(card_number or legacy_requisites or 'не задан')}</code>\\n"
+        f"Получатель: <b>{h(recipient_name or 'не задан')}</b>\\n"
+        f"Статус: {'чек получен, ожидает проверки' if receipt else 'ожидает чек от пользователя'}"
     )
 
     from telebot import types
 
-    markup = _keyboard([
-        [
-            types.InlineKeyboardButton(
-                "Подтвердить",
-                callback_data=f"adm:topup:approve:{topup_id}",
-            ),
-            types.InlineKeyboardButton(
-                "Отклонить",
-                callback_data=f"adm:topup:reject:{topup_id}",
-            ),
-        ]
-    ])
+    markup = None
+    if receipt:
+        markup = _keyboard([
+            [
+                types.InlineKeyboardButton(
+                    "Подтвердить",
+                    callback_data=f"adm:topup:approve:{topup_id}",
+                ),
+                types.InlineKeyboardButton(
+                    "Отклонить",
+                    callback_data=f"adm:topup:reject:{topup_id}",
+                ),
+            ]
+        ])
 
     for admin_id in config.ADMIN_IDS:
         try:
@@ -336,7 +364,6 @@ def send_topup_to_admins(topup_id: int) -> None:
                 bot.send_message(
                     int(admin_id),
                     text,
-                    reply_markup=markup,
                     parse_mode="HTML",
                 )
         except Exception:
@@ -344,8 +371,6 @@ def send_topup_to_admins(topup_id: int) -> None:
                 "Ошибка отправки заявки администратору"
             )
 
-
-# -------------------- Заказы --------------------
 
 def get_orders(
     admin_id: int,
