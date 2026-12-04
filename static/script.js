@@ -832,6 +832,40 @@
 
     return quantity !== "" ? `${quantity}` : title;
   }
+
+  function giftAnimationPath(product) {
+    const title = productTitle(product).toLowerCase();
+    const entries = [
+      [/heart|сердц/, "gift_5170145012310081615"],
+      [/teddy|мишка|медвед/, "gift_5170233102089322756"],
+      [/^gift$|подарок/, "gift_5170250947678437525"],
+      [/rose|роза/, "gift_5168103777563050263"],
+      [/cake|торт/, "gift_5170144170496491616"],
+      [/bouquet|букет/, "gift_5170314324215857265"],
+      [/rocket|ракета/, "gift_5170564780938756245"],
+      [/trophy|кубок/, "gift_5168043875654172773"],
+      [/ring|кольцо/, "gift_5170690322832818290"],
+      [/diamond|алмаз|бриллиант/, "gift_5170521118301225164"]
+    ];
+    const match = entries.find(([pattern]) => pattern.test(title));
+    return match ? `/static/gifts/${match[1]}.json` : "";
+  }
+
+  function mountGiftAnimations(root = document) {
+    if (!window.lottie || !root) return;
+    root.querySelectorAll("[data-gift-animation]").forEach((element) => {
+      if (element.dataset.animationMounted === "1") return;
+      element.dataset.animationMounted = "1";
+      window.lottie.loadAnimation({
+        container: element,
+        renderer: "svg",
+        loop: true,
+        autoplay: true,
+        path: element.dataset.giftAnimation
+      });
+    });
+  }
+
   function renderProducts() {
     const container = $("#products");
     if (!container) return;
@@ -901,7 +935,7 @@
         const visual = getProductVisual(product);
         return `
           <button class="product-card gift-product-card" type="button" data-product-index="${index}">
-            <span class="gift-product-art" aria-hidden="true">${visual}</span>
+            <span class="gift-product-art" aria-hidden="true" ${giftAnimationPath(product) ? `data-gift-animation="${giftAnimationPath(product)}"` : ""}>${giftAnimationPath(product) ? "" : visual}</span>
             <span class="gift-product-name">${escapeHTML(title)}</span>
             <span class="gift-product-price">${priceHTML}</span>
           </button>
@@ -932,6 +966,7 @@
         if (product) openProduct(product);
       });
     });
+    mountGiftAnimations(container);
   }
 
   async function loadProducts() {
@@ -1053,6 +1088,10 @@
         <div class="purchase-visual" aria-hidden="true">
           ${
             (() => {
+              const animationPath = state.category === "gifts" ? giftAnimationPath(product) : "";
+              if (animationPath) {
+                return `<span class="gift-modal-animation" data-gift-animation="${animationPath}" aria-label="${escapeHTML(title)}"></span>`;
+              }
               const imageUrl = String(
                 product.image_url || product.image || product.photo_url || product.sticker_url || ""
               ).trim();
@@ -1104,6 +1143,7 @@
 
               </div>
     `);
+    mountGiftAnimations($("#modalContent") || document);
 
     const recipientInput = $("#orderRecipient");
     const buyButton = $("#confirmOrder");
