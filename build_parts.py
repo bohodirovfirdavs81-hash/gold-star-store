@@ -1,26 +1,49 @@
 # -*- coding: utf-8 -*-
-"""Сборка больших исходников Gold Star из частей перед запуском на Render."""
+"""
+Gold Star — проверка готовых объединённых файлов перед запуском Render.
+Отдельные файлы .part1 и .part2 больше не используются.
+"""
+
 from pathlib import Path
+import sys
 
 ROOT = Path(__file__).resolve().parent
-PARTS = {
-    'bot.py': ['bot.part1.py', 'bot.part2.py'],
-    'static/script.js': ['static/script.part1.js', 'static/script.part2.js'],
-    'static/style.css': ['static/style.part1.css', 'static/style.part2.css'],
-}
+
+REQUIRED_FILES = [
+    "bot.py",
+    "static/index.html",
+    "static/script.js",
+    "static/style.css",
+]
+
 
 def main():
-    for destination, sources in PARTS.items():
-        target = ROOT / destination
-        target.parent.mkdir(parents=True, exist_ok=True)
-        content = []
-        for source in sources:
-            part = ROOT / source
-            if not part.is_file():
-                raise FileNotFoundError(f"Не найдена часть исходника: {source}")
-            content.append(part.read_text(encoding="utf-8"))
-        target.write_text("".join(content), encoding="utf-8")
-        print(f"Собран {destination}")
+    missing = []
+
+    for relative_path in REQUIRED_FILES:
+        file_path = ROOT / relative_path
+
+        if not file_path.is_file():
+            missing.append(relative_path)
+            continue
+
+        if file_path.stat().st_size == 0:
+            missing.append(relative_path)
+            continue
+
+        print(f"[OK] Найден файл: {relative_path}")
+
+    if missing:
+        print("\n[ОШИБКА] Не найдены или пустые файлы:")
+
+        for name in missing:
+            print(f" - {name}")
+
+        sys.exit(1)
+
+    print("\nGold Star: все объединённые файлы найдены.")
+    print("Сборка может продолжаться.")
+
 
 if __name__ == "__main__":
     main()
