@@ -1501,7 +1501,7 @@ button:focus-visible {
   }
 
   .category-art {
-    font-size: 36px;
+font-size: 36px;
   }
 
   .product-card {
@@ -1798,8 +1798,7 @@ body {
 }
 
 #products .stars-product-icon {
-
-display: inline-flex;
+  display: inline-flex;
   flex: 0 0 23px;
   width: 23px;
   height: 23px;
