@@ -1798,7 +1798,8 @@
       `<div class="loading">${escapeHTML(t("Загрузка истории..."))}</div>`;
 
     const statusText = value => {
-      const status = String(value || "").toLowerCase();
+
+const status = String(value || "").toLowerCase();
 
       const labels = {
         pending: "Ожидает подтверждения",
