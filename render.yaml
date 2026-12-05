@@ -2,14 +2,21 @@ services:
   - type: web
     name: gold-star-store
     runtime: python
+
     buildCommand: pip install -r requirements.txt && python build_parts.py
+
     startCommand: gunicorn bot:app --workers 1 --threads 8
+
     healthCheckPath: /health
+
     plan: free
+
     envVars:
       - key: GSS_REQUIRE_DATABASE_URL
         value: "true"
+
       - key: DATABASE_URL
         sync: false
+
       - key: DATABASE_INIT_ALLOWED
         sync: false
