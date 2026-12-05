@@ -1127,7 +1127,7 @@
       $("#paystarsConfirm")?.addEventListener("click", async event => {
         const confirmButton = event.currentTarget;
         confirmButton.disabled = true;
-        confirmButton.textContent = "Отправляем заказ...";
+confirmButton.textContent = "Отправляем заказ...";
         try {
           let result = await api("/paystars/confirm", {
             method: "POST",
@@ -1798,8 +1798,7 @@
       `<div class="loading">${escapeHTML(t("Загрузка истории..."))}</div>`;
 
     const statusText = value => {
-
-const status = String(value || "").toLowerCase();
+      const status = String(value || "").toLowerCase();
 
       const labels = {
         pending: "Ожидает подтверждения",
