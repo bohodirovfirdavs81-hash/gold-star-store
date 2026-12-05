@@ -1350,7 +1350,7 @@ def process_topup_amount(message):
         return
 
     try:
-        amount = int(
+amount = int(
             message.text.strip()
             .replace(" ", "")
             .replace(",", "")
@@ -1798,8 +1798,7 @@ def admin_callback(call):
                 return
 
             admin.change_order_status(
-
-admin_id,
+                admin_id,
                 order_id,
                 status,
                 "Изменено через Telegram",
