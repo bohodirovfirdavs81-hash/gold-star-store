@@ -1074,11 +1074,129 @@
     return id ? String(id) : "";
   }
 
+  async function beginPayStarsPurchase(product, recipient, button) {
+    const productIdValue = productId(product);
+    button.disabled = true;
+    button.textContent = "Проверяем получателя...";
+    try {
+      const checked = await api("/paystars/verify", {
+        method: "POST",
+        body: JSON.stringify({ product_id: productIdValue, recipient })
+      });
+      const price = Number(checked.price_uzs);
+      if (!Number.isSafeInteger(price) || price <= 0) {
+        throw new Error("Не удалось рассчитать цену заказа.");
+      }
+      const balance = getBalance(state.profile || {});
+      const bonusBalance = Math.max(0, Number(state.profile?.wallet?.bonus_uzs ?? state.profile?.bonus_uzs ?? 0) || 0);
+      const bonusEligible = product.bonus_eligible === undefined || Number(product.bonus_eligible) === 1;
+      const bonusToUse = bonusEligible ? Math.min(bonusBalance, Math.floor(price / 2)) : 0;
+      const mainBalanceRequired = price - bonusToUse;
+      const photo = /^https:\/\//i.test(String(checked.photo_url || ""))
+        ? `<img src="${escapeHTML(checked.photo_url)}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`
+        : `<div style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(155,85,255,.18);font-size:26px">${escapeHTML((checked.nickname || "T").slice(0,1).toUpperCase())}</div>`;
+      const description = checked.kind === "stars"
+        ? `${Number(checked.quantity).toLocaleString("ru-RU")} Telegram Stars`
+        : `Telegram Premium · ${checked.months} мес.`;
+      openModal("Подтверждение заказа", `
+        <div style="display:flex;align-items:center;gap:14px;margin:14px 0 18px">
+          ${photo}
+          <div style="min-width:0">
+            <b style="display:block;overflow-wrap:anywhere">${escapeHTML(checked.nickname || "Telegram пользователь")}</b>
+            <span style="opacity:.78">@${escapeHTML(checked.username)}</span>
+            <small style="display:block;opacity:.7;margin-top:4px">Получатель проверен через PayStars</small>
+          </div>
+        </div>
+        <div class="purchase-receipt">
+          <p>Товар: <b>${escapeHTML(description)}</b></p>
+          <p>Стоимость заказа: <b>${money(price)} сум</b></p>
+          ${bonusToUse > 0 ? `<p>Оплата бонусами: <b>${money(bonusToUse)} сум</b></p>` : ""}
+          <p>С основного баланса: <b>${money(mainBalanceRequired)} сум</b></p>
+          <p>Курс ЦБ: <b>${escapeHTML(String(checked.fx_rate))} сум/USD</b></p>
+          <p>Статус Premium: <b>${checked.premium_active ? "активен" : "не активен"}</b></p>
+          <p>Наценка Gold Star: <b>10%</b></p>
+          <p>Ваш баланс: <b>${money(balance)} сум</b></p>
+          ${balance < mainBalanceRequired ? `<p style="color:#ff8b8b">Не хватает: <b>${money(mainBalanceRequired-balance)} сум</b></p>` : ""}
+          <small style="opacity:.7">Цена рассчитана по текущему USD quote PayStars и курсу ЦБ от ${escapeHTML(checked.fx_date)}. Проверка действует около 3 минут.</small>
+        </div>
+        ${balance < mainBalanceRequired ? `<button class="primary-button" id="paystarsTopup" type="button">Пополнить баланс</button>` : `<button class="primary-button" id="paystarsConfirm" type="button">Подтвердить и купить</button>`}
+        <button class="purchase-topup-button" id="paystarsCancel" type="button" style="display:block;width:100%;margin-top:10px">Отмена</button>
+      `);
+      $("#paystarsCancel")?.addEventListener("click", closeModal);
+      $("#paystarsTopup")?.addEventListener("click", () => { closeModal(); openTopup(); });
+      $("#paystarsConfirm")?.addEventListener("click", async event => {
+        const confirmButton = event.currentTarget;
+        confirmButton.disabled = true;
+        confirmButton.textContent = "Отправляем заказ...";
+        try {
+          let result = await api("/paystars/confirm", {
+            method: "POST",
+            body: JSON.stringify({ verification_id: checked.verification_id })
+          });
+          const paymentInfo = result;
+          const localOrderId = result.order_id;
+          if (localOrderId != null && result.status !== "delivered") {
+            for (let attempt = 0; attempt < 3; attempt++) {
+              const waitSeconds = Math.max(1, Math.min(10, Number(result.retry_after_seconds) || 2));
+              await new Promise(resolve => setTimeout(resolve, waitSeconds * 1000));
+              try {
+                result = await api(`/paystars/orders/${encodeURIComponent(localOrderId)}/sync`);
+              } catch (_) {
+                break;
+              }
+              if (["delivered", "completed", "failed", "refunded"].includes(String(result.status || "").toLowerCase())) break;
+            }
+          }
+          await loadProfile().catch(() => {});
+          const status = String(result.status || "processing").toLowerCase();
+          const label = status === "delivered" || status === "completed"
+            ? "Доставлен"
+            : status === "failed" || status === "refunded"
+              ? "Не выполнен — средства возвращены"
+              : "В процессе обработки";
+          closeModal();
+          openModal("Заказ Gold Star", `
+            <div class="purchase-success">
+              <h4>${escapeHTML(description)}</h4>
+              <div class="purchase-receipt">
+                <p>Получатель: <b>@${escapeHTML(checked.username)}</b></p>
+                <p>Стоимость заказа: <b>${money(price)} сум</b></p>
+                <p>С основного баланса: <b>${money(Number(paymentInfo.balance_used_uzs ?? result.balance_used_uzs ?? price))} сум</b></p>
+                <p>Оплачено бонусами: <b>${money(Number(paymentInfo.bonus_used_uzs ?? result.bonus_used_uzs ?? 0))} сум</b></p>
+                <p>Номер заказа: <b>${escapeHTML(localOrderId ?? "—")}</b></p>
+                <p>Статус: <b>${escapeHTML(label)}</b></p>
+                ${result.txid ? `<p>TxID: <b style="overflow-wrap:anywhere">${escapeHTML(result.txid)}</b></p>` : ""}
+              </div>
+              <p class="purchase-status">Спасибо за покупку в Gold Star!</p>
+              <button class="primary-button" id="paystarsDone" type="button">Готово</button>
+            </div>
+          `);
+          $("#paystarsDone")?.addEventListener("click", closeModal);
+        } catch (error) {
+          toast(error.message);
+          confirmButton.disabled = false;
+          confirmButton.textContent = "Подтвердить и купить";
+          if (error.subscription) showSubscriptionNotice();
+        }
+      });
+    } catch (error) {
+      toast(error.message);
+      if (error.subscription) showSubscriptionNotice();
+    } finally {
+      if (button && button.isConnected) {
+        button.disabled = false;
+        button.textContent = "Купить";
+      }
+    }
+  }
+
   function openProduct(product) {
     const id = productId(product);
     const title = productTitle(product);
+
+  const isPayStars = ["stars", "premium"].includes(state.category);
     const price = Number(productPrice(product));
-    const unitPrice = Number.isFinite(price) ? price : null;
+    const unitPrice = isPayStars ? null : (Number.isFinite(price) ? price : null);
     const visual = getProductVisual(product);
     const initialBalance = getBalance(state.profile || {});
 
@@ -1155,11 +1273,11 @@
     function updatePurchaseSummary() {
       const total = unitPrice;
       const balance = getBalance(state.profile || {});
-      const enough = total != null && balance >= total;
+      const enough = isPayStars || (total != null && balance >= total);
       if (totalEl) {
-        totalEl.textContent = total == null
-          ? "Цена уточняется"
-          : money(total) + " сум";
+        totalEl.textContent = isPayStars
+          ? "После проверки получателя"
+          : total == null ? "Цена уточняется" : money(total) + " сум";
       }
 
       if (balanceEl) {
@@ -1169,20 +1287,22 @@
       }
 
       if (shortageEl) {
-        shortageEl.classList.toggle("hidden", total == null || enough);
+        shortageEl.classList.toggle("hidden", isPayStars || total == null || enough);
         shortageEl.textContent =
-          total == null || enough
+          isPayStars || total == null || enough
             ? ""
             : "Не хватает: " + money(total - balance) + " сум";
       }
 
       if (buyButton) {
-        buyButton.disabled = total == null || !enough;
+        buyButton.disabled = isPayStars
+          ? !recipientInput?.value.trim()
+          : total == null || !enough;
       }
 
       if (topupButton) {
-        topupButton.classList.toggle("hidden", total == null || enough);
-        if (total != null && !enough) {
+        topupButton.classList.toggle("hidden", isPayStars || total == null || enough);
+        if (!isPayStars && total != null && !enough) {
           topupButton.textContent =
             "Пополнить на " + money(total - balance) + " сум";
         }
@@ -1194,8 +1314,8 @@
     $("#sendToSelf")?.addEventListener("click", () => {
       const recipient = getTelegramRecipient();
 
-      if (!recipient) {
-        toast("Не удалось определить ваш Telegram username. Введите его вручную.");
+      if (!recipient || (["stars", "premium"].includes(state.category) && /^\d+$/.test(recipient))) {
+        toast("Для автоматической покупки нужен Telegram username. Введите его вручную.");
         recipientInput?.focus();
         return;
       }
@@ -1225,6 +1345,11 @@
 
       if (id == null) {
         toast("У товара отсутствует ID.");
+        return;
+      }
+
+      if (isPayStars) {
+        await beginPayStarsPurchase(product, recipient, button);
         return;
       }
 
@@ -1894,7 +2019,9 @@
           ["Номер карты", raw.card_number],
           ["Получатель платежа", raw.recipient_name],
           ["Описание", raw.description ?? raw.comment],
-          ["ID заказа партнёра", raw.partner_order_id ?? raw.provider_order_id]
+          ["ID заказа партнёра", raw.partner_order_id ?? raw.provider_order_id ?? raw.paystars_order_id],
+          ["Статус PayStars", raw.paystars_status],
+          ["PayStars TxID", raw.paystars_txid]
         ].filter(([label, value]) => value !== undefined && value !== null && value !== "");
 
         const statusCode = String(item.statusCode || "").toLowerCase();
@@ -1931,15 +2058,32 @@
           `;
         }).join("");
 
+        const canSyncPayStars = Boolean(raw.paystars_kind) && ["processing", "pending"].includes(String(raw.status || "").toLowerCase());
         openModal("Подробности операции", `
           <div class="history-details">
             ${detailsHTML}
-            <button class="primary-button" id="historyDetailsClose" type="button" style="margin-top:16px;width:100%">
+            ${canSyncPayStars ? `<button class="primary-button" id="historyPaystarsSync" type="button" style="margin-top:16px;width:100%">Обновить статус заказа</button>` : ""}
+            <button class="purchase-topup-button" id="historyDetailsClose" type="button" style="margin-top:10px;width:100%">
               Закрыть
             </button>
           </div>
         `);
         $("#historyDetailsClose")?.addEventListener("click", closeModal);
+        $("#historyPaystarsSync")?.addEventListener("click", async event => {
+          const syncButton = event.currentTarget;
+          syncButton.disabled = true;
+          syncButton.textContent = "Проверяем...";
+          try {
+            await api(`/paystars/orders/${encodeURIComponent(raw.id)}/sync`);
+            await loadHistory();
+            closeModal();
+            toast("Статус заказа обновлён.");
+          } catch (error) {
+            toast(error.message);
+            syncButton.disabled = false;
+            syncButton.textContent = "Обновить статус заказа";
+          }
+        });
       };
 
       list.querySelectorAll("[data-history-index]").forEach(element => {
