@@ -2,7 +2,7 @@ services:
   - type: web
     name: gold-star-store
     runtime: python
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements.txt && python build_parts.py
     startCommand: gunicorn bot:app --workers 1 --threads 8
     healthCheckPath: /health
     plan: free
