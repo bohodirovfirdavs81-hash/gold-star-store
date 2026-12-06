@@ -23,6 +23,7 @@ import database as db
 import shop
 import payments
 import admin
+import paystars
 
 
 logger = logging.getLogger(__name__)
@@ -521,6 +522,355 @@ def public_config():
         ).strip().lstrip("@"),
         "support_username": "GoldStar_help",
     })
+
+
+# --------------------------------------------------
+# PAYSTARS: ПРОВЕРКА, ПОКУПКА И СИНХРОНИЗАЦИЯ
+# --------------------------------------------------
+
+@api.post("/paystars/verify")
+@require_telegram_user
+def paystars_verify():
+    data = _body()
+    user_id = _user_id()
+    try:
+        if not getattr(config, "PAYSTARS_API_KEY", ""):
+            return error("PayStars пока не настроен на сервере", 503)
+        if not db.check_and_record_rate_limit(f"paystars-verify:{user_id}", 12, 60):
+            return error("Слишком много проверок. Подождите минуту.", 429)
+        active_order = db.q_one(
+            "SELECT id FROM wallet_orders WHERE user_id = ? AND paystars_kind IN ('stars','premium') AND status = 'processing' ORDER BY id DESC LIMIT 1",
+            (user_id,),
+        )
+        if active_order:
+            return error("У вас уже есть заказ PayStars в обработке. Сначала обновите его статус в истории.", 409)
+
+        product_id = _positive_int(data.get("product_id"), "product_id", maximum=100000000)
+        product = shop.get_product(product_id)
+        if not product or not product.get("is_active", product.get("active", 1)):
+            return error("Товар недоступен", 404)
+        kind = str(product.get("category_slug") or "").lower()
+        if kind not in ("stars", "premium"):
+            return error("Этот товар не относится к PayStars", 400)
+
+        recipient = str(data.get("recipient") or "").strip().lstrip("@")
+        if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", recipient):
+            return error("Укажите корректный Telegram username получателя", 400)
+        username = recipient.lower()
+
+        sku = str(product.get("sku") or "").lower()
+        title = str(product.get("title") or "")
+        if kind == "stars":
+            match = re.search(r"(?:^|_)(\d{1,5})$", sku) or re.search(r"\b(\d{1,5})\b", title)
+            if not match:
+                return error("Не удалось определить количество Stars в товаре", 400)
+            quantity = int(match.group(1))
+            if quantity < 1 or quantity > 100000:
+                return error("Недопустимое количество Stars", 400)
+            months = None
+        else:
+            match = re.search(r"(?:^|_)(3|6|12)m?$", sku) or re.search(r"\b(3|6|12)\s*(?:мес|month)", title, re.I)
+            if not match:
+                return error("Premium поддерживает периоды 3, 6 или 12 месяцев", 400)
+            months = int(match.group(1))
+            if months not in (3, 6, 12):
+                return error("Недопустимый период Premium", 400)
+            quantity = None
+
+        checked = paystars.check_username(username, kind)
+        if not bool(checked.get("valid")) or not checked.get("verification_token"):
+            if kind == "premium" and checked.get("premium_active"):
+                return error("У получателя уже активен Telegram Premium", 422)
+            return error("PayStars не подтвердил этого получателя. Проверьте username.", 422)
+
+        quote_usd = paystars.quote(kind, username, quantity=quantity, months=months)
+        fx_rate, fx_date = paystars.cbu_usd_rate()
+        from decimal import Decimal, ROUND_CEILING
+        markup = Decimal(str(getattr(config, "PAYSTARS_MARKUP_PERCENT", 10)))
+        price_uzs = int((quote_usd * fx_rate * (Decimal("1") + markup / Decimal("100"))).quantize(Decimal("1"), rounding=ROUND_CEILING))
+        if price_uzs <= 0 or price_uzs > 2_000_000_000:
+            return error("Рассчитанная цена выходит за допустимые пределы", 422)
+
+        verification_id = __import__("uuid").uuid4().hex
+        idempotency_key = "gssps_" + __import__("uuid").uuid4().hex
+        expires_in = min(180, max(30, int(checked.get("verification_expires_in") or 180)))
+        expires_at = time.time() + expires_in
+        db.execute(
+            """INSERT INTO paystars_verifications
+               (id, user_id, product_id, username, kind, quantity, months, nickname,
+                photo_url, premium_active, verification_token, usd_quote, fx_rate,
+                fx_date, price_uzs, idempotency_key, status, expires_at, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)""",
+            (verification_id, user_id, product_id, username, kind, quantity, months,
+             str(checked.get("nickname") or "")[:160], str(checked.get("photo_url") or "")[:1000],
+             1 if checked.get("premium_active") else 0, str(checked["verification_token"]),
+             str(quote_usd), str(fx_rate), fx_date, price_uzs, idempotency_key,
+             expires_at, db.now()),
+        )
+        return success({
+            "verification_id": verification_id,
+            "kind": kind,
+            "username": username,
+            "nickname": str(checked.get("nickname") or "Telegram пользователь"),
+            "photo_url": str(checked.get("photo_url") or ""),
+            "premium_active": bool(checked.get("premium_active")),
+            "quantity": quantity,
+            "months": months,
+            "price_uzs": price_uzs,
+            "fx_rate": str(fx_rate),
+            "fx_date": fx_date,
+            "usd_quote": str(quote_usd),
+            "markup_percent": int(markup),
+            "expires_in": expires_in,
+        })
+    except ValueError as exc:
+        return error(str(exc), 400)
+    except paystars.PayStarsError as exc:
+        logger.warning("PayStars verify error: %s", exc.code)
+        return error(str(exc), exc.status)
+    except shop.ShopError as exc:
+        return error(str(exc), 400)
+    except Exception:
+        logger.exception("PayStars verification failed")
+        return error("Не удалось проверить получателя. Повторите позже.", 500)
+
+
+@api.post("/paystars/confirm")
+@require_telegram_user
+def paystars_confirm():
+    data = _body()
+    user_id = _user_id()
+    verification_id = str(data.get("verification_id") or "").strip()
+    if not verification_id or len(verification_id) > 80:
+        return error("Проверка получателя не найдена", 400)
+    if not getattr(config, "PAYSTARS_PURCHASES_ENABLED", False):
+        return error("Покупки PayStars временно выключены. Сначала завершите проверку интеграции с владельцем аккаунта.", 503)
+
+    verification = db.q_one(
+        "SELECT * FROM paystars_verifications WHERE id = ? AND user_id = ?",
+        (verification_id, user_id),
+    )
+    if not verification:
+        return error("Проверка получателя не найдена", 404)
+    verification = dict(verification)
+
+    existing_order = db.q_one(
+        "SELECT * FROM wallet_orders WHERE user_id = ? AND idempotency_key = ?",
+        (user_id, verification["idempotency_key"]),
+    )
+    if existing_order:
+        order = dict(existing_order)
+        if order.get("status") in ("delivered", "refunded"):
+            return success({
+                "order_id": int(order["id"]), "status": order["status"],
+                "balance_used_uzs": int(order.get("balance_used_uzs") or 0),
+                "bonus_used_uzs": int(order.get("bonus_used_uzs") or 0),
+                "txid": order.get("paystars_txid"),
+            }, "Статус заказа уже окончательный")
+    else:
+        if verification["status"] != "pending" or float(verification["expires_at"] or 0) < time.time():
+            return error("Проверка получателя истекла. Начните проверку заново.", 409)
+        kind = str(verification["kind"])
+        request_payload = {
+            "username": verification["username"],
+            "verification_token": verification["verification_token"],
+            "currency": "USD",
+            "max_usd": float(verification["usd_quote"]),
+        }
+        if kind == "stars":
+            request_payload["quantity"] = int(verification["quantity"])
+        else:
+            request_payload["months"] = int(verification["months"])
+        import json as _json
+        try:
+            order = shop.create_paystars_wallet_order(
+                user_id=user_id,
+                product_id=int(verification["product_id"]),
+                recipient=str(verification["username"]),
+                total_price_uzs=int(verification["price_uzs"]),
+                verification_id=verification_id,
+                idempotency_key=str(verification["idempotency_key"]),
+                paystars_kind=kind,
+                request_json=_json.dumps(request_payload, ensure_ascii=False, separators=(",", ":")),
+                verification_token=str(verification["verification_token"]),
+                usd_quote=str(verification["usd_quote"]),
+                fx_rate=str(verification["fx_rate"]),
+                fx_date=str(verification["fx_date"]),
+            )
+        except shop.ShopError as exc:
+            return error(str(exc), 400)
+
+    # Если внешний запрос уже был отправлен, повторяем строго с тем же payload и ключом.
+    if order.get("paystars_order_id"):
+        return success({
+            "order_id": int(order["id"]), "status": order.get("status") or "processing",
+            "balance_used_uzs": int(order.get("balance_used_uzs") or 0),
+            "bonus_used_uzs": int(order.get("bonus_used_uzs") or 0),
+            "retry_after_seconds": 2,
+        }, "Заказ уже зарегистрирован")
+
+    try:
+        import json as _json
+        payload = _json.loads(order.get("paystars_request_json") or "{}")
+        result = paystars.buy(
+            str(order.get("paystars_kind") or verification["kind"]),
+            payload,
+            str(order.get("paystars_idempotency_key") or verification["idempotency_key"]),
+        )
+        provider_order_id = result.get("order_id")
+        provider_status = str(result.get("status") or "processing").lower()
+        txid = str(result.get("txid") or result.get("transaction_id") or "")[:200]
+        db.execute(
+            """UPDATE wallet_orders SET paystars_order_id = ?, paystars_status = ?, paystars_txid = ?,
+               status = 'processing', updated_at = ? WHERE id = ? AND user_id = ?""",
+            (str(provider_order_id) if provider_order_id is not None else None, provider_status, txid, db.now(), int(order["id"]), user_id),
+        )
+        _sync_paystars_local_order(int(order["id"]), user_id, result)
+        updated_order = shop.get_wallet_order(int(order["id"])) or order
+        return success({
+            "order_id": int(order["id"]),
+            "status": str(updated_order.get("status") or "processing"),
+            "balance_used_uzs": int(updated_order.get("balance_used_uzs") or 0),
+            "bonus_used_uzs": int(updated_order.get("bonus_used_uzs") or 0),
+            "retry_after_seconds": 2,
+            "txid": updated_order.get("paystars_txid"),
+        }, "Заказ отправлен в PayStars", 201)
+    except paystars.PayStarsError as exc:
+        logger.warning("PayStars purchase response: %s", exc.code)
+        if not exc.uncertain:
+            try:
+                refunded = shop.refund_paystars_wallet_order_once(int(order["id"]), str(exc))
+                db.execute(
+                    "UPDATE wallet_orders SET paystars_status = ?, updated_at = ? WHERE id = ?",
+                    ("failed", db.now(), int(order["id"])),
+                )
+                final_order = shop.get_wallet_order(int(order["id"])) or refunded
+                return success({
+                    "order_id": int(order["id"]),
+                    "status": "refunded",
+                    "balance_used_uzs": int(final_order.get("balance_used_uzs") or 0),
+                    "bonus_used_uzs": int(final_order.get("bonus_used_uzs") or 0),
+                    "txid": final_order.get("paystars_txid"),
+                }, "Покупка не выполнена. Средства возвращены на баланс.")
+            except Exception:
+                logger.exception("PayStars order refund failed")
+        return success({
+            "order_id": int(order["id"]),
+            "status": "processing",
+            "balance_used_uzs": int(order.get("balance_used_uzs") or 0),
+            "bonus_used_uzs": int(order.get("bonus_used_uzs") or 0),
+            "retry_after_seconds": 5,
+        }, "Ответ PayStars ожидается. Не создавайте новый заказ — обновите статус этого заказа.", 202)
+    except Exception:
+        logger.exception("PayStars confirm failed")
+        return success({
+            "order_id": int(order["id"]), "status": "processing",
+            "balance_used_uzs": int(order.get("balance_used_uzs") or 0),
+            "bonus_used_uzs": int(order.get("bonus_used_uzs") or 0),
+            "retry_after_seconds": 5,
+        }, "Заказ сохранён. Проверьте его статус позже.", 202)
+
+
+def _sync_paystars_local_order(order_id: int, user_id: int, provider_result=None):
+    order = shop.get_wallet_order(order_id)
+    if not order or int(order["user_id"]) != int(user_id):
+        return None
+    result = provider_result
+    provider_id = order.get("paystars_order_id")
+    if provider_id:
+        try:
+            result = paystars.order_status(provider_id)
+        except paystars.PayStarsError as exc:
+            logger.warning("PayStars status lookup deferred: %s", exc.code)
+            return order
+    if not isinstance(result, dict):
+        return order
+    status = str(result.get("status") or order.get("paystars_status") or "processing").lower()
+    txid = str(result.get("txid") or result.get("transaction_id") or result.get("hash") or order.get("paystars_txid") or "")[:200]
+    if status in ("completed", "complete", "success", "delivered"):
+        local_status = "delivered"
+        with db.tx() as conn:
+            conn.execute(
+                """UPDATE wallet_orders SET status = 'delivered', paystars_status = ?, paystars_txid = ?,
+                   updated_at = ? WHERE id = ? AND user_id = ? AND status IN ('processing','paid')""",
+                (status, txid, db.now(), order_id, user_id),
+            )
+    elif status in ("failed", "error", "cancelled", "canceled", "rejected"):
+        local_status = "refunded"
+        shop.refund_paystars_wallet_order_once(order_id, "PayStars: заказ завершился статусом " + status)
+        db.execute(
+            "UPDATE wallet_orders SET paystars_status = ?, paystars_txid = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+            (status, txid, db.now(), order_id, user_id),
+        )
+    else:
+        local_status = "processing"
+        db.execute(
+            "UPDATE wallet_orders SET paystars_status = ?, paystars_txid = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+            (status, txid, db.now(), order_id, user_id),
+        )
+    return shop.get_wallet_order(order_id)
+
+
+@api.get("/paystars/orders/<int:order_id>/sync")
+@require_telegram_user
+def paystars_sync_order(order_id):
+    user_id = _user_id()
+    if not db.check_and_record_rate_limit(f"paystars-sync:{user_id}", 6, 60):
+        return error("Слишком частое обновление статуса. Подождите немного.", 429)
+    order = shop.get_wallet_order(order_id)
+    if not order or int(order["user_id"]) != user_id or not order.get("paystars_kind"):
+        return error("Заказ не найден", 404)
+    if order.get("status") in ("delivered", "refunded"):
+        return success({
+            "order_id": int(order["id"]), "status": order["status"],
+            "txid": order.get("paystars_txid"),
+            "balance_used_uzs": int(order.get("balance_used_uzs") or 0),
+            "bonus_used_uzs": int(order.get("bonus_used_uzs") or 0),
+        })
+    try:
+        if not order.get("paystars_order_id"):
+            if not getattr(config, "PAYSTARS_PURCHASES_ENABLED", False):
+                return success({"order_id": order_id, "status": "processing", "retry_after_seconds": 5})
+            import json as _json
+            payload = _json.loads(order.get("paystars_request_json") or "{}")
+            result = paystars.buy(
+                str(order["paystars_kind"]), payload,
+                str(order.get("paystars_idempotency_key") or ""),
+            )
+            provider_order_id = result.get("order_id")
+            db.execute(
+                """UPDATE wallet_orders SET paystars_order_id = ?, paystars_status = ?,
+                   paystars_txid = ?, updated_at = ? WHERE id = ? AND user_id = ?""",
+                (str(provider_order_id) if provider_order_id is not None else None,
+                 str(result.get("status") or "processing"),
+                 str(result.get("txid") or result.get("transaction_id") or "")[:200],
+                 db.now(), order_id, user_id),
+            )
+            order = _sync_paystars_local_order(order_id, user_id, result)
+        else:
+            order = _sync_paystars_local_order(order_id, user_id)
+        order = order or shop.get_wallet_order(order_id)
+        return success({
+            "order_id": int(order_id),
+            "status": order.get("status") or "processing",
+            "txid": order.get("paystars_txid"),
+            "balance_used_uzs": int(order.get("balance_used_uzs") or 0),
+            "bonus_used_uzs": int(order.get("bonus_used_uzs") or 0),
+            "retry_after_seconds": 3,
+        })
+    except paystars.PayStarsError as exc:
+        logger.warning("PayStars sync error: %s", exc.code)
+        if not exc.uncertain:
+            try:
+                shop.refund_paystars_wallet_order_once(order_id, str(exc))
+                db.execute("UPDATE wallet_orders SET paystars_status = 'failed', updated_at = ? WHERE id = ?", (db.now(), order_id))
+                return success({"order_id": order_id, "status": "refunded"})
+            except Exception:
+                logger.exception("PayStars sync refund failed")
+        return success({"order_id": order_id, "status": "processing", "retry_after_seconds": 5})
+    except Exception:
+        logger.exception("PayStars order sync failed")
+        return success({"order_id": order_id, "status": "processing", "retry_after_seconds": 5})
 
 
 # --------------------------------------------------
