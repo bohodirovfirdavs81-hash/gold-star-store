@@ -104,6 +104,7 @@
     <main>
       <!-- ГЛАВНАЯ -->
       <section class="catalog-section" id="shopSection">
+        <!-- БАЛАНС -->
         <section class="balance-card" id="mainBalanceCard">
           <div class="balance-top">
             <span class="muted-label">МОЙ БАЛАНС</span>
@@ -126,31 +127,38 @@
           </button>
         </section>
 
+        <!-- ПРЕИМУЩЕСТВА -->
         <section class="advantages">
           <div class="advantage">
             <span class="advantage-icon">✦</span>
             <span>Быстрая доставка</span>
           </div>
+
           <div class="advantage">
             <span class="advantage-icon">◇</span>
             <span>Надёжно</span>
           </div>
+
           <div class="advantage">
             <span class="advantage-icon">$</span>
             <span>Низкие цены</span>
           </div>
         </section>
 
+        <!-- РЕЙТИНГ -->
         <section class="rating-preview">
           <div class="rating-icon">🏆</div>
+
           <div class="rating-info">
             <div class="rating-title">Топ-3 покупателя недели</div>
             <div class="rating-bonus">Бонус 10 000 сум</div>
             <div class="rating-position" id="ratingPosition">Ваш рейтинг: —</div>
           </div>
+
           <span class="rating-arrow">›</span>
         </section>
 
+        <!-- ВЫБОР КАТЕГОРИИ -->
         <div class="catalog-intro">
           <div>
             <div class="eyebrow">GOLD STAR PRODUCTS</div>
@@ -189,11 +197,17 @@
           </button>
         </div>
 
+        <!-- ПРИГЛАШЕНИЕ -->
         <section class="invite-preview">
           <div class="invite-preview-content">
             <div class="eyebrow">GOLD STAR BONUS</div>
             <h3>Приглашай друзей</h3>
-            <p>Делись своим приглашением и получай бонусы за друзей.</p>
+
+            <p>
+              Делись своим приглашением
+              и получай бонусы за друзей.
+            </p>
+
             <button class="invite-preview-button" id="homeInviteButton" type="button">
               Мои бонусы <span>↗</span>
             </button>
@@ -223,6 +237,7 @@
 
           <button class="details-button" id="detailsButton" type="button">
             Для чего нужны Stars?
+
           </button>
         </div>
 
@@ -251,11 +266,13 @@
             <strong>5 000 сум</strong>
             <span>1 место</span>
           </div>
+
           <div class="prize-card prize-second">
             <span class="prize-icon">🥈</span>
             <strong>3 000 сум</strong>
             <span>2 место</span>
           </div>
+
           <div class="prize-card prize-third">
             <span class="prize-icon">🥉</span>
             <strong>2 000 сум</strong>
@@ -281,11 +298,13 @@
           <div class="bonus-hero-art">🎁</div>
           <div class="bonus-hero-label">REFERRAL PROGRAM</div>
           <h3>Приглашай друзей</h3>
+
           <p>
             Отправь другу свою ссылку.
             Выполняя условия программы,
             ты получишь бонусы на свой счёт.
           </p>
+
           <button class="primary-button" id="inviteButton" type="button">
             Пригласить друга
           </button>
@@ -293,8 +312,16 @@
 
         <div class="info-card">
           <div class="info-title">Как получить бонусы?</div>
-          <p>250 сум — после запуска бота приглашённым другом и подтверждения подписки.</p>
-          <p>500 сум — после первого успешного пополнения кошелька приглашённым другом.</p>
+
+          <p>
+            250 сум — после запуска бота приглашённым другом
+            и подтверждения подписки.
+          </p>
+
+          <p>
+            500 сум — после первого успешного
+            пополнения кошелька приглашённым другом.
+          </p>
         </div>
       </section>
 
@@ -307,11 +334,13 @@
 
         <div class="profile-card">
           <div class="profile-avatar" id="profileAvatar">G</div>
+
           <div class="profile-user-info">
             <div class="profile-name" id="profileName">Пользователь</div>
             <div class="profile-id" id="profileId">Telegram ID: —</div>
             <div class="profile-handle" id="profileHandle">Имя пользователя не указано</div>
           </div>
+
           <div class="profile-status">✦</div>
         </div>
 
@@ -320,10 +349,12 @@
             <span>Баланс</span>
             <strong id="profileBalance">0 сум</strong>
           </div>
+
           <div>
             <span>Заказы</span>
             <strong id="ordersCount">0</strong>
           </div>
+
           <div>
             <span>Бонусы</span>
             <strong id="profileBonuses">0 сум</strong>
@@ -332,13 +363,18 @@
 
         <div class="profile-menu">
           <button class="profile-action" id="historyButton" type="button">
-            <span>История операций</span><span>›</span>
+            <span>История операций</span>
+            <span>›</span>
           </button>
+
           <button class="profile-action" id="profileSupportButton" type="button">
-            <span>Поддержка</span><span>›</span>
+            <span>Поддержка</span>
+            <span>›</span>
           </button>
+
           <button class="profile-action hidden" id="openAdminButton" type="button" style="display:none">
-            <span>⚙️ Админ-панель</span><span>›</span>
+            <span>⚙️ Админ-панель</span>
+            <span>›</span>
           </button>
         </div>
       </section>
@@ -347,7 +383,10 @@
       <section class="content-section hidden" id="historySection">
         <div class="section-heading">
           <h2>История операций</h2>
-          <button class="details-button" id="backProfile" type="button">Назад</button>
+
+          <button class="details-button" id="backProfile" type="button">
+            Назад
+          </button>
         </div>
 
         <div id="historyList" class="history-list">
@@ -359,19 +398,28 @@
     <!-- НИЖНЕЕ МЕНЮ -->
     <nav class="bottom-nav">
       <button class="nav-item active" data-page="shopSection" type="button">
-        <span>▦</span><small>Магазин</small>
+        <span>▦</span>
+        <small>Магазин</small>
       </button>
+
       <button class="nav-item" data-page="catalogSection" data-open-catalog="true" type="button">
-        <span>◇</span><small>Каталог</small>
+        <span>◇</span>
+        <small>Каталог</small>
       </button>
+
       <button class="nav-item" data-page="ratingSection" type="button">
-        <span>♛</span><small>Рейтинг</small>
+        <span>♛</span>
+        <small>Рейтинг</small>
       </button>
+
       <button class="nav-item" data-page="bonusesSection" type="button">
-        <span>✧</span><small>Бонусы</small>
+        <span>✧</span>
+        <small>Бонусы</small>
       </button>
+
       <button class="nav-item" data-page="profileSection" type="button">
-        <span>♙</span><small>Профиль</small>
+        <span>♙</span>
+        <small>Профиль</small>
       </button>
     </nav>
 
@@ -386,6 +434,7 @@
     <div class="toast" id="toast"></div>
   </div>
 
+  <!-- ОСНОВНОЙ СКРИПТ -->
   <script src="/static/script.js?v=16"></script>
 
   <!-- АВАТАР И ПРИВЕТСТВИЕ TELEGRAM -->
