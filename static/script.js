@@ -1179,8 +1179,7 @@
       `);
       $("#paystarsCancel")?.addEventListener("click", closeModal);
       $("#paystarsTopup")?.addEventListener("click", () => { closeModal(); openTopup(); });
-      $("#paystarsConfirm")?.addEventListener("click", async event => {
-const confirmButton = event.currentTarget;
+      $("#paystarsConfirm")?.addEventListener("click", async event => { const confirmButton = event.currentTarget;
         confirmButton.disabled = true;
 confirmButton.textContent = "Отправляем заказ...";
         try {
