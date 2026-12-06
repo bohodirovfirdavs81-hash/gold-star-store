@@ -11,9 +11,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/static/style.css?v=11">
+  <link rel="stylesheet" href="/static/style_part1.css?v=12">
+  <link rel="stylesheet" href="/static/style_part2.css?v=12">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
 
   <style>
     .header {
@@ -436,64 +438,101 @@
   </div>
 
   <!-- ОСНОВНОЙ СКРИПТ -->
-  <script src="/static/script.js?v=16"></script>
+  <script src="/static/script.js?v=17"></script>
   <script>
     (() => {
       "use strict";
       const premiumStickers = {
-        "3": "/static/premium.tgs",   // зелёный
-        "6": "/static/premium2.tgs",  // синий
-        "12": "/static/premium3.tgs"  // красный
+        "3": "/static/premium.tgs",   // зелёный — 3 месяца
+        "6": "/static/premium2.tgs",  // синий — 6 месяцев
+        "12": "/static/premium3.tgs"  // красный — 12 месяцев
       };
-      const mounted = new WeakSet();
+      const mounted = new WeakMap();
+
+      async function readTgs(path) {
+        const response = await fetch(path, { cache: "force-cache" });
+        if (!response.ok) throw new Error(`Не удалось загрузить ${path}: ${response.status}`);
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        let jsonText;
+        if (window.pako?.ungzip) {
+          jsonText = window.pako.ungzip(bytes, { to: "string" });
+        } else if (typeof DecompressionStream === "function") {
+          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+          jsonText = await new Response(stream).text();
+        } else {
+          throw new Error("Нет поддержки распаковки TGS в этом браузере");
+        }
+        return JSON.parse(jsonText);
+      }
+
       async function loadTgs(element, path) {
         if (!window.lottie || mounted.has(element)) return;
-        mounted.add(element);
+        const oldAnimation = mounted.get(element);
+        if (oldAnimation) oldAnimation.destroy();
+        mounted.set(element, true);
+        element.innerHTML = "";
+        element.classList.add("tgs-sticker");
         try {
-          const response = await fetch(path, { cache: "force-cache" });
-          if (!response.ok) throw new Error("Sticker load failed");
-          const compressed = await response.arrayBuffer();
-          const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
-          const animationData = await new Response(stream).json();
-          window.lottie.loadAnimation({
+          const animationData = await readTgs(path);
+          if (!element.isConnected) return;
+          const animation = window.lottie.loadAnimation({
             container: element,
             renderer: "svg",
             loop: true,
             autoplay: true,
-            animationData
+            animationData,
+            rendererSettings: {
+              preserveAspectRatio: "xMidYMid meet",
+              progressiveLoad: true,
+              hideOnTransparent: true
+            }
+          });
+          mounted.set(element, animation);
+          animation.addEventListener("data_failed", () => {
+            console.warn("Gold Star: ошибка отрисовки TGS", path);
           });
         } catch (error) {
           mounted.delete(element);
-          console.warn("Gold Star sticker:", error);
+          console.warn("Gold Star sticker load error:", path, error);
         }
       }
+
       function mountStickers(root = document) {
-        // Animated Stars artwork supplied in /static/AnimatedSticker.tgs
-        root.querySelectorAll(".stars-product-icon").forEach(el => {
-          el.textContent = "";
-          el.classList.add("tgs-sticker");
-          loadTgs(el, "/static/AnimatedSticker.tgs");
+        root.querySelectorAll(".stars-product-icon").forEach(element => {
+          if (element.dataset.stickerPath !== "/static/AnimatedSticker.tgs") {
+            element.dataset.stickerPath = "/static/AnimatedSticker.tgs";
+            loadTgs(element, "/static/AnimatedSticker.tgs");
+          }
         });
-        // Premium: green 3 months, blue 6 months, red 12 months.
+
         root.querySelectorAll(".premium-product-row").forEach(row => {
           const duration = row.querySelector(".premium-product-duration")?.textContent || "";
-          const match = duration.match(/(3|6|12)/);
+          const match = duration.match(/(?:^|\D)(3|6|12)(?=\D|$)/);
           if (!match) return;
           const icon = row.querySelector(".premium-product-icon");
           const path = premiumStickers[match[1]];
-          if (!icon || !path) return;
-          icon.textContent = "";
-          icon.classList.add("tgs-sticker", `premium-sticker-${match[1]}`);
+          if (!icon || !path || icon.dataset.stickerPath === path) return;
+          icon.dataset.stickerPath = path;
+          icon.classList.add(`premium-sticker-${match[1]}`);
           loadTgs(icon, path);
         });
       }
+
       const start = () => {
         mountStickers();
         const products = document.getElementById("products");
-        if (products) new MutationObserver(() => mountStickers(products)).observe(products, { childList: true, subtree: true });
+        if (products) {
+          new MutationObserver(() => mountStickers(products)).observe(products, {
+            childList: true,
+            subtree: true
+          });
+        }
       };
-      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
-      else start();
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", start, { once: true });
+      } else {
+        start();
+      }
     })();
   </script>
 
