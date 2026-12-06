@@ -1628,7 +1628,6 @@ body {
 .product-price {
   font-size: 13px;
 }
-
 .details-button {
   font-size: 11px;
 }
@@ -1923,6 +1922,7 @@ body {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }
 }
+
 /* Premium: horizontal product rows */
 #products.products-category-premium {
   display: flex;
