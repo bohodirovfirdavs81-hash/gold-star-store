@@ -3,6 +3,7 @@
 Gold Star API для Telegram Mini App.
 """
 
+import base64
 import hashlib
 import hmac
 import json
@@ -1260,8 +1261,113 @@ def admin_topups():
     if not _admin_api_guard("topups"):
         return error("Доступ запрещён", 403)
     limit = min(max(int(request.args.get("limit", 50)), 1), 100)
-    rows = db.fetchall("SELECT * FROM topups ORDER BY id DESC LIMIT ?", (limit,))
+    rows = db.fetchall("""
+        SELECT t.*, u.username, u.first_name, u.last_name
+        FROM topups t LEFT JOIN users u ON u.telegram_id=t.user_id
+        ORDER BY t.id DESC LIMIT ?
+    """, (limit,))
     return success([dict(row) for row in rows])
+
+
+@api.get("/admin/users/<int:user_id>")
+@require_telegram_user
+def admin_user_details(user_id: int):
+    if not _admin_api_guard("user_details"):
+        return error("Доступ запрещён", 403)
+    user = db.fetchone("""
+        SELECT u.telegram_id, u.username, u.first_name, u.last_name, u.created_at, u.updated_at,
+               COALESCE(w.balance_uzs,0) AS balance_uzs, COALESCE(w.bonus_uzs,0) AS bonus_uzs
+        FROM users u LEFT JOIN wallets w ON w.user_id=u.telegram_id
+        WHERE u.telegram_id=?
+    """, (user_id,))
+    if not user:
+        return error("Пользователь не найден", 404)
+    topups = db.fetchall("SELECT id, amount_uzs, status, created_at, confirmed_at FROM topups WHERE user_id=? ORDER BY id DESC LIMIT 30", (user_id,))
+    orders = db.fetchall("SELECT id, product_title, qty, total_price_uzs, status, created_at FROM wallet_orders WHERE user_id=? ORDER BY id DESC LIMIT 30", (user_id,))
+    transactions = db.fetchall("SELECT id, transaction_type, amount_uzs, balance_delta, bonus_delta, description, created_at FROM wallet_transactions WHERE user_id=? ORDER BY id DESC LIMIT 30", (user_id,))
+    referral = db.fetchone("""
+        SELECT COUNT(*) AS invited_count,
+               COALESCE(SUM(CASE WHEN subscription_rewarded=1 THEN 1 ELSE 0 END),0) AS subscription_rewards,
+               COALESCE(SUM(CASE WHEN first_topup_rewarded=1 THEN 1 ELSE 0 END),0) AS topup_rewards
+        FROM referrals WHERE inviter_id=?
+    """, (user_id,))
+    invited_by = db.fetchone("SELECT inviter_id FROM referrals WHERE invitee_id=?", (user_id,))
+    return success({"user":dict(user), "topups":[dict(x) for x in topups], "orders":[dict(x) for x in orders], "transactions":[dict(x) for x in transactions], "referrals":dict(referral) if referral else {"invited_count":0,"subscription_rewards":0,"topup_rewards":0}, "invited_by":dict(invited_by) if invited_by else None})
+
+
+@api.get("/admin/topups/<int:topup_id>")
+@require_telegram_user
+def admin_topup_details(topup_id: int):
+    if not _admin_api_guard("topup_details"):
+        return error("Доступ запрещён", 403)
+    row = db.fetchone("""
+        SELECT t.*, u.username, u.first_name, u.last_name
+        FROM topups t LEFT JOIN users u ON u.telegram_id=t.user_id WHERE t.id=?
+    """, (topup_id,))
+    if not row:
+        return error("Заявка не найдена", 404)
+    return success(dict(row))
+
+
+@api.get("/admin/topups/<int:topup_id>/receipt")
+@require_telegram_user
+def admin_topup_receipt(topup_id: int):
+    if not _admin_api_guard("topup_receipt"):
+        return error("Доступ запрещён", 403)
+    row = db.fetchone("SELECT receipt_file_id FROM topups WHERE id=?", (topup_id,))
+    if not row or not row["receipt_file_id"]:
+        return error("Чек не прикреплён", 404)
+    token = str(getattr(config, "BOT_TOKEN", "") or "").strip()
+    if not token:
+        return error("BOT_TOKEN не настроен", 503)
+    try:
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{token}/getFile?file_id=" + urllib.parse.quote(str(row["receipt_file_id"])),
+            headers={"User-Agent":"GoldStar/1.0"})
+        with urllib.request.urlopen(req, timeout=15) as response:
+            file_info = json.loads(response.read().decode("utf-8"))
+        if not file_info.get("ok"):
+            return error("Telegram не вернул файл чека", 502)
+        file_path = file_info.get("result", {}).get("file_path")
+        if not file_path:
+            return error("Файл чека недоступен", 404)
+        file_url = f"https://api.telegram.org/file/bot{token}/{file_path}"
+        with urllib.request.urlopen(urllib.request.Request(file_url, headers={"User-Agent":"GoldStar/1.0"}), timeout=20) as response:
+            raw = response.read(12 * 1024 * 1024 + 1)
+            content_type = response.headers.get("Content-Type", "image/jpeg")
+        if len(raw) > 12 * 1024 * 1024:
+            return error("Файл чека слишком большой для предпросмотра", 413)
+        if not content_type.startswith("image/"):
+            content_type = "image/jpeg"
+        encoded = base64.b64encode(raw).decode("ascii")
+        return success({"data_url":f"data:{content_type};base64,{encoded}"})
+    except Exception:
+        logger.exception("Не удалось получить чек пополнения #%s", topup_id)
+        return error("Не удалось загрузить чек из Telegram", 502)
+
+
+@api.post("/admin/topups/<int:topup_id>/decision")
+@require_telegram_user
+def admin_topup_decision(topup_id: int):
+    uid = _user_id()
+    if not _admin_api_guard("topup_decision"):
+        return error("Доступ запрещён", 403)
+    body = _body()
+    decision = str((body or {}).get("decision", "")).lower().strip()
+    comment = str((body or {}).get("comment", ""))[:1000]
+    try:
+        if decision == "approve":
+            result = payments.approve_topup_once(topup_id, uid, comment)
+        elif decision == "reject":
+            result = payments.reject_topup_once(topup_id, uid, comment)
+        else:
+            return error("Неизвестное действие")
+        return success(result, "Заявка обработана")
+    except payments.PaymentError as exc:
+        return error(str(exc), 409)
+    except Exception:
+        logger.exception("Ошибка обработки заявки #%s из Mini App", topup_id)
+        return error("Не удалось обработать заявку", 500)
 
 
 @api.get("/admin/logs")
