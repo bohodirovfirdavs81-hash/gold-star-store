@@ -60,6 +60,75 @@ logger = logging.getLogger("goldstar.bot")
 bot.threaded = False
 
 
+# Add a persistent inline "Main menu" action to outgoing bot messages.
+# Reply keyboards are preserved and receive a text-button equivalent because
+# Telegram does not allow inline and reply keyboards on the same message.
+_original_send_message = bot.send_message
+_original_send_photo = bot.send_photo
+_original_send_document = bot.send_document
+_original_edit_message_text = bot.edit_message_text
+_original_edit_message_caption = bot.edit_message_caption
+
+
+def _with_main_menu_button(reply_markup):
+    if isinstance(reply_markup, types.InlineKeyboardMarkup):
+        rows = [list(row) for row in (reply_markup.keyboard or [])]
+        if any(
+            getattr(button, "callback_data", None) == "menu:home"
+            or getattr(button, "text", None) == "🏠 Главное меню"
+            for row in rows for button in row
+        ):
+            return reply_markup
+        markup = types.InlineKeyboardMarkup(row_width=1)
+        for row in rows:
+            if row:
+                markup.row(*row)
+        markup.row(btn("🏠 Главное меню", "menu:home"))
+        return markup
+
+    if isinstance(reply_markup, types.ReplyKeyboardMarkup):
+        rows = [list(row) for row in (reply_markup.keyboard or [])]
+        if any(
+            getattr(button, "text", None) == "🏠 Главное меню"
+            for row in rows for button in row
+        ):
+            return reply_markup
+        markup = types.ReplyKeyboardMarkup(
+            resize_keyboard=getattr(reply_markup, "resize_keyboard", None),
+            one_time_keyboard=getattr(reply_markup, "one_time_keyboard", None),
+            selective=getattr(reply_markup, "selective", None),
+            row_width=getattr(reply_markup, "row_width", 3),
+        )
+        for row in rows:
+            if row:
+                markup.row(*row)
+        markup.row(types.KeyboardButton("🏠 Главное меню"))
+        return markup
+
+    # ReplyKeyboardRemove must remain intact; the next menu message carries
+    # the inline home action. Telegram cannot combine these markup types.
+    if isinstance(reply_markup, types.ReplyKeyboardRemove):
+        return reply_markup
+
+    return home_keyboard() if reply_markup is None else reply_markup
+
+
+def _wrap_outgoing_method(original):
+    def wrapped(*args, **kwargs):
+        kwargs["reply_markup"] = _with_main_menu_button(
+            kwargs.get("reply_markup")
+        )
+        return original(*args, **kwargs)
+    return wrapped
+
+
+bot.send_message = _wrap_outgoing_method(_original_send_message)
+bot.send_photo = _wrap_outgoing_method(_original_send_photo)
+bot.send_document = _wrap_outgoing_method(_original_send_document)
+bot.edit_message_text = _wrap_outgoing_method(_original_edit_message_text)
+bot.edit_message_caption = _wrap_outgoing_method(_original_edit_message_caption)
+
+
 # ---------------------------------------------------------
 # FLASK
 # ---------------------------------------------------------
@@ -343,6 +412,7 @@ def topup_cancel_keyboard():
         one_time_keyboard=True,
     )
     markup.add(types.KeyboardButton("❌ Отменить"))
+    markup.add(types.KeyboardButton("🏠 Главное меню"))
     return markup
 
 
@@ -351,8 +421,8 @@ def ask_for_topup_receipt(message, topup_id):
         message.chat.id,
         (
             f"Заявка №{topup_id} ожидает чек.\n\n"
-            "Отправьте фотографию или документ "
-            "с подтверждением перевода."
+            "Отправьте сюда скриншот чека об оплате.\n"
+            "Можно отправить фотографию или файл."
         ),
         reply_markup=topup_cancel_keyboard(),
     )
@@ -1135,6 +1205,30 @@ def start_handler(message):
                 "Не удалось отправить сообщение об ошибке /start"
             )
 
+@bot.message_handler(
+    func=lambda m: bool(m.text)
+    and m.text.strip() == "🏠 Главное меню"
+)
+def main_menu_text_handler(message):
+    try:
+        bot.clear_step_handler_by_chat_id(message.chat.id)
+        if not user_has_required_subscription(message.from_user.id):
+            send_subscription_required(message.chat.id)
+            return
+        bot.send_message(
+            message.chat.id,
+            "Выберите нужный раздел:",
+            reply_markup=main_keyboard(),
+        )
+    except Exception:
+        logger.exception("Ошибка возврата в главное меню")
+        bot.send_message(
+            message.chat.id,
+            "Не удалось открыть главное меню. Попробуйте ещё раз.",
+            reply_markup=home_keyboard(),
+        )
+
+
 @bot.message_handler(commands=["help"])
 def help_handler(message):
     if not user_has_required_subscription(message.from_user.id):
@@ -1332,7 +1426,16 @@ def topup_start_handler(message):
 )
 
 def process_topup_amount(message):
-    if (message.text or "").strip() in ("❌ Отменить", "/cancel"):
+    text_value = (message.text or "").strip()
+    if text_value == "🏠 Главное меню":
+        bot.clear_step_handler_by_chat_id(message.chat.id)
+        bot.send_message(
+            message.chat.id,
+            "Выберите нужный раздел:",
+            reply_markup=main_keyboard(),
+        )
+        return
+    if text_value in ("❌ Отменить", "/cancel"):
         cancel_handler(message)
         return
 
@@ -1418,7 +1521,16 @@ def process_topup_amount(message):
 
 
 def process_topup_receipt(message, topup_id):
-    if (message.text or "").strip() in ("❌ Отменить", "/cancel"):
+    text_value = (message.text or "").strip()
+    if text_value == "🏠 Главное меню":
+        bot.clear_step_handler_by_chat_id(message.chat.id)
+        bot.send_message(
+            message.chat.id,
+            "Заявка остаётся ожидающей проверки. Выберите нужный раздел:",
+            reply_markup=main_keyboard(),
+        )
+        return
+    if text_value in ("❌ Отменить", "/cancel"):
         try:
             payments.cancel_user_topup(
                 topup_id=topup_id,
@@ -2653,18 +2765,7 @@ def _goldstar_fixed_start_handler(message):
             )
             return
 
-        bot.send_message(
-            message.chat.id,
-            (
-                f"<b>Заявка №{topup_id}</b>\n\n"
-                f"Сумма: <b>{uzs(topup['amount_uzs'])}</b>\n\n"
-                
-            ),
-            parse_mode="HTML",
-            reply_markup=topup_cancel_keyboard(),
-        )
-
-        # Единственный запрос чека и регистрация обработчика.
+        # One clear receipt request; the next-step handler is registered once.
         ask_for_topup_receipt(message, topup_id)
 
     except Exception:
