@@ -1695,7 +1695,6 @@ body {
   transform: scale(.95);
   background: rgba(255,255,255,.17);
 }
-
 /* Окно преимуществ */
 .benefit-hero-symbol {
   font-size: 52px;
@@ -3380,3 +3379,11 @@ font-size: 29px;
 .admin-view h4{margin:15px 0 8px;color:#f4c65e;font-size:12px}
 .admin-receipt-preview{margin-top:12px;padding:10px;border:1px solid rgba(193,138,255,.2);border-radius:12px;background:#171020;color:#b9abc9;font-size:11px;text-align:center;overflow:hidden}
 .admin-receipt-preview img{max-height:55vh;object-fit:contain;background:#09060f}
+
+/* Gold Star: clearly outlined cancel action in PayStars confirmation */
+.paystars-cancel-button {
+  border: 1.5px solid rgba(255, 105, 125, .9) !important;
+  color: #ffe3e8 !important;
+  background: rgba(184, 54, 82, .16) !important;
+  box-shadow: 0 0 0 1px rgba(255, 105, 125, .16), inset 0 1px 0 rgba(255,255,255,.05) !important;
+}
