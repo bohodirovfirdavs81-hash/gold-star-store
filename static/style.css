@@ -1784,6 +1784,8 @@ body {
   gap: 8px;
 }
 
+
+
 #products .stars-product-row {
   position: relative;
   display: flex;
@@ -1820,7 +1822,7 @@ body {
 
 #products .stars-product-quantity {
   display: inline-flex;
-align-items: center;
+  align-items: center;
   flex-wrap: wrap;
   gap: 7px;
   font-size: 13px;
@@ -3044,52 +3046,148 @@ align-items: center;
 }
 
 
-/* GOLD STAR — Liquid Glass finish for balance and interactive controls */
-.balance-card {
-  background:
-    linear-gradient(145deg, rgba(255,255,255,.13), rgba(255,255,255,.025) 48%, rgba(155,85,255,.10)),
-    radial-gradient(ellipse at 90% 0%,rgba(173,101,255,.24),transparent 48%),
-    radial-gradient(ellipse at 0% 100%,rgba(95,45,154,.19),transparent 55%),
-    rgba(28,19,40,.68);
-  border: 1px solid rgba(255,255,255,.22);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
-  backdrop-filter: blur(24px) saturate(165%);
-  box-shadow: 0 12px 35px rgba(0,0,0,.28),
-              inset 0 1px 0 rgba(255,255,255,.24),
-              inset 0 -1px 0 rgba(255,255,255,.05);
+/* GOLD STAR — final alignment, sticker sizing, clean advantages and unified navigation */
+.tgs-sticker {
+  display: grid !important;
+  place-items: center !important;
+  overflow: hidden !important;
+  line-height: 0 !important;
+}
+.tgs-sticker svg {
+  display: block !important;
+  width: 95% !important;
+  height: 95% !important;
+  transform: scale(.95);
+  transform-origin: center;
+}
+.stars-product-icon.tgs-sticker,
+.premium-product-icon.tgs-sticker {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  flex: 0 0 42px !important;
+  margin-inline: auto !important;
+}
+.premium-product-icon.tgs-sticker {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  flex-basis: 46px !important;
 }
 
-/* Subtle glass sheen on buttons while preserving each button's existing color */
-button {
-  -webkit-backdrop-filter: blur(14px) saturate(145%);
-  backdrop-filter: blur(14px) saturate(145%);
-  border-color: rgba(255,255,255,.19);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.16),
-              0 4px 14px rgba(0,0,0,.12);
-  transition: transform .2s cubic-bezier(.2,.8,.2,1),
-              filter .2s ease, border-color .2s ease,
-              box-shadow .2s ease;
-}
-button:active {
-  filter: brightness(1.08);
-}
-
-/* Center the gift artwork in each product tile */
-#products .gift-product-card {
-  align-items: center;
+/* Center catalog cards and their inner content consistently. */
+.category-card {
   text-align: center;
 }
-#products .gift-product-art {
-  width: 100%;
-  margin-inline: auto;
+.category-card .category-art,
+.category-card .category-card-title,
+.category-card .category-card-description {
   justify-self: center;
-  place-self: center;
   text-align: center;
 }
-#products .gift-product-art[data-gift-animation] svg {
-  margin-inline: auto;
+#products .gift-product-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#products .gift-product-art,
+#products .gift-product-name,
+#products .gift-product-price {
+  align-self: center;
+  text-align: center;
+}
+#products .premium-product-row {
+  align-items: center;
+}
+#products .premium-product-info,
+#products .premium-product-name,
+#products .premium-product-duration {
+  text-align: center;
+}
+#products .premium-product-icon {
+  display: grid;
+  place-items: center;
+}
+#products .stars-product-row {
+  align-items: center;
+}
+#products .stars-product-info,
+#products .stars-product-quantity {
+  text-align: center;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  button { transition: none !important; }
+/* Remove the rectangular frame around the advantages section and its items. */
+.advantages,
+.advantage {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.advantages {
+  background: transparent !important;
+}
+
+/* One unified rounded bottom navigation panel; no separate square buttons. */
+.bottom-nav {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 0 !important;
+  min-height: 58px !important;
+  padding: 5px 7px !important;
+  border-radius: 24px !important;
+  overflow: hidden !important;
+}
+.bottom-nav::before {
+  border-radius: inherit !important;
+}
+.bottom-nav .nav-item {
+  min-width: 0 !important;
+  min-height: 46px !important;
+  padding: 3px 1px !important;
+  gap: 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.bottom-nav .nav-item::before {
+  content: none !important;
+  display: none !important;
+}
+.bottom-nav .nav-item.active {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.bottom-nav .nav-item span,
+.bottom-nav .nav-item span svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+.bottom-nav .nav-item small {
+  font-size: 8px !important;
+  line-height: 1.05 !important;
+  white-space: nowrap !important;
+}
+.bottom-nav .nav-item:active {
+  transform: scale(.96) !important;
+}
+@media (max-width: 360px) {
+  .bottom-nav {
+    min-height: 54px !important;
+    padding: 4px 5px !important;
+    border-radius: 22px !important;
+  }
+  .bottom-nav .nav-item {
+    min-height: 43px !important;
+  }
+  .bottom-nav .nav-item span,
+  .bottom-nav .nav-item span svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  .bottom-nav .nav-item small {
+    font-size: 7px !important;
+  }
 }
