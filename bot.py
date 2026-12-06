@@ -1329,7 +1329,7 @@ def topup_start_handler(message):
             message.chat.id,
             "Не удалось начать пополнение.",
             reply_markup=home_keyboard(),
-)
+        )
 
 def process_topup_amount(message):
     if (message.text or "").strip() in ("❌ Отменить", "/cancel"):
@@ -1343,7 +1343,8 @@ def process_topup_amount(message):
             reply_markup=home_keyboard(),
         )
         return
-try:
+
+    try:
         amount = int(
             message.text.strip()
             .replace(" ", "")
