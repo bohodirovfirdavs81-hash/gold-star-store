@@ -350,9 +350,9 @@ def ask_for_topup_receipt(message, topup_id):
     prompt = bot.send_message(
         message.chat.id,
         (
-            f"Заявка №{topup_id} ожидает чек.\n\n"
-            "Отправьте фотографию или документ "
-            "с подтверждением перевода."
+            f"Заявка №{topup_id}.\n\n"
+            "Отправьте сюда скриншот чека об оплате.\n"
+            "Можно отправить фотографию или файл чека."
         ),
         reply_markup=topup_cancel_keyboard(),
     )
@@ -1051,20 +1051,15 @@ def start_handler(message):
                 )
                 return
 
-            bot.send_message(
-                message.chat.id,
-                (
-                    f"<b>Заявка №{topup_id}</b>\n\n"
-                    f"Сумма: <b>{uzs(topup['amount_uzs'])}</b>\n\n"
-                    "Отправьте фотографию или документ "
-                    "с подтверждением оплаты."
-                ),
-                reply_markup=topup_cancel_keyboard(),
-            )
-
             prompt = bot.send_message(
                 message.chat.id,
-                "Прикрепите чек к следующему сообщению.",
+                (
+                    f"<b>Заявка №{topup_id}</b>\n"
+                    f"Сумма: <b>{uzs(topup['amount_uzs'])}</b>\n\n"
+                    "<b>Отправьте сюда скриншот чека об оплате.</b>\n"
+                    "Можно отправить фотографию или файл чека."
+                ),
+                reply_markup=topup_cancel_keyboard(),
             )
 
             bot.register_next_step_handler(
@@ -1334,8 +1329,7 @@ def topup_start_handler(message):
             message.chat.id,
             "Не удалось начать пополнение.",
             reply_markup=home_keyboard(),
-        )
-
+)
 
 def process_topup_amount(message):
     if (message.text or "").strip() in ("❌ Отменить", "/cancel"):
@@ -1349,8 +1343,7 @@ def process_topup_amount(message):
             reply_markup=home_keyboard(),
         )
         return
-
-    try:
+try:
         amount = int(
             message.text.strip()
             .replace(" ", "")
@@ -2700,4 +2693,4 @@ if __name__ == "__main__":
         port=8080,
         debug=False,
         threaded=True,
-    )
+        )
