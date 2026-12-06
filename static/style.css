@@ -1691,7 +1691,6 @@ body {
   text-shadow: 0 1px 8px rgba(0,0,0,.55);
   box-shadow: 0 4px 15px rgba(0,0,0,.22);
 }
-
 .modal-close:active {
   transform: scale(.95);
   background: rgba(255,255,255,.17);
@@ -3368,3 +3367,16 @@ font-size: 29px;
   .topup-value-row { flex-wrap: wrap; justify-content: center !important; }
   .topup-total { font-size: 25px !important; }
 }
+
+/* Admin panel: interactive users, top-up review and receipt preview */
+.admin-user-row{cursor:pointer;transition:background .15s ease}
+.admin-user-row:active{background:rgba(155,85,255,.16)}
+.admin-action-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;width:100%}
+.admin-action-row button{border:1px solid rgba(193,138,255,.25);border-radius:9px;padding:8px 10px;color:#f7efff;background:#2a1b3b;font:inherit;font-size:10px;font-weight:800}
+.admin-action-row button[data-admin-topup-decision="approve"],.admin-action-row button[data-detail-decision="approve"]{background:rgba(35,150,91,.2);border-color:rgba(66,217,133,.35)}
+.admin-action-row button[data-admin-topup-decision="reject"],.admin-action-row button[data-detail-decision="reject"]{background:rgba(190,62,82,.16);border-color:rgba(255,110,130,.3)}
+.admin-detail-grid{display:grid;grid-template-columns:minmax(105px,.8fr) minmax(0,1.2fr);gap:9px;padding:12px;border:1px solid rgba(193,138,255,.18);border-radius:12px;background:#171020;font-size:11px}
+.admin-detail-grid b{color:#a99bb9;font-weight:600}.admin-detail-grid span{color:#fff;overflow-wrap:anywhere}
+.admin-view h4{margin:15px 0 8px;color:#f4c65e;font-size:12px}
+.admin-receipt-preview{margin-top:12px;padding:10px;border:1px solid rgba(193,138,255,.2);border-radius:12px;background:#171020;color:#b9abc9;font-size:11px;text-align:center;overflow:hidden}
+.admin-receipt-preview img{max-height:55vh;object-fit:contain;background:#09060f}
