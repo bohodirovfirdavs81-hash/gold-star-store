@@ -272,33 +272,84 @@ def safe_int(value, default=0):
         return default
 
 
-def main_keyboard():
-    """Главная клавиатура Gold Star."""
+LANGUAGE_TEXT = {
+    "ru": {
+        "shop": "🛍 Открыть магазин", "topup": "💳 Пополнить кошелёк",
+        "bonuses": "🎁 Бонусы и приглашения", "profile": "👤 Мой профиль",
+        "language": "🌐 Язык", "support": "🎧 Поддержка", "help": "❓ Помощь",
+        "hello": "Здравствуйте! 👋", "intro": "⭐ Telegram Stars, 💎 Premium и 🎁 Gifts за сумы — всё в приложении, в пару касаний.",
+        "balance": "💳 Ваш баланс:", "open_shop": "👇 Нажмите «🛍 Открыть магазин»",
+        "language_title": "🌐 Изменение языка", "current": "Текущий выбор:", "choose": "Выберите язык:",
+        "saved_title": "🌐 Язык сохранён", "selected": "Выбранный язык:",
+        "saved_note": "Настройка сохранена для вашего аккаунта.",
+        "home_title": "Добро пожаловать в магазин!", "home_choose": "Выберите нужный раздел:",
+        "profile_title": "👤 Мой профиль", "name": "Имя:", "main_balance": "Основной баланс:", "bonus_balance": "Бонусы:",
+        "topup_title": "💳 Пополнение кошелька", "minimum": "Минимальная сумма:", "maximum": "Максимальная сумма:", "enter_amount": "Отправьте сумму пополнения числом.",
+        "bonuses_title": "🎁 Бонусы и приглашения", "invite_intro": "Приглашайте друзей в Gold Star и получайте бонусы:",
+        "invite_250": "• +250 сум — когда друг запустит бота и подтвердит подписку на @GoldStarUz_News.",
+        "invite_500": "• +500 сум — после первого успешного пополнения кошелька приглашённым другом.",
+        "invite_once": "Каждый бонус начисляется один раз за каждого приглашённого друга.",
+        "invite_button": "📨 Пригласить друга",
+    },
+    "uz": {
+        "shop": "🛍 Do‘konni ochish", "topup": "💳 Hamyonni to‘ldirish",
+        "bonuses": "🎁 Bonuslar va takliflar", "profile": "👤 Profilim",
+        "language": "🌐 Til", "support": "🎧 Yordam", "help": "❓ Yordam",
+        "hello": "Assalomu alaykum! 👋", "intro": "⭐ Telegram Stars, 💎 Premium va 🎁 Gifts — barchasi ilovada, bir necha bosishda.",
+        "balance": "💳 Balansingiz:", "open_shop": "👇 «🛍 Do‘konni ochish» tugmasini bosing",
+        "language_title": "🌐 Tilni o‘zgartirish", "current": "Joriy tanlov:", "choose": "Tilni tanlang:",
+        "saved_title": "🌐 Til saqlandi", "selected": "Tanlangan til:",
+        "saved_note": "Sozlama hisobingiz uchun saqlandi.",
+        "home_title": "Do‘konga xush kelibsiz!", "home_choose": "Kerakli bo‘limni tanlang:",
+        "profile_title": "👤 Profilim", "name": "Ism:", "main_balance": "Asosiy balans:", "bonus_balance": "Bonuslar:",
+        "topup_title": "💳 Hamyonni to‘ldirish", "minimum": "Minimal summa:", "maximum": "Maksimal summa:", "enter_amount": "To‘ldirish summasini raqam bilan yuboring.",
+        "bonuses_title": "🎁 Bonuslar va takliflar", "invite_intro": "Do‘stlaringizni Gold Star’ga taklif qiling va bonus oling:",
+        "invite_250": "• +250 so‘m — do‘st botni ishga tushirib, @GoldStarUz_News kanaliga obunani tasdiqlaganda.",
+        "invite_500": "• +500 so‘m — taklif qilingan do‘st birinchi marta hamyonini muvaffaqiyatli to‘ldirganda.",
+        "invite_once": "Har bir bonus har bir taklif qilingan do‘st uchun bir marta beriladi.",
+        "invite_button": "📨 Do‘stni taklif qilish",
+    },
+    "en": {
+        "shop": "🛍 Open store", "topup": "💳 Top up wallet",
+        "bonuses": "🎁 Bonuses and invites", "profile": "👤 My profile",
+        "language": "🌐 Language", "support": "🎧 Support", "help": "❓ Help",
+        "hello": "Hello! 👋", "intro": "⭐ Telegram Stars, 💎 Premium and 🎁 Gifts for UZS — all in the app, in just a few taps.",
+        "balance": "💳 Your balance:", "open_shop": "👇 Tap «🛍 Open store»",
+        "language_title": "🌐 Language settings", "current": "Current selection:", "choose": "Choose a language:",
+        "saved_title": "🌐 Language saved", "selected": "Selected language:",
+        "saved_note": "Your setting has been saved to your account.",
+        "home_title": "Welcome to the store!", "home_choose": "Choose a section:",
+        "profile_title": "👤 My profile", "name": "Name:", "main_balance": "Main balance:", "bonus_balance": "Bonuses:",
+        "topup_title": "💳 Wallet top-up", "minimum": "Minimum amount:", "maximum": "Maximum amount:", "enter_amount": "Send the top-up amount as a number.",
+        "bonuses_title": "🎁 Bonuses and invites", "invite_intro": "Invite friends to Gold Star and earn bonuses:",
+        "invite_250": "• +250 UZS — when your friend starts the bot and confirms subscription to @GoldStarUz_News.",
+        "invite_500": "• +500 UZS — after your invited friend completes their first successful wallet top-up.",
+        "invite_once": "Each bonus is credited once per invited friend.",
+        "invite_button": "📨 Invite a friend",
+    },
+}
+
+
+def tr(user_id, key):
+    language = get_preferred_language(user_id)
+    return LANGUAGE_TEXT.get(language, LANGUAGE_TEXT["ru"]).get(key, LANGUAGE_TEXT["ru"].get(key, key))
+
+
+def main_keyboard(user_id=None):
+    """Главная клавиатура; язык берётся из сохранённых настроек пользователя."""
+    language = get_preferred_language(user_id) if user_id else "ru"
+    labels = LANGUAGE_TEXT.get(language, LANGUAGE_TEXT["ru"])
     markup = types.InlineKeyboardMarkup(row_width=2)
-
     if config.WEBAPP_URL:
-        markup.row(types.InlineKeyboardButton(
-            text="🛍 Открыть магазин",
-            web_app=types.WebAppInfo(url=config.WEBAPP_URL),
-        ))
-
-    markup.row(types.InlineKeyboardButton(
-        text="💳 Пополнить кошелёк",
-        callback_data="menu:topup",
-    ))
-    markup.row(types.InlineKeyboardButton(
-        text="🎁 Бонусы и приглашения",
-        callback_data="menu:bonuses",
-    ))
+        markup.row(types.InlineKeyboardButton(text=labels["shop"], web_app=types.WebAppInfo(url=config.WEBAPP_URL)))
+    markup.row(types.InlineKeyboardButton(text=labels["topup"], callback_data="menu:topup"))
+    markup.row(types.InlineKeyboardButton(text=labels["bonuses"], callback_data="menu:bonuses"))
+    markup.row(types.InlineKeyboardButton(text=labels["profile"], callback_data="menu:profile"))
     markup.row(
-        types.InlineKeyboardButton(text="👤 Мой профиль", callback_data="menu:profile"),
-        types.InlineKeyboardButton(text="🌐 Язык", callback_data="menu:language"),
+        types.InlineKeyboardButton(text=labels["language"], callback_data="menu:language"),
+        types.InlineKeyboardButton(text=labels["support"], url="https://t.me/GoldStar_help"),
     )
-    markup.row(types.InlineKeyboardButton(
-        text="❓ Помощь",
-        callback_data="menu:help",
-    ))
-
+    markup.row(types.InlineKeyboardButton(text=labels["help"], callback_data="menu:help"))
     markup._goldstar_no_home = True
     return markup
 
@@ -400,7 +451,7 @@ def verify_subscription_for_callback(call):
                 "✅ Подписка подтверждена.\n\n"
                 "Выберите нужный раздел:"
             ),
-            main_keyboard(),
+            main_keyboard(user_id),
         )
         safe_answer(call.id, "Подписка подтверждена")
     except Exception:
@@ -937,10 +988,10 @@ def main_menu_callback(call):
                 call,
                 (
                     f"⭐ <b>{h(config.BRAND)}</b>\n\n"
-                    "Добро пожаловать в магазин!\n\n"
-                    "Выберите нужный раздел:"
+                    f"{tr(user_id, 'home_title')}\n\n"
+                    f"{tr(user_id, 'home_choose')}"
                 ),
-                main_keyboard(),
+                main_keyboard(user_id),
             )
             safe_answer(call.id)
             return
@@ -948,12 +999,13 @@ def main_menu_callback(call):
         if action == "language":
             current_language = get_preferred_language(user_id)
             language_names = {"ru": "Русский", "uz": "O‘zbekcha", "en": "English"}
+            labels = LANGUAGE_TEXT.get(current_language, LANGUAGE_TEXT["ru"])
             show(
                 call,
                 (
-                    "<b>🌐 Изменение языка</b>\\n\\n"
-                    f"Текущий выбор: <b>{language_names.get(current_language, 'Русский')}</b>\\n"
-                    "Выберите язык:"
+                    f"<b>{labels['language_title']}</b>\n\n"
+                    f"{labels['current']} <b>{language_names.get(current_language, 'Русский')}</b>\n"
+                    f"{labels['choose']}"
                 ),
                 language_keyboard(),
             )
@@ -988,11 +1040,11 @@ def main_menu_callback(call):
             show(
                 call,
                 (
-                    "<b>👤 Мой профиль</b>\n\n"
+                    f"<b>{tr(user_id, 'profile_title')}</b>\n\n"
                     f"ID: <code>{user_id}</code>\n"
-                    f"Имя: {h(user_name(call.from_user))}\n\n"
-                    f"Основной баланс: <b>{uzs(balance)}</b>\n"
-                    f"Бонусы: <b>{uzs(bonus)}</b>"
+                    f"{tr(user_id, 'name')} {h(user_name(call.from_user))}\n\n"
+                    f"{tr(user_id, 'main_balance')} <b>{uzs(balance)}</b>\n"
+                    f"{tr(user_id, 'bonus_balance')} <b>{uzs(bonus)}</b>"
                 ),
                 home_keyboard(),
             )
@@ -1005,10 +1057,10 @@ def main_menu_callback(call):
             prompt = bot.send_message(
                 chat_id,
                 (
-                    "<b>💳 Пополнение кошелька</b>\n\n"
-                    f"Минимальная сумма: {uzs(config.TOPUP_MIN_UZS)}\n"
-                    f"Максимальная сумма: {uzs(config.TOPUP_MAX_UZS)}\n\n"
-                    "Отправьте сумму пополнения числом."
+                    f"<b>{tr(user_id, 'topup_title')}</b>\n\n"
+                    f"{tr(user_id, 'minimum')} {uzs(config.TOPUP_MIN_UZS)}\n"
+                    f"{tr(user_id, 'maximum')} {uzs(config.TOPUP_MAX_UZS)}\n\n"
+                    f"{tr(user_id, 'enter_amount')}"
                 ),
                 reply_markup=topup_cancel_keyboard(),
             )
@@ -1025,14 +1077,14 @@ def main_menu_callback(call):
             show(
                 call,
                 (
-                    "<b>🎁 Бонусы и приглашения</b>\\n\\n"
-                    "Приглашайте друзей в Gold Star и получайте бонусы:\\n\\n"
-                    "• <b>+250 сум</b> — когда друг запустит бота и подтвердит подписку на @GoldStarUz_News.\\n"
-                    "• <b>+500 сум</b> — после первого успешного пополнения кошелька приглашённым другом.\\n\\n"
-                    "Каждый бонус начисляется один раз за каждого приглашённого друга."
+                    f"<b>{tr(user_id, 'bonuses_title')}</b>\n\n"
+                    f"{tr(user_id, 'invite_intro')}\n\n"
+                    f"{tr(user_id, 'invite_250')}\n"
+                    f"{tr(user_id, 'invite_500')}\n\n"
+                    f"{tr(user_id, 'invite_once')}"
                 ),
                 kb([
-                    [btn("📨 Пригласить друга", "menu:invite")],
+                    [btn(tr(user_id, "invite_button"), "menu:invite")],
                     [btn("🏠 Главное меню", "menu:home")],
                 ]),
             )
@@ -1090,14 +1142,15 @@ def language_callback(call):
             safe_answer(call.id, "Неизвестный язык", True)
             return
         save_preferred_language(call.from_user.id, language_code)
+        labels = LANGUAGE_TEXT[language_code]
         show(
             call,
             (
-                "<b>🌐 Язык сохранён</b>\\n\\n"
-                f"Выбранный язык: <b>{language_names[language_code]}</b>.\\n"
-                "Настройка сохранена для вашего аккаунта."
+                f"<b>{labels['saved_title']}</b>\n\n"
+                f"{labels['selected']} <b>{language_names[language_code]}</b>.\n"
+                f"{labels['saved_note']}"
             ),
-            main_keyboard(),
+            main_keyboard(call.from_user.id),
         )
         safe_answer(call.id, "Язык сохранён")
     except Exception:
@@ -1213,20 +1266,20 @@ def start_handler(message):
 
         wallet = db.get_wallet(user_id)
         balance = wallet["balance_uzs"] if wallet else 0
+        language = get_preferred_language(user_id)
+        labels = LANGUAGE_TEXT.get(language, LANGUAGE_TEXT["ru"])
         welcome_text = (
-            "Здравствуйте! 👋\\n\\n"
-            "⭐ Telegram Stars, 💎 Premium и 🎁 Gifts за сумы — "
-            "всё в приложении, в пару касаний.\\n\\n"
-            f"💳 Ваш баланс: <b>{uzs(balance)}</b>\\n"
-            "🎉 Скидка −5% на первую покупку!\\n\\n"
-            "👇 Нажмите «🛍 Открыть магазин»"
+            f"{labels['hello']}\n\n"
+            f"{labels['intro']}\n\n"
+            f"{labels['balance']} <b>{uzs(balance)}</b>\n\n"
+            f"{labels['open_shop']}"
         )
 
         if user_has_required_subscription(user_id):
             bot.send_message(
                 message.chat.id,
                 welcome_text,
-                reply_markup=main_keyboard(),
+                reply_markup=main_keyboard(user_id),
                 disable_web_page_preview=True,
             )
         else:
@@ -1356,8 +1409,8 @@ def help_callback(call):
                 call,
                 (
                     f"⭐ <b>{h(config.BRAND)}</b>\n\n"
-                    "Добро пожаловать в магазин!\n\n"
-                    "Выберите нужный раздел:"
+                    f"{tr(user_id, 'home_title')}\n\n"
+                    f"{tr(user_id, 'home_choose')}"
                 ),
                 main_keyboard(),
             )
