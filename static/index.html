@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/static/style.css?v=12">
+  <link rel="stylesheet" href="/static/style.css?v=11">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
 
@@ -436,7 +436,66 @@
   </div>
 
   <!-- ОСНОВНОЙ СКРИПТ -->
-  <script src="/static/script.js?v=17"></script>
+  <script src="/static/script.js?v=16"></script>
+  <script>
+    (() => {
+      "use strict";
+      const premiumStickers = {
+        "3": "/static/premium.tgs",   // зелёный
+        "6": "/static/premium2.tgs",  // синий
+        "12": "/static/premium3.tgs"  // красный
+      };
+      const mounted = new WeakSet();
+      async function loadTgs(element, path) {
+        if (!window.lottie || mounted.has(element)) return;
+        mounted.add(element);
+        try {
+          const response = await fetch(path, { cache: "force-cache" });
+          if (!response.ok) throw new Error("Sticker load failed");
+          const compressed = await response.arrayBuffer();
+          const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+          const animationData = await new Response(stream).json();
+          window.lottie.loadAnimation({
+            container: element,
+            renderer: "svg",
+            loop: true,
+            autoplay: true,
+            animationData
+          });
+        } catch (error) {
+          mounted.delete(element);
+          console.warn("Gold Star sticker:", error);
+        }
+      }
+      function mountStickers(root = document) {
+        // Animated Stars artwork supplied in /static/AnimatedSticker.tgs
+        root.querySelectorAll(".stars-product-icon").forEach(el => {
+          el.textContent = "";
+          el.classList.add("tgs-sticker");
+          loadTgs(el, "/static/AnimatedSticker.tgs");
+        });
+        // Premium: green 3 months, blue 6 months, red 12 months.
+        root.querySelectorAll(".premium-product-row").forEach(row => {
+          const duration = row.querySelector(".premium-product-duration")?.textContent || "";
+          const match = duration.match(/(3|6|12)/);
+          if (!match) return;
+          const icon = row.querySelector(".premium-product-icon");
+          const path = premiumStickers[match[1]];
+          if (!icon || !path) return;
+          icon.textContent = "";
+          icon.classList.add("tgs-sticker", `premium-sticker-${match[1]}`);
+          loadTgs(icon, path);
+        });
+      }
+      const start = () => {
+        mountStickers();
+        const products = document.getElementById("products");
+        if (products) new MutationObserver(() => mountStickers(products)).observe(products, { childList: true, subtree: true });
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
+      else start();
+    })();
+  </script>
 
   <!-- АВАТАР И ПРИВЕТСТВИЕ TELEGRAM -->
   <script>
