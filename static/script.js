@@ -307,7 +307,7 @@
     const languageButton = $("#languageButton");
     if (languageButton) {
       const language = LANGUAGES[state.language];
-      languageButton.textContent = language.flag + " " + language.short;
+      languageButton.textContent = "🌐 " + t("Язык интерфейса") + " · " + language.flag + " " + language.short;
     }
 
     const supportButton = $("#supportButton");
@@ -839,6 +839,24 @@
     return quantity !== "" ? `${quantity}` : title;
   }
 
+  function productDetailAnimationPath(product) {
+    if (state.category === "stars") return "/static/AnimatedSticker.tgs";
+
+    if (state.category === "premium") {
+      const duration = getPremiumDuration(product);
+      const match = String(duration).match(/(?:^|\D)(3|6|12)(?=\D|$)/);
+      if (!match) return "";
+      const premiumAnimations = {
+        "3": "/static/premium.tgs",
+        "6": "/static/premium2.tgs",
+        "12": "/static/premium3.tgs"
+      };
+      return premiumAnimations[match[1]] || "";
+    }
+
+    return state.category === "gifts" ? giftAnimationPath(product) : "";
+  }
+
   function giftAnimationPath(product) {
     const title = productTitle(product).toLowerCase();
     const entries = [
@@ -1162,14 +1180,14 @@
       $("#paystarsCancel")?.addEventListener("click", closeModal);
       $("#paystarsTopup")?.addEventListener("click", () => { closeModal(); openTopup(); });
       $("#paystarsConfirm")?.addEventListener("click", async event => {
-        const confirmButton = event.currentTarget;
+const confirmButton = event.currentTarget;
         confirmButton.disabled = true;
 confirmButton.textContent = "Отправляем заказ...";
         try {
           let result = await api("/paystars/confirm", {
             method: "POST",
             body: JSON.stringify({ verification_id: checked.verification_id })
-});
+          });
           const paymentInfo = result;
           const localOrderId = result.order_id;
           if (localOrderId != null && result.status !== "delivered") {
@@ -1243,9 +1261,9 @@ confirmButton.textContent = "Отправляем заказ...";
         <div class="purchase-visual" aria-hidden="true">
           ${
             (() => {
-              const animationPath = state.category === "gifts" ? giftAnimationPath(product) : "";
+              const animationPath = productDetailAnimationPath(product);
               if (animationPath) {
-                return `<span class="gift-modal-animation" data-gift-animation="${animationPath}" aria-label="${escapeHTML(title)}"></span>`;
+                return `<span class="gift-modal-animation product-detail-animation" data-gift-animation="${animationPath}" aria-label="${escapeHTML(title)}"></span>`;
               }
               const imageUrl = String(
                 product.image_url || product.image || product.photo_url || product.sticker_url || ""
@@ -1718,20 +1736,20 @@ confirmButton.textContent = "Отправляем заказ...";
               <h4>Переведите точную сумму</h4>
               <div class="topup-value-row">
                 <div class="topup-total">${money(amount)} <span>сум</span></div>
-                <button class="topup-copy-amount" id="copyTopupAmount" type="button">Копировать</button>
+                <button class="topup-copy-amount" id="copyTopupAmount" type="button"><span aria-hidden="true">▢</span> Скопировать</button>
               </div>
             </div>
 
             <div class="topup-requisites-card">
               <div class="topup-card-heading">
                 <span class="topup-card-symbol">▣</span>
-                <span>${escapeHTML(cardType || "БАНКОВСКАЯ КАРТА")}</span>
+                <span>${escapeHTML(cardType || "UZCARD")}</span><span class="topup-card-meta">M.Z</span>
               </div>
               ${
                 cardNumber
                   ? `<div class="topup-card-value-row">
                        <div class="topup-card-number" id="topupCardNumber">${escapeHTML(cardNumber)}</div>
-                       <button class="topup-copy-button" id="copyTopupCard" type="button">Копировать</button>
+                       <button class="topup-copy-button" id="copyTopupCard" type="button"><span aria-hidden="true">▢</span> Скопировать</button>
                      </div>`
                   : `<div class="topup-card-number topup-card-no-number">Номер карты пока не настроен. Обратитесь в поддержку.</div>`
               }
