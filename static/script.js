@@ -50,6 +50,11 @@
       "Выбери свой продукт": "Mahsulotingizni tanlang",
       "Premium подписка": "Premium obuna",
       "Бонусы и приглашения": "Bonuslar va taklifnomalar",
+      "Приглашайте друзей в Gold Star и получайте бонусы:": "Do‘stlaringizni Gold Star’ga taklif qiling va bonuslarga ega bo‘ling:",
+      "Условия начисления": "Bonuslarni olish shartlari",
+      "+250 сум — когда друг запустит бота и подтвердит подписку на @GoldStarUz_News.": "+250 so‘m — do‘st botni ishga tushirib, @GoldStarUz_News kanaliga obunani tasdiqlaganda.",
+      "+500 сум — после первого успешного пополнения кошелька приглашённым другом.": "+500 so‘m — taklif qilingan do‘st hamyonini birinchi marta muvaffaqiyatli to‘ldirgandan so‘ng.",
+      "Каждый бонус начисляется один раз за каждого приглашённого друга.": "Har bir bonus taklif qilingan har bir do‘st uchun faqat bir marta beriladi.",
       "Приглашай друзей": "Do‘stlaringizni taklif qiling",
       "Делись своим приглашением": "Taklif havolangizni ulashing",
       "и получай бонусы за друзей.": "va do‘stlaringiz uchun bonus oling.",
@@ -165,6 +170,11 @@
       "Выбери свой продукт": "Choose your product",
       "Premium подписка": "Premium subscription",
       "Бонусы и приглашения": "Bonuses and referrals",
+      "Приглашайте друзей в Gold Star и получайте бонусы:": "Invite friends to Gold Star and earn bonuses:",
+      "Условия начисления": "Bonus conditions",
+      "+250 сум — когда друг запустит бота и подтвердит подписку на @GoldStarUz_News.": "+250 UZS — when your friend starts the bot and confirms subscription to @GoldStarUz_News.",
+      "+500 сум — после первого успешного пополнения кошелька приглашённым другом.": "+500 UZS — after your invited friend completes their first successful wallet top-up.",
+      "Каждый бонус начисляется один раз за каждого приглашённого друга.": "Each bonus is credited once per invited friend.",
       "Приглашай друзей": "Invite friends",
       "Делись своим приглашением": "Share your invitation",
       "и получай бонусы за друзей.": "and earn bonuses for referrals.",
@@ -307,7 +317,9 @@
     const languageButton = $("#languageButton");
     if (languageButton) {
       const language = LANGUAGES[state.language];
-      languageButton.textContent = "🌐 " + t("Язык интерфейса") + " · " + language.flag + " " + language.short;
+      languageButton.textContent = "🌐 " + language.short;
+      languageButton.setAttribute("aria-label", t("Язык интерфейса"));
+      languageButton.setAttribute("title", t("Язык интерфейса"));
     }
 
     const supportButton = $("#supportButton");
@@ -1243,8 +1255,7 @@ confirmButton.textContent = "Отправляем заказ...";
       }
     }
   }
-
-  function openProduct(product) {
+function openProduct(product) {
     const id = productId(product);
     const title = productTitle(product);
 
