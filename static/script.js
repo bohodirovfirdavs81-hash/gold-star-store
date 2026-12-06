@@ -1181,7 +1181,7 @@
           <p>С основного баланса: <b>${money(mainBalanceRequired)} сум</b></p>
           <p>Курс ЦБ: <b>${escapeHTML(String(checked.fx_rate))} сум/USD</b></p>
           <p>Статус Premium: <b>${checked.premium_active ? "активен" : "не активен"}</b></p>
-          <p>Наценка Gold Star: <b>10%</b></p>
+          <p>Наценка Gold Star: <b>${escapeHTML(String(checked.markup_percent ?? 10))}%</b></p>
           <p>Ваш баланс: <b>${money(balance)} сум</b></p>
           ${balance < mainBalanceRequired ? `<p style="color:#ff8b8b">Не хватает: <b>${money(mainBalanceRequired-balance)} сум</b></p>` : ""}
           <small style="opacity:.7">Цена рассчитана по текущему USD quote PayStars и курсу ЦБ от ${escapeHTML(checked.fx_date)}. Проверка действует около 3 минут.</small>
