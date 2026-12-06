@@ -1501,7 +1501,7 @@ button:focus-visible {
   }
 
   .category-art {
-font-size: 36px;
+    font-size: 36px;
   }
 
   .product-card {
@@ -1784,6 +1784,8 @@ body {
   gap: 8px;
 }
 
+
+
 #products .stars-product-row {
   position: relative;
   display: flex;
@@ -1874,7 +1876,6 @@ body {
   text-align: center;
   border-radius: 14px;
 }
-
 #products .gift-product-art {
   min-height: 42px;
   display: grid;
@@ -1922,7 +1923,6 @@ body {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }
 }
-
 /* Premium: horizontal product rows */
 #products.products-category-premium {
   display: flex;
@@ -2630,3 +2630,633 @@ body {
   display: grid;
   place-items: center;
     }
+
+
+/* GOLD STAR — iOS-inspired floating Liquid Glass navigation */
+.bottom-nav {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(11px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 496px;
+  min-height: 72px;
+  padding: 7px 7px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 25px;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.035) 42%, rgba(120,83,164,.12)),
+    rgba(29, 22, 41, .58);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  backdrop-filter: blur(30px) saturate(185%);
+  box-shadow:
+    0 12px 34px rgba(0,0,0,.38),
+    0 2px 8px rgba(0,0,0,.22),
+    inset 0 1px 0 rgba(255,255,255,.24),
+    inset 0 -1px 0 rgba(255,255,255,.055);
+  isolation: isolate;
+}
+
+.bottom-nav::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255,255,255,.20), transparent 36%),
+    radial-gradient(ellipse at 88% 100%, rgba(155,85,255,.15), transparent 42%);
+}
+
+.nav-item {
+  position: relative;
+  z-index: 0;
+  min-width: 0;
+  min-height: 56px;
+  padding: 5px 1px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 18px;
+  background: transparent;
+  color: rgba(239,231,249,.68);
+  text-shadow: none;
+  transition: color .2s ease, background .2s ease, transform .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nav-item::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px 2px;
+  border-radius: 16px;
+  opacity: 0;
+  background: linear-gradient(145deg, rgba(255,255,255,.20), rgba(181,132,255,.12));
+  border: 1px solid rgba(255,255,255,.13);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 2px 8px rgba(0,0,0,.10);
+  transition: opacity .2s ease;
+}
+
+.nav-item span {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.nav-item span svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.18));
+}
+
+.nav-item small {
+  max-width: 100%;
+  overflow: hidden;
+  color: inherit;
+  font-size: 9px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -.1px;
+  white-space: nowrap;
+}
+
+.nav-item.active {
+  color: #ffe4a0;
+  text-shadow: 0 0 12px rgba(244,198,94,.22);
+}
+
+.nav-item.active::before {
+  opacity: 1;
+}
+
+.nav-item.active span svg {
+  filter: drop-shadow(0 0 5px rgba(244,198,94,.24));
+}
+
+.nav-item:active {
+  transform: scale(.94);
+}
+
+@media (max-width: 360px) {
+  .bottom-nav {
+    width: calc(100% - 16px);
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    min-height: 68px;
+    padding: 6px 5px;
+    border-radius: 22px;
+    gap: 1px;
+  }
+  .nav-item {
+    gap: 3px;
+    border-radius: 15px;
+  }
+  .nav-item span,
+  .nav-item span svg {
+    width: 20px;
+    height: 20px;
+  }
+  .nav-item small {
+    font-size: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .nav-item::before {
+    transition: none;
+  }
+}
+
+/* GOLD STAR — compact glass category cards and smaller floating navigation */
+.category-showcase {
+  gap: 9px;
+  margin-bottom: 18px;
+}
+
+.category-card {
+  min-height: 112px;
+  padding: 11px;
+  border-radius: 16px;
+  border-color: rgba(220, 197, 255, .16);
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.018) 48%),
+              linear-gradient(145deg, #241831, #15101f);
+  box-shadow: 0 5px 16px rgba(0,0,0,.15),
+              inset 0 1px 0 rgba(255,255,255,.075);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.category-card:active {
+  transform: scale(.965);
+}
+
+.category-card.active {
+  border-color: rgba(255, 224, 157, .42);
+  box-shadow: 0 0 16px rgba(244,198,94,.10),
+              inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+.category-card::before {
+  width: 88px;
+  height: 88px;
+  right: -28px;
+  top: -28px;
+  filter: blur(25px);
+  opacity: .28;
+}
+
+.category-stars,
+.category-gifts,
+.category-premium,
+.category-bonuses {
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.018) 48%),
+              linear-gradient(145deg, #261b34, #15101f);
+}
+
+.category-art {
+  top: 7px;
+  right: 8px;
+  width: 53px;
+  height: 53px;
+  font-size: 35px;
+  filter: drop-shadow(0 3px 8px rgba(0,0,0,.24));
+}
+
+.category-gifts .category-art {
+  font-size: 33px;
+}
+
+.category-card-title {
+  max-width: 78%;
+  font-size: 13px;
+  letter-spacing: -.2px;
+}
+
+.category-card-description {
+  margin-top: 3px;
+  font-size: 9px;
+}
+
+.category-card-arrow {
+  right: 10px;
+  bottom: 9px;
+  font-size: 13px;
+  opacity: .8;
+}
+
+/* Smaller Liquid Glass bottom navigation */
+.bottom-nav {
+  min-height: 62px;
+  padding: 5px 6px;
+  gap: 2px;
+  border-radius: 22px;
+}
+
+.nav-item {
+  min-height: 49px;
+  padding: 3px 1px 2px;
+  gap: 2px;
+  border-radius: 15px;
+}
+
+.nav-item::before {
+  inset: 1px 2px;
+  border-radius: 13px;
+}
+
+.nav-item span {
+  width: 20px;
+  height: 20px;
+  font-size: 17px;
+}
+
+.nav-item span svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nav-item small {
+  font-size: 8px;
+  line-height: 1.1;
+  letter-spacing: -.15px;
+}
+
+@media (max-width: 360px) {
+  .bottom-nav {
+    min-height: 58px;
+    padding: 4px 4px;
+    border-radius: 20px;
+    gap: 1px;
+  }
+
+  .nav-item {
+    min-height: 46px;
+    gap: 2px;
+  }
+
+  .nav-item span,
+  .nav-item span svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .nav-item small {
+    font-size: 7px;
+  }
+
+  .category-card {
+    min-height: 104px;
+    padding: 10px;
+  }
+
+  .category-art {
+    width: 47px;
+    height: 47px;
+    font-size: 31px;
+  }
+}
+
+
+/* GOLD STAR — final compact navigation, animated square buttons and catalog heading */
+.bottom-nav {
+  min-height: 56px;
+  padding: 3px 5px;
+  gap: 2px;
+  border-radius: 19px;
+}
+
+.nav-item {
+  min-height: 43px;
+  padding: 2px 1px;
+  gap: 1px;
+  border-radius: 13px;
+  transition: color .22s ease, background .22s ease, transform .22s cubic-bezier(.2,.8,.2,1), filter .22s ease;
+}
+
+.nav-item::before {
+  inset: 1px 2px;
+  border-radius: 11px;
+  transform: scale(.94);
+  transition: opacity .22s ease, transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease;
+}
+
+.nav-item span,
+.nav-item span svg {
+  width: 17px;
+  height: 17px;
+}
+
+.nav-item span {
+  font-size: 15px;
+  transition: transform .22s ease;
+}
+
+.nav-item small {
+  font-size: 7.2px;
+  line-height: 1.05;
+  letter-spacing: -.18px;
+}
+
+.nav-item.active::before {
+  transform: scale(1);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 3px 10px rgba(155,85,255,.14);
+  animation: navSquareIn .28s ease-out both;
+}
+
+.nav-item.active span {
+  transform: translateY(-1px) scale(1.04);
+}
+
+.nav-item:active {
+  transform: scale(.91);
+  filter: brightness(1.12);
+}
+
+@keyframes navSquareIn {
+  0% { opacity: .35; transform: scale(.88); }
+  70% { opacity: 1; transform: scale(1.035); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.catalog-intro h2 {
+  font-family: 'Manrope', 'Segoe UI', sans-serif;
+  font-size: clamp(19px, 5vw, 23px);
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: -.75px;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.category-art {
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif;
+  line-height: 1;
+}
+
+@media (max-width: 360px) {
+  .bottom-nav {
+    min-height: 52px;
+    padding: 3px 4px;
+    border-radius: 17px;
+  }
+  .nav-item {
+    min-height: 40px;
+    gap: 1px;
+    border-radius: 11px;
+  }
+  .nav-item span,
+  .nav-item span svg {
+    width: 15px;
+    height: 15px;
+  }
+  .nav-item small {
+    font-size: 6.8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .nav-item::before,
+  .nav-item span {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* GOLD STAR — final alignment, sticker sizing, clean advantages and unified navigation */
+.tgs-sticker {
+  display: grid !important;
+  place-items: center !important;
+  overflow: hidden !important;
+  line-height: 0 !important;
+}
+.tgs-sticker svg {
+  display: block !important;
+  width: 95% !important;
+  height: 95% !important;
+  transform: scale(.95);
+  transform-origin: center;
+}
+.stars-product-icon.tgs-sticker,
+.premium-product-icon.tgs-sticker {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  flex: 0 0 42px !important;
+  margin-inline: auto !important;
+}
+.premium-product-icon.tgs-sticker {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  flex-basis: 46px !important;
+}
+
+/* Center catalog cards and their inner content consistently. */
+.category-card {
+  text-align: center;
+}
+.category-card .category-art,
+.category-card .category-card-title,
+.category-card .category-card-description {
+  justify-self: center;
+  text-align: center;
+}
+#products .gift-product-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#products .gift-product-art,
+#products .gift-product-name,
+#products .gift-product-price {
+  align-self: center;
+  text-align: center;
+}
+#products .premium-product-row {
+  align-items: center;
+}
+#products .premium-product-info,
+#products .premium-product-name,
+#products .premium-product-duration {
+  text-align: center;
+}
+#products .premium-product-icon {
+  display: grid;
+  place-items: center;
+}
+#products .stars-product-row {
+  align-items: center;
+}
+#products .stars-product-info,
+#products .stars-product-quantity {
+  text-align: center;
+}
+
+/* Remove the rectangular frame around the advantages section and its items. */
+.advantages,
+.advantage {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.advantages {
+  background: transparent !important;
+}
+
+/* One unified rounded bottom navigation panel; no separate square buttons. */
+.bottom-nav {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 0 !important;
+  min-height: 58px !important;
+  padding: 5px 7px !important;
+  border-radius: 24px !important;
+  overflow: hidden !important;
+}
+.bottom-nav::before {
+  border-radius: inherit !important;
+}
+.bottom-nav .nav-item {
+  min-width: 0 !important;
+  min-height: 46px !important;
+  padding: 3px 1px !important;
+  gap: 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.bottom-nav .nav-item::before {
+  content: none !important;
+  display: none !important;
+}
+.bottom-nav .nav-item.active {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.bottom-nav .nav-item span,
+.bottom-nav .nav-item span svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+.bottom-nav .nav-item small {
+  font-size: 8px !important;
+  line-height: 1.05 !important;
+  white-space: nowrap !important;
+}
+.bottom-nav .nav-item:active {
+  transform: scale(.96) !important;
+}
+@media (max-width: 360px) {
+  .bottom-nav {
+    min-height: 54px !important;
+    padding: 4px 5px !important;
+    border-radius: 22px !important;
+  }
+  .bottom-nav .nav-item {
+    min-height: 43px !important;
+  }
+  .bottom-nav .nav-item span,
+  .bottom-nav .nav-item span svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  .bottom-nav .nav-item small {
+    font-size: 7px !important;
+  }
+}
+
+
+/* Gold Star final polish: smaller bank-card digits and Telegram-like Liquid Glass tab motion. */
+.topup-requisites-card .topup-card-number {
+  font-size: clamp(16px, 4.25vw, 20px) !important;
+  letter-spacing: .65px !important;
+  line-height: 1.3 !important;
+}
+.bottom-nav {
+  --nav-index: 0;
+  position: fixed !important;
+  isolation: isolate !important;
+  overflow: hidden !important;
+  touch-action: pan-y !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.19), rgba(255,255,255,.045) 45%, rgba(130,88,180,.16)),
+    rgba(25, 19, 37, .64) !important;
+  border: 1px solid rgba(255,255,255,.27) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(205%) !important;
+  backdrop-filter: blur(34px) saturate(205%) !important;
+  box-shadow:
+    0 14px 38px rgba(0,0,0,.42),
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 -1px 0 rgba(255,255,255,.07),
+    0 0 22px rgba(173,128,255,.08) !important;
+}
+.bottom-nav::after {
+  content: "" !important;
+  position: absolute !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  top: 5px !important;
+  bottom: 5px !important;
+  left: 7px !important;
+  width: calc((100% - 14px) / 5) !important;
+  border-radius: 19px !important;
+  transform: translateX(calc(var(--nav-index) * 100%)) !important;
+  transition: transform .38s cubic-bezier(.22, 1, .36, 1), background .25s ease !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.24), rgba(255,255,255,.08) 55%, rgba(190,145,255,.16)) !important;
+  border: 1px solid rgba(255,255,255,.19) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    0 3px 12px rgba(0,0,0,.16),
+    0 0 15px rgba(185,140,255,.10) !important;
+}
+.bottom-nav .nav-item {
+  position: relative !important;
+  z-index: 1 !important;
+  border-radius: 18px !important;
+  transition: color .22s ease, transform .22s ease !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.bottom-nav .nav-item::before {
+  display: none !important;
+  content: none !important;
+}
+.bottom-nav .nav-item.active {
+  color: #fff0c6 !important;
+  text-shadow: 0 0 13px rgba(255,220,150,.32) !important;
+}
+.bottom-nav .nav-item.active span svg {
+  filter: drop-shadow(0 0 6px rgba(255,224,160,.35)) !important;
+}
+.bottom-nav .nav-item:active {
+  transform: scale(.93) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav::after, .bottom-nav .nav-item { transition: none !important; }
+}
