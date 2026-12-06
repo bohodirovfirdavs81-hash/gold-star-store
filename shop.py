@@ -733,6 +733,194 @@ def create_wallet_order(
         return dict(order)
 
 
+def create_paystars_wallet_order(
+    user_id: int,
+    product_id: int,
+    recipient: str,
+    total_price_uzs: int,
+    verification_id: str,
+    idempotency_key: str,
+    paystars_kind: str,
+    request_json: str,
+    verification_token: str,
+    usd_quote: str,
+    fx_rate: str,
+    fx_date: str,
+) -> dict[str, Any]:
+    """Создаёт и оплачивает локальный PayStars-заказ одной DB-транзакцией."""
+    uid = _safe_int(user_id, "ID пользователя")
+    pid = _safe_int(product_id, "ID товара")
+    price = _safe_int(total_price_uzs, "Цена заказа")
+    recipient = str(recipient or "").strip().lstrip("@").lower()
+    verification_id = str(verification_id or "").strip()
+    idempotency_key = str(idempotency_key or "").strip()
+    kind = str(paystars_kind or "").strip().lower()
+
+    if uid <= 0 or pid <= 0 or price <= 0:
+        raise ShopError("Некорректные данные заказа")
+    if not verification_id or len(verification_id) > 80:
+        raise ShopError("Проверка получателя недействительна")
+    if not idempotency_key or len(idempotency_key) < 8 or len(idempotency_key) > 128:
+        raise ShopError("Некорректный ключ заказа")
+    if kind not in ("stars", "premium"):
+        raise ShopError("Неизвестный тип PayStars-заказа")
+
+    timestamp = _timestamp()
+    with db.tx() as conn:
+        existing = conn.execute(
+            "SELECT * FROM wallet_orders WHERE user_id = ? AND idempotency_key = ?",
+            (uid, idempotency_key),
+        ).fetchone()
+        if existing:
+            return dict(existing)
+
+        verification = conn.execute(
+            "SELECT * FROM paystars_verifications WHERE id = ? AND user_id = ?",
+            (verification_id, uid),
+        ).fetchone()
+        if not verification or verification["status"] != "pending":
+            raise ShopError("Проверка уже использована или не найдена")
+        if float(verification["expires_at"] or 0) < __import__("time").time():
+            raise ShopError("Проверка получателя истекла. Проверьте username заново")
+        if str(verification["idempotency_key"]) != idempotency_key:
+            raise ShopError("Ключ заказа не совпадает с проверкой")
+
+        product = _get_active_product(conn, pid)
+        if not product or str(product["category_slug"] or "").lower() != kind:
+            raise ShopError("Товар PayStars недоступен")
+
+        wallet = conn.execute(
+            "SELECT * FROM wallets WHERE user_id = ?",
+            (uid,),
+        ).fetchone()
+        if not wallet:
+            raise ShopError("Кошелёк пользователя не найден")
+
+        balance = int(wallet["balance_uzs"] or 0)
+        bonus = int(wallet["bonus_uzs"] or 0)
+        if balance < 0 or bonus < 0:
+            raise ShopError("Обнаружен некорректный баланс")
+
+        bonus_used = min(bonus, price // 2) if bool(product["bonus_eligible"]) else 0
+        balance_used = price - bonus_used
+        if balance < balance_used:
+            raise ShopError("Недостаточно средств на балансе")
+
+        new_balance = balance - balance_used
+        new_bonus = bonus - bonus_used
+        updated = conn.execute(
+            """UPDATE wallets SET balance_uzs = ?, bonus_uzs = ?, updated_at = ?
+               WHERE user_id = ? AND balance_uzs = ? AND bonus_uzs = ?""",
+            (new_balance, new_bonus, timestamp, uid, balance, bonus),
+        )
+        if updated.rowcount != 1:
+            raise ShopError("Не удалось обновить кошелёк")
+
+        cursor = _insert(conn, "wallet_orders", {
+            "user_id": uid,
+            "product_id": pid,
+            "product_title": product["title"],
+            "qty": 1,
+            "recipient": recipient,
+            "unit_price_uzs": price,
+            "total_price_uzs": price,
+            "bonus_used_uzs": bonus_used,
+            "balance_used_uzs": balance_used,
+            "status": "processing",
+            "idempotency_key": idempotency_key,
+            "admin_comment": "PayStars: ожидает подтверждения поставщика",
+            "created_at": timestamp,
+            "updated_at": timestamp,
+            "paystars_kind": kind,
+            "paystars_status": "submitting",
+            "paystars_idempotency_key": idempotency_key,
+            "paystars_request_json": request_json,
+            "paystars_verification_token": verification_token,
+            "paystars_usd_quote": usd_quote,
+            "paystars_fx_rate": fx_rate,
+            "paystars_fx_date": fx_date,
+            "paystars_verification_id": verification_id,
+        })
+        order_id = cursor.lastrowid
+
+        _insert(conn, "wallet_transactions", {
+            "user_id": uid,
+            "transaction_type": "purchase",
+            "amount_uzs": price,
+            "balance_delta": -balance_used,
+            "bonus_delta": -bonus_used,
+            "balance_after": new_balance,
+            "bonus_after": new_bonus,
+            "reference_type": "wallet_order",
+            "reference_id": str(order_id),
+            "description": f"PayStars: {product['title']}",
+            "created_at": timestamp,
+        })
+
+        conn.execute(
+            """UPDATE paystars_verifications
+               SET status = 'ordered', order_id = ?, used_at = ?
+               WHERE id = ? AND user_id = ? AND status = 'pending'""",
+            (order_id, timestamp, verification_id, uid),
+        )
+        row = conn.execute("SELECT * FROM wallet_orders WHERE id = ?", (order_id,)).fetchone()
+        return dict(row)
+
+
+def refund_paystars_wallet_order_once(order_id: int, reason: str = "") -> dict[str, Any]:
+    """Однократный системный возврат, только для подтверждённо неисполненного заказа."""
+    oid = _safe_int(order_id, "ID заказа")
+    timestamp = _timestamp()
+    reason = str(reason or "PayStars: заказ не выполнен")[:300]
+    with db.tx() as conn:
+        order = conn.execute("SELECT * FROM wallet_orders WHERE id = ?", (oid,)).fetchone()
+        if not order:
+            raise ShopError("Заказ не найден")
+        if order["status"] == "refunded":
+            return dict(order)
+        if order["status"] == "delivered":
+            raise ShopError("Нельзя вернуть средства за выполненный заказ")
+        if order["status"] not in ("paid", "processing"):
+            raise ShopError("Заказ нельзя вернуть в текущем статусе")
+
+        uid = int(order["user_id"])
+        wallet = conn.execute("SELECT * FROM wallets WHERE user_id = ?", (uid,)).fetchone()
+        if not wallet:
+            raise ShopError("Кошелёк пользователя не найден")
+        balance_refund = int(order["balance_used_uzs"] or 0)
+        bonus_refund = int(order["bonus_used_uzs"] or 0)
+        new_balance = int(wallet["balance_uzs"] or 0) + balance_refund
+        new_bonus = int(wallet["bonus_uzs"] or 0) + bonus_refund
+        updated = conn.execute(
+            """UPDATE wallet_orders SET status = 'refunded', updated_at = ?, admin_comment = ?
+               WHERE id = ? AND status IN ('paid', 'processing')""",
+            (timestamp, reason, oid),
+        )
+        if updated.rowcount != 1:
+            raise ShopError("Заказ уже обработан")
+        wallet_update = conn.execute(
+            "UPDATE wallets SET balance_uzs = ?, bonus_uzs = ?, updated_at = ? WHERE user_id = ?",
+            (new_balance, new_bonus, timestamp, uid),
+        )
+        if wallet_update.rowcount != 1:
+            raise ShopError("Не удалось выполнить возврат кошелька")
+        _insert(conn, "wallet_transactions", {
+            "user_id": uid,
+            "transaction_type": "refund",
+            "amount_uzs": balance_refund + bonus_refund,
+            "balance_delta": balance_refund,
+            "bonus_delta": bonus_refund,
+            "balance_after": new_balance,
+            "bonus_after": new_bonus,
+            "reference_type": "wallet_order",
+            "reference_id": str(oid),
+            "description": reason,
+            "created_at": timestamp,
+        })
+        row = conn.execute("SELECT * FROM wallet_orders WHERE id = ?", (oid,)).fetchone()
+        return dict(row)
+
+
 # --------------------------------------------------
 # ИСТОРИЯ ЗАКАЗОВ
 # --------------------------------------------------
