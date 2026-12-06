@@ -1645,1240 +1645,1618 @@ body {
 
 .invite-preview-button {
   font-size: 11px;
-<div class="purchase-sheet" data-product-category="${escapeHTML(state.category)}">
-        <div class="purchase-visual" aria-hidden="true">
-          ${
-            (() => {
-              const animationPath = state.category === "gifts" ? giftAnimationPath(product) : "";
-              if (animationPath) {
-                return `<span class="gift-modal-animation" data-gift-animation="${animationPath}" aria-label="${escapeHTML(title)}"></span>`;
-              }
-              const imageUrl = String(
-                product.image_url || product.image || product.photo_url || product.sticker_url || ""
-              ).trim();
-              return /^https?:\/\//i.test(imageUrl)
-                ? `<img src="${escapeHTML(imageUrl)}" alt="${escapeHTML(title)}" loading="lazy">`
-                : `<span>${visual}</span>`;
-            })()
-          }
-        </div>
+}
 
-        <div class="purchase-product-name">${escapeHTML(title)}</div>
-        <label for="orderRecipient">Кому отправить?</label>
-        <div class="recipient-input-row">
-          <input
-            id="orderRecipient"
-            type="text"
-            placeholder="@username"
-            autocomplete="off"
-            maxlength="64"
-          >
-          <button class="self-recipient-button" id="sendToSelf" type="button">Себе</button>
-        </div>
+/* Остальные страницы */
+.section-description,
+.info-card p,
+.bonus-hero p {
+  font-size: 13px;
+}
 
-        <div class="purchase-summary-row">
-          <span>Цена</span>
-          <strong id="purchaseTotal">
-            ${unitPrice == null ? "Цена уточняется" : money(unitPrice) + " сум"}
-          </strong>
-        </div>
+.profile-name {
+  font-size: 15px;
+}
 
-        <div class="purchase-summary-row purchase-balance-row">
-          <span>Ваш баланс</span>
-          <strong id="purchaseBalance">${money(initialBalance)} сум</strong>
-        </div>
+.profile-id,
+.profile-stats span,
+.history-item span {
+  font-size: 11px;
+}
 
-        <div class="purchase-shortage hidden" id="purchaseShortage"></div>
+.profile-action {
+  font-size: 13px;
+}
 
-        <button class="primary-button purchase-buy-button" id="confirmOrder" type="button" disabled>
-          Купить
-        </button>
+.nav-item small {
+  font-size: 10px;
+}
 
-        <button class="purchase-topup-button hidden" id="purchaseTopup" type="button">
-          Пополнить баланс
-        </button>
+/* Заметная кнопка закрытия модального окна */
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 13px;
+  background: rgba(255,255,255,.10);
+  color: #fff;
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 8px rgba(0,0,0,.55);
+  box-shadow: 0 4px 15px rgba(0,0,0,.22);
+}
 
-        <p class="purchase-note">
-          Оплата будет выполнена с основного баланса после проверки заказа сервером.
-        </p>
+.modal-close:active {
+  transform: scale(.95);
+  background: rgba(255,255,255,.17);
+}
 
-              </div>
-    `);
-    mountGiftAnimations($("#modalContent") || document);
+/* Окно преимуществ */
+.benefit-hero-symbol {
+  font-size: 52px;
+}
 
-    const recipientInput = $("#orderRecipient");
-    const buyButton = $("#confirmOrder");
-    const shortageEl = $("#purchaseShortage");
-    const totalEl = $("#purchaseTotal");
-    const balanceEl = $("#purchaseBalance");
-    const topupButton = $("#purchaseTopup");
+.benefit-hero-label {
+  font-size: 13px;
+}
 
-    function updatePurchaseSummary() {
-      const total = unitPrice;
-      const balance = getBalance(state.profile || {});
-      const enough = isPayStars || (total != null && balance >= total);
-      if (totalEl) {
-        totalEl.textContent = isPayStars
-          ? "После проверки получателя"
-          : total == null ? "Цена уточняется" : money(total) + " сум";
-      }
+.benefit-icon {
+  font-size: 20px;
+}
 
-      if (balanceEl) {
-        balanceEl.textContent = money(balance) + " сум";
-        balanceEl.classList.toggle("is-enough", enough);
-        balanceEl.classList.toggle("is-not-enough", !enough);
-      }
+.benefit-title {
+  font-size: 13px;
+}
 
-      if (shortageEl) {
-        shortageEl.classList.toggle("hidden", isPayStars || total == null || enough);
-        shortageEl.textContent =
-          isPayStars || total == null || enough
-            ? ""
-            : "Не хватает: " + money(total - balance) + " сум";
-      }
+.benefit-description {
+  font-size: 11px;
+}
 
-      if (buyButton) {
-        buyButton.disabled = isPayStars
-          ? !recipientInput?.value.trim()
-          : total == null || !enough;
-      }
+/* Уведомления */
+.toast {
+  font-size: 12px;
+}
 
-      if (topupButton) {
-        topupButton.classList.toggle("hidden", isPayStars || total == null || enough);
-        if (!isPayStars && total != null && !enough) {
-          topupButton.textContent =
-            "Пополнить на " + money(total - balance) + " сум";
-        }
-      }
+/* Маленькие экраны */
+@media (max-width: 360px) {
+  .hero-content h1 {
+    font-size: 24px;
+  }
+
+  .advantage {
+    font-size: 9px;
+  }
+
+  .balance-value strong {
+    font-size: 33px;
+  }
+
+  .product-quantity {
+    font-size: 24px;
+  }
+
+  .category-card-title {
+    font-size: 15px;
+  }
+}
+
+
+.modal-panel {
+  position: relative;
+  isolation: isolate;
+}
+
+.modal-close {
+  position: absolute !important;
+  top: 10px !important;
+  right: 12px !important;
+  z-index: 9999 !important;
+  width: 42px !important;
+  height: 42px !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+  font-size: 29px !important;
+  color: #fff !important;
+  background: #292033 !important;
+  border: 1px solid rgba(255,255,255,.3) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 4px 15px rgba(0,0,0,.35) !important;
+  cursor: pointer;
+}
+
+/* ==========================================
+   GOLD STAR — CATALOG PRODUCT LAYOUT
+   Compact Stars, 3-column Gifts, Premium rows
+========================================== */
+
+/* Telegram Stars: compact horizontal rows */
+#products.products-category-stars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+
+
+#products .stars-product-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+#products .stars-product-icon {
+  display: inline-flex;
+  flex: 0 0 23px;
+  width: 23px;
+  height: 23px;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font-size: 19px;
+  line-height: 1;
+}
+
+#products .stars-product-info {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+}
+
+#products .stars-product-quantity {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+#products .stars-product-price {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(255,255,255,.10);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Popular badge sits directly beside 250 Stars */
+#products .product-popular-label {
+  position: static;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  color: #42d985;
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+/* Gifts: compact three-column product grid */
+#products.products-category-gifts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#products .gift-product-card {
+  min-width: 0;
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 6px;
+  text-align: center;
+  border-radius: 14px;
+}
+#products .gift-product-art {
+  min-height: 42px;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  line-height: 1;
+  filter: drop-shadow(0 5px 8px rgba(0,0,0,.24));
+  animation: goldStarGiftFloat 2.8s ease-in-out infinite;
+}
+
+#products .gift-product-card:nth-child(3n + 2) .gift-product-art {
+  animation-delay: -.8s;
+}
+
+#products .gift-product-card:nth-child(3n) .gift-product-art {
+  animation-delay: -1.5s;
+}
+
+#products .gift-product-name {
+  width: 100%;
+  overflow-wrap: anywhere;
+  color: #f5efff;
+  font-size: 10px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+#products .gift-product-price {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 6px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 7px;
+  color: #fff;
+  background: rgba(255,255,255,.09);
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@keyframes goldStarGiftFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+/* Premium: horizontal product rows */
+#products.products-category-premium {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#products .premium-product-row {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 14px;
+}
+
+#products .premium-product-icon {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  font-size: 27px;
+}
+
+#products .premium-product-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#products .premium-product-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 800;
+}
+
+/* Best-value badge sits beside Premium 12 title */
+#products .premium-best-label {
+  position: static;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  width: fit-content;
+  margin: 0;
+  padding: 0;
+  color: #42d985;
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+#products .premium-product-duration {
+  color: #aa9dbd;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+#products .premium-product-price {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(255,255,255,.10);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  #products .stars-product-row {
+    min-height: 52px;
+    padding: 7px 8px;
+  }
+  #products .stars-product-price {
+    padding: 5px 6px;
+    font-size: 10px;
+  }
+  #products .stars-product-quantity {
+    font-size: 12px;
+  }
+  #products.products-category-gifts {
+    gap: 6px;
+  }
+  #products .gift-product-card {
+    min-height: 105px;
+    padding: 8px 4px;
+  }
+  #products .gift-product-art {
+    font-size: 29px;
+  }
+  #products .gift-product-name,
+  #products .gift-product-price {
+    font-size: 9px;
+  }
+}
+
+/* Old decorative star marks are intentionally not used in product rows */
+#products .product-star-marks,
+#products .stars-product-marks,
+#products .gold-star-shape,
+#products .gold-star-crack {
+  display: none !important;
+}
+
+/* ==========================================
+   GOLD STAR — PURCHASE MODAL CONTROLS
+   Fix native grey button appearance in Telegram WebView
+========================================== */
+
+.modal-panel:has(.purchase-sheet) {
+  padding: 27px 18px 34px;
+}
+
+.purchase-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+}
+
+.purchase-sheet .purchase-visual {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 25px;
+  line-height: 1.25;
+}
+
+.purchase-sheet .purchase-product-name,
+.purchase-sheet .purchase-description {
+  display: block;
+  color: #f7f1ff;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.purchase-sheet .purchase-product-name {
+  font-weight: 600;
+}
+
+.purchase-sheet .purchase-description {
+  margin-bottom: 8px;
+  color: #d0c3df;
+}
+
+.purchase-sheet > label {
+  display: block;
+  margin: 9px 0 2px;
+  color: #f0e9f8;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.purchase-sheet input:not([type="hidden"]) {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 7px 0 8px;
+  padding: 0 14px;
+  border: 1px solid rgba(190,139,255,.28);
+  border-radius: 13px;
+  color: #fff;
+  background: #100b18;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.purchase-sheet input:not([type="hidden"]):focus {
+  border-color: #bd83ff;
+  box-shadow: 0 0 0 3px rgba(155,85,255,.14);
+}
+
+.purchase-sheet .self-recipient-button {
+  appearance: none;
+  -webkit-appearance: none;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  margin: 0 0 8px;
+  padding: 0 15px;
+  border: 1px solid rgba(190,139,255,.38);
+  border-radius: 10px;
+  color: #eadcff;
+  background: rgba(155,85,255,.16);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+}
+
+.purchase-sheet .self-recipient-button:active {
+  background: rgba(155,85,255,.28);
+  transform: scale(.97);
+}
+
+.purchase-sheet .purchase-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 7px;
+  color: #d7cce3;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.purchase-sheet .purchase-summary-row strong {
+  color: #fff;
+  font-weight: 800;
+  text-align: right;
+}
+
+.purchase-sheet .purchase-balance-row {
+  margin-top: 2px;
+}
+
+.purchase-sheet .purchase-shortage {
+  margin-top: 5px;
+  color: #ffb3a9;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.purchase-sheet .purchase-buy-button {
+  min-height: 52px;
+  margin-top: 14px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.purchase-sheet .purchase-topup-button {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(190,139,255,.42);
+  border-radius: 12px;
+  color: #f1e7ff;
+  background: linear-gradient(110deg,rgba(155,85,255,.22),rgba(193,138,255,.12));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+}
+
+.purchase-sheet .purchase-topup-button:active {
+  background: rgba(155,85,255,.3);
+  transform: scale(.99);
+}
+
+.purchase-sheet .purchase-note {
+  margin: 14px 0 0;
+  color: #a99bb9;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+/* Обновлённая история операций */
+.history-item {
+  display: block;
+  padding: 14px;
+}
+.history-item-main,
+.history-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.history-item-main strong {
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.history-amount {
+  flex: 0 0 auto;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.history-item-meta {
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.history-item-meta > span:first-child {
+  font-size: 11px;
+  color: #aa9bbd;
+}
+.history-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(255,255,255,.08);
+  color: #d9d0e5;
+}
+.history-status.pending,
+.history-status.processing {
+  color: #ffd36e;
+  background: rgba(244,198,94,.12);
+}
+.history-status.approved,
+.history-status.confirmed,
+.history-status.paid,
+.history-status.delivered,
+.history-status.completed {
+  color: #55df98;
+  background: rgba(66,217,133,.12);
+}
+.history-status.rejected,
+.history-status.cancelled,
+.history-status.refunded,
+.history-status.failed {
+  color: #ff8585;
+  background: rgba(255,100,100,.12);
+}
+.purchase-receipt-qr {
+  text-align: center;
+  margin: 22px auto;
+}
+
+.heart-qr-frame {
+  position: relative;
+  width: 200px;
+  height: 190px;
+  margin: 0 auto 12px;
+}
+
+.heart-qr-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 9px rgba(244, 198, 94, .25));
+}
+
+.heart-qr-code {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -43%);
+  padding: 5px;
+  background: #fff;
+  border-radius: 9px;
+  line-height: 0;
+}
+
+.heart-qr-code img {
+  display: block;
+  width: 140px;
+  height: 140px;
+}
+
+.purchase-receipt-qr a {
+  display: inline-block;
+  margin-top: 7px;
+  color: #f4c65e;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+
+/* Gold Star updates: details status, Telegram profile photo and payment sheet */
+.history-detail-status-row {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:13px 0; border-bottom:1px solid rgba(255,255,255,.09);
+}
+.history-detail-status-row > span { color:var(--muted); font-size:12px; }
+.history-detail-status {
+  display:inline-flex; align-items:center; justify-content:center; max-width:65%;
+  padding:7px 12px; border-radius:999px; font-size:11px; line-height:1.3;
+  text-align:center; background:rgba(255,255,255,.08); color:#e7dff0;
+}
+.history-detail-status.pending { color:#ffd45f; background:rgba(255,196,55,.14); border:1px solid rgba(255,196,55,.28); }
+.history-detail-status.processing { color:#ffb45f; background:rgba(255,151,55,.14); border:1px solid rgba(255,151,55,.28); }
+.history-detail-status.success { color:#55e49a; background:rgba(55,220,135,.14); border:1px solid rgba(55,220,135,.28); }
+.history-detail-status.danger { color:#ff8585; background:rgba(255,95,95,.14); border:1px solid rgba(255,95,95,.28); }
+
+.profile-avatar { overflow:hidden; position:relative; }
+.profile-avatar.has-photo { background:#21152f; color:transparent; }
+.profile-avatar img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.profile-handle { margin-top:4px; color:#c18aff; font-size:10px; overflow-wrap:anywhere; }
+
+.topup-payment-sheet { display:flex; flex-direction:column; gap:13px; }
+.topup-payment-intro { text-align:center; padding:5px 2px 12px; }
+.topup-step-label { color:#bda9d2; font-size:10px; font-weight:800; letter-spacing:1.1px; }
+.topup-payment-intro h4 { margin:8px 0 5px; font-size:16px; font-weight:800; }
+.topup-total { font-size:29px; font-weight:800; letter-spacing:-.7px; }
+.topup-total span { font-size:14px; color:#c5b8d3; }
+.topup-copy-amount, .topup-copy-button {
+  margin-top:8px; padding:9px 13px; border-radius:10px; color:#f4c65e;
+  background:rgba(244,198,94,.10); border:1px solid rgba(244,198,94,.28);
+  font-size:11px; font-weight:800;
+}
+.topup-requisites-card {
+  padding:16px; border-radius:17px; background:linear-gradient(145deg,#241832,#171020);
+  border:1px solid rgba(193,138,255,.24);
+}
+.topup-card-heading { display:flex; align-items:center; gap:8px; color:#d6c4e8; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.7px; }
+.topup-card-symbol {
+  display:grid; place-items:center; width:28px; height:28px; border-radius:9px;
+  color:#25172c; background:linear-gradient(145deg,#fff0b7,#e5ad45); font-size:15px;
+}
+.topup-card-number { margin-top:14px; font-size:clamp(18px,5vw,23px); font-weight:800; letter-spacing:1px; overflow-wrap:anywhere; }
+.topup-card-no-number { font-size:13px; font-weight:600; white-space:pre-wrap; }
+.topup-recipient {
+  display:flex; justify-content:space-between; gap:12px; margin-top:15px; padding-top:12px;
+  border-top:1px solid rgba(255,255,255,.09); font-size:11px;
+}
+.topup-recipient span { color:#aa9dbd; }
+.topup-recipient b { text-align:right; }
+.topup-credit-confirmation {
+  display:flex; align-items:center; gap:11px; padding:13px; border-radius:14px;
+  color:#5ce49b; background:rgba(50,210,125,.10); border:1px solid rgba(50,210,125,.24);
+}
+.topup-credit-check {
+  display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px;
+  border-radius:50%; color:#092617; background:#55df98; font-weight:900;
+}
+.topup-credit-confirmation div { display:flex; flex-direction:column; gap:3px; font-size:11px; }
+.topup-credit-confirmation b { font-size:16px; }
+.topup-payment-note, .topup-receipt-instruction { margin:0; color:#b9abc9; font-size:11px; line-height:1.55; }
+.topup-click-link {
+  display:block; padding:13px; border-radius:13px; text-align:center; text-decoration:none;
+  color:#fff; background:linear-gradient(135deg,#2688e8,#1264bd); font-size:13px; font-weight:800;
+}
+.topup-receipt-button, .topup-close-button { width:100%; }
+
+/* Gold Star product detail and top-up refinements */
+.purchase-visual {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 176px;
+  margin: 0 auto 12px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 42%, rgba(155,85,255,.20), rgba(23,16,32,.05) 68%);
+}
+.purchase-visual img {
+  display: block;
+  width: min(100%, 210px);
+  height: 176px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 22px rgba(0,0,0,.28));
+}
+.purchase-visual span {
+  display: block;
+  font-size: 104px;
+  line-height: 1;
+  filter: drop-shadow(0 10px 20px rgba(0,0,0,.25));
+}
+.recipient-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+.purchase-sheet .recipient-input-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 7px 0 8px;
+}
+.purchase-sheet .recipient-input-row .self-recipient-button {
+  flex: 0 0 auto;
+  align-self: stretch;
+  min-height: 48px;
+  margin: 7px 0 8px;
+  padding: 0 16px;
+  border-radius: 13px;
+  font-size: 13px;
+}
+.topup-value-row, .topup-card-value-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.topup-value-row .topup-copy-amount,
+.topup-card-value-row .topup-copy-button {
+  flex: 0 0 auto;
+  margin-top: 0;
+  min-height: 38px;
+  padding: 0 12px;
+}
+.topup-card-value-row { margin-top: 12px; }
+.topup-card-value-row .topup-card-number {
+  min-width: 0;
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+.topup-cancel-button {
+  width: 100%;
+  min-height: 52px;
+  padding: 13px 16px;
+  border: 1px solid rgba(255,105,125,.38);
+  border-radius: 15px;
+  color: #ffdce2;
+  background: linear-gradient(135deg, rgba(184,54,82,.28), rgba(112,29,56,.30));
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+}
+.topup-cancel-button:disabled { opacity: .6; }
+.topup-receipt-button { min-height: 54px; border-radius: 15px; }
+@media (max-width: 380px) {
+  .purchase-visual { min-height: 150px; }
+  .purchase-visual img { height: 150px; }
+  .purchase-visual span { font-size: 88px; }
+  .topup-card-value-row { align-items: flex-start; flex-direction: column; }
+}
+
+/* Full-height purchase receipt and raised payment-requisites sheets */
+.modal:has(.purchase-success),
+.modal:has(.topup-payment-sheet) {
+  align-items: flex-start;
+  padding: max(8px, env(safe-area-inset-top)) 0 max(8px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.modal-panel:has(.purchase-success),
+.modal-panel:has(.topup-payment-sheet) {
+  width: min(100%, 520px);
+  max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+  min-height: min(94dvh, 760px);
+  margin: 0 auto;
+  border-radius: 22px;
+  overflow-y: auto;
+  padding-top: 22px;
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+.modal-panel:has(.purchase-success) .purchase-receipt-qr {
+  margin: 10px auto 12px;
+}
+.modal-panel:has(.purchase-success) .purchase-success-visual {
+  margin-top: 0;
+}
+.modal-panel:has(.topup-payment-sheet) {
+  min-height: 0;
+  justify-content: flex-start;
+}
+.topup-payment-sheet { gap: 9px; }
+.topup-payment-intro { padding: 0 2px 5px; }
+.topup-requisites-card { padding: 13px; }
+
+/* Gold Star — refined product, payment and purchase receipt modals */
+.purchase-sheet .purchase-visual {
+  margin-top: 10px;
+  margin-bottom: 10px;
+  min-height: 190px;
+}
+.purchase-sheet .purchase-visual img,
+.purchase-sheet .purchase-visual span {
+  animation: gsStickerFloat 3.2s ease-in-out infinite;
+  transform-origin: 50% 60%;
+}
+.purchase-sheet .purchase-visual span {
+  display: inline-block;
+}
+.purchase-success-visual {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  margin: 4px auto 12px;
+  color: #fff;
+  font-size: 112px;
+  line-height: 1;
+  text-align: center;
+}
+.purchase-success-visual img {
+  display: block;
+  width: min(190px, 58vw);
+  height: 165px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 24px rgba(0,0,0,.3));
+  animation: gsStickerFloat 3.2s ease-in-out infinite;
+}
+.purchase-success-visual:not(:has(img)) {
+  animation: gsStickerFloat 3.2s ease-in-out infinite;
+}
+.purchase-receipt-status {
+  color: #ffd45f;
+  font-weight: 800;
+}
+.purchase-success .purchase-status {
+  margin: 18px 0 12px;
+  padding: 13px 14px;
+  border: 1px solid rgba(244,198,94,.28);
+  border-radius: 14px;
+  color: #ffe5a0;
+  background: linear-gradient(110deg, rgba(244,198,94,.15), rgba(155,85,255,.10));
+  font-weight: 800;
+  text-align: center;
+}
+.topup-requisites-card .topup-card-value-row {
+  margin-top: 0;
+}
+.topup-requisites-card .topup-card-number {
+  margin-top: 0;
+}
+.topup-card-value-row .topup-copy-button {
+  min-width: 112px;
+}
+@keyframes gsStickerFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.035); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .purchase-sheet .purchase-visual img,
+  .purchase-sheet .purchase-visual span,
+  .purchase-success-visual,
+  .purchase-success-visual img {
+    animation: none !important;
+  }
+}
+
+
+/* В окне созданной заявки оставляем действия внутри самой формы. */
+.modal-panel:has(.topup-payment-sheet) .modal-close {
+  display: none !important;
+}
+
+
+/* Gold Star secure admin panel */
+.admin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0}
+.admin-tabs button,.admin-refresh,.admin-product-edit button{border:1px solid rgba(193,138,255,.25);border-radius:10px;padding:10px 8px;color:#f4eaff;background:#241832;font:inherit;font-size:11px;font-weight:800}
+.admin-tabs button:active,.admin-refresh:active{background:#39234f}
+.admin-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.admin-stat-grid>div{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border:1px solid rgba(193,138,255,.16);border-radius:13px;background:#171020}
+.admin-stat-grid small,.admin-product-copy small,.admin-record-list small{color:#a99bb9;font-size:10px;line-height:1.4}
+.admin-stat-grid b{font-size:14px;overflow-wrap:anywhere;color:#fff}
+.admin-note{color:#b9abc9;font-size:11px;line-height:1.5;margin:13px 0}
+.admin-product-list,.admin-record-list{display:flex;flex-direction:column;gap:8px;max-height:48vh;overflow:auto}
+.admin-product-row,.admin-record-list>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px;border:1px solid rgba(193,138,255,.15);border-radius:12px;background:#171020}
+.admin-product-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.admin-product-copy b,.admin-record-list b{font-size:12px;color:#fff}
+.admin-product-edit{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto}
+.admin-product-edit strong{font-size:11px;white-space:nowrap}
+.admin-product-edit button{padding:7px 10px}
+.admin-record-list>div{align-items:flex-start;flex-direction:column;gap:5px}
+.admin-record-list span{font-size:11px;color:#e4d9ee;overflow-wrap:anywhere}
+.admin-table-wrap{max-height:48vh;overflow:auto}
+.admin-table{width:100%;border-collapse:collapse;font-size:10px}
+.admin-table th,.admin-table td{padding:8px 5px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+.admin-table td small{display:block;color:#a99bb9;font-size:9px}
+.admin-price-form{display:flex;flex-direction:column;gap:10px}
+.admin-price-form p{color:#d8c9e8;font-size:13px}
+.admin-price-form label{font-size:12px;color:#b9abc9}
+.admin-price-form input{width:100%;min-height:46px;padding:10px 12px;border:1px solid rgba(193,138,255,.3);border-radius:12px;background:#100b18;color:#fff;font:inherit}
+.admin-refresh{width:100%;margin-top:12px;min-height:42px}
+
+
+/* Оригинальные анимации Telegram Gifts */
+.gift-product-art[data-gift-animation] {
+  width: 100%;
+  height: 86px;
+  min-height: 86px;
+  display: grid;
+  place-items: center;
+  filter: none;
+  animation: none;
+}
+.gift-product-art[data-gift-animation] svg {
+  width: 86px !important;
+  height: 86px !important;
+  display: block;
+}
+.gift-modal-animation {
+  display: block;
+  width: min(220px, 70vw);
+  height: 220px;
+  margin: 0 auto 8px;
+}
+.gift-modal-animation svg {
+  width: 100% !important;
+  height: 100% !important;
+}
+.purchase-visual:has(.gift-modal-animation) {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
     }
 
-    recipientInput?.addEventListener("input", updatePurchaseSummary);
 
-    $("#sendToSelf")?.addEventListener("click", () => {
-      const recipient = getTelegramRecipient();
+/* GOLD STAR — iOS-inspired floating Liquid Glass navigation */
+.bottom-nav {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(11px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 496px;
+  min-height: 72px;
+  padding: 7px 7px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 25px;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.035) 42%, rgba(120,83,164,.12)),
+    rgba(29, 22, 41, .58);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  backdrop-filter: blur(30px) saturate(185%);
+  box-shadow:
+    0 12px 34px rgba(0,0,0,.38),
+    0 2px 8px rgba(0,0,0,.22),
+    inset 0 1px 0 rgba(255,255,255,.24),
+    inset 0 -1px 0 rgba(255,255,255,.055);
+  isolation: isolate;
+}
 
-      if (!recipient || (["stars", "premium"].includes(state.category) && /^\d+$/.test(recipient))) {
-        toast("Для автоматической покупки нужен Telegram username. Введите его вручную.");
-        recipientInput?.focus();
-        return;
-      }
+.bottom-nav::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255,255,255,.20), transparent 36%),
+    radial-gradient(ellipse at 88% 100%, rgba(155,85,255,.15), transparent 42%);
+}
 
-      if (recipientInput) {
-        recipientInput.value = recipient;
-        updatePurchaseSummary();
-      }
-    });
+.nav-item {
+  position: relative;
+  z-index: 0;
+  min-width: 0;
+  min-height: 56px;
+  padding: 5px 1px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 18px;
+  background: transparent;
+  color: rgba(239,231,249,.68);
+  text-shadow: none;
+  transition: color .2s ease, background .2s ease, transform .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
 
-    topupButton?.addEventListener("click", () => {
-      closeModal();
-      openTopup();
-    });
+.nav-item::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px 2px;
+  border-radius: 16px;
+  opacity: 0;
+  background: linear-gradient(145deg, rgba(255,255,255,.20), rgba(181,132,255,.12));
+  border: 1px solid rgba(255,255,255,.13);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 2px 8px rgba(0,0,0,.10);
+  transition: opacity .2s ease;
+}
 
-    updatePurchaseSummary();
+.nav-item span {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  line-height: 1;
+}
 
-    buyButton?.addEventListener("click", async event => {
-      const button = event.currentTarget;
-      const recipient = recipientInput?.value.trim() || "";
+.nav-item span svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.18));
+}
 
-      if (!recipient) {
-        toast("Укажите получателя.");
-        recipientInput?.focus();
-        return;
-      }
+.nav-item small {
+  max-width: 100%;
+  overflow: hidden;
+  color: inherit;
+  font-size: 9px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -.1px;
+  white-space: nowrap;
+}
 
-      if (id == null) {
-        toast("У товара отсутствует ID.");
-        return;
-      }
+.nav-item.active {
+  color: #ffe4a0;
+  text-shadow: 0 0 12px rgba(244,198,94,.22);
+}
 
-      if (isPayStars) {
-        await beginPayStarsPurchase(product, recipient, button);
-        return;
-      }
+.nav-item.active::before {
+  opacity: 1;
+}
 
-      if (unitPrice == null || getBalance(state.profile || {}) < unitPrice) {
-        updatePurchaseSummary();
-        return;
-      }
+.nav-item.active span svg {
+  filter: drop-shadow(0 0 5px rgba(244,198,94,.24));
+}
 
-      button.disabled = true;
-      button.textContent = "Обработка заказа...";
+.nav-item:active {
+  transform: scale(.94);
+}
 
-      try {
-        const result = await api("/orders", {
-          method: "POST",
-          body: JSON.stringify({
-            product_id: id,
-            quantity: 1,
-            recipient,
-            idempotency_key: makeIdempotencyKey()
-          })
-        });
-
-        const orderId =
-          result?.order_id ??
-          result?.id ??
-          result?.order?.id ??
-          result?.order?.order_id ??
-          null;
-
-        let orderDetails = result;
-
-        if (orderId != null) {
-          try {
-            orderDetails = await api(
-              "/orders/" + encodeURIComponent(orderId)
-            );
-          } catch (_) {
-            orderDetails = result;
-          }
-        }
-
-        await loadProfile();
-
-        const details = orderDetails?.data &&
-          typeof orderDetails.data === "object"
-          ? orderDetails.data
-          : orderDetails || {};
-
-        const order = details.order || details;
-        const receipt = details.receipt || order.receipt || {};
-
-        const remaining =
-          receipt.balance_after ??
-          order.balance_after ??
-          getBalance(state.profile || {});
-
-        const charged =
-          receipt.balance_used_uzs ??
-          order.balance_used_uzs ??
-          order.total_price_uzs ??
-          order.total_price ??
-          result?.total_price_uzs ??
-          result?.total_price ??
-          unitPrice;
-
-        const createdAt =
-          receipt.transaction_created_at ||
-          order.created_at ||
-          order.created ||
-          result?.created_at ||
-          new Date().toLocaleString("ru-RU");
-
-        const finalRecipient =
-          order.recipient || result?.recipient || recipient;
-
-        const rawStatus = String(order.status || result?.status || "Принят");
-        const statusLabels = {
-          processing: "В процессе",
-          pending: "Ожидает обработки",
-          accepted: "Принят",
-          delivered: "Доставлен",
-          completed: "Завершён",
-          rejected: "Отклонён",
-          cancelled: "Отменён",
-          failed: "Ошибка"
-        };
-        const status = statusLabels[rawStatus.toLowerCase()] || rawStatus;
-        const receiptImageUrl = String(
-          product.image_url || product.image || product.photo_url || product.sticker_url || ""
-        ).trim();
-        const receiptVisual = /^https?:\/\//i.test(receiptImageUrl)
-          ? `<img src="${escapeHTML(receiptImageUrl)}" alt="${escapeHTML(title)}" loading="eager">`
-          : escapeHTML(visual);
-
-        const partnerOrderId =
-          order.partner_order_id ||
-          order.provider_order_id ||
-          result?.partner_order_id ||
-          result?.provider_order_id ||
-          "";
-
-        const formatReceiptDate = value => {
-          if (!value) return "Не указана";
-          const date = new Date(String(value).replace(" ", "T"));
-          return Number.isNaN(date.getTime())
-            ? String(value)
-            : date.toLocaleString("ru-RU");
-        };
-
-        closeModal();
-
-        openModal("Заказ принят", `
-          <div class="purchase-success">
-            <div class="purchase-success-visual">${receiptVisual}</div>
-
-            <h4>${escapeHTML(title)}</h4>
-
-            <div class="purchase-receipt">
-              <p>Дата и время:
-                <b>${escapeHTML(formatReceiptDate(createdAt))}</b>
-              </p>
-
-              <p>Товар:
-                <b>${escapeHTML(title)}</b>
-              </p>
-
-              <p>Количество:
-                <b>1</b>
-              </p>
-
-              <p>Получатель:
-                <b>${escapeHTML(finalRecipient)}</b>
-              </p>
-
-              <p>Списано:
-                <b>${money(Math.abs(Number(charged) || 0))} сум</b>
-              </p>
-
-              <p>Остаток основного баланса:
-                <b>${money(Number(remaining) || 0)} сум</b>
-              </p>
-
-              <p>Номер заказа:
-                <b>${escapeHTML(orderId ?? "Не указан")}</b>
-              </p>
-
-              <p>Статус:
-                <b class="purchase-receipt-status">${escapeHTML(status)}</b>
-              </p>
-
-              ${partnerOrderId ? `
-                <p>ID партнёра:
-                  <b>${escapeHTML(partnerOrderId)}</b>
-                </p>
-              ` : ""}
-            </div>
-
-            <div class="purchase-status">
-              Спасибо за покупку в Gold Star!
-            </div>
-
-            <div class="purchase-receipt-qr">
-  <img
-    src="/static/gold-star-qr.png?v=3"
-    alt="QR-код Gold Star"
-    width="250"
-    height="250"
-    style="display:block;width:min(260px,80vw);height:auto;margin:0 auto 12px;border-radius:12px;background:#fff;"
-  >
-
-  <p>Gold Star в Telegram</p>
-
-  <a href="https://t.me/GoldStar_uz_bot" target="_blank" rel="noopener">
-    Открыть бот
-  </a>
-</div>
-
-            <button class="primary-button" id="purchaseDone" type="button">
-              Готово
-            </button>
-          </div>
-        `);
-
-        $("#purchaseDone")?.addEventListener("click", closeModal);
-
-      } catch (error) {
-        toast(error.message);
-        button.disabled = false;
-        button.textContent = "Купить";
-
-        if (error.subscription) showSubscriptionNotice();
-
-        await loadProfile().catch(() => {});
-        updatePurchaseSummary();
-      }
-    });
+@media (max-width: 360px) {
+  .bottom-nav {
+    width: calc(100% - 16px);
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    min-height: 68px;
+    padding: 6px 5px;
+    border-radius: 22px;
+    gap: 1px;
   }
-  function openTopup() {
-    const topupConfig = state.profile?.topup_config || {};
+  .nav-item {
+    gap: 3px;
+    border-radius: 15px;
+  }
+  .nav-item span,
+  .nav-item span svg {
+    width: 20px;
+    height: 20px;
+  }
+  .nav-item small {
+    font-size: 8px;
+  }
+}
 
-    const min = Number(
-      topupConfig.minimum ??
-      state.profile?.topup_min_uzs ??
-      state.profile?.topup_min ??
-      1000
-    );
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .nav-item::before {
+    transition: none;
+  }
+}
 
-    const max = Number(
-      topupConfig.maximum ??
-      state.profile?.topup_max_uzs ??
-      state.profile?.topup_max ??
-      100000000
-    );
+/* GOLD STAR — compact glass category cards and smaller floating navigation */
+.category-showcase {
+  gap: 9px;
+  margin-bottom: 18px;
+}
 
-    openModal(t("Пополнение баланса"), `
-      <label for="topupAmount">${escapeHTML(t("Сумма пополнения, сум"))}</label>
+.category-card {
+  min-height: 112px;
+  padding: 11px;
+  border-radius: 16px;
+  border-color: rgba(220, 197, 255, .16);
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.018) 48%),
+              linear-gradient(145deg, #241831, #15101f);
+  box-shadow: 0 5px 16px rgba(0,0,0,.15),
+              inset 0 1px 0 rgba(255,255,255,.075);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
 
-      <div class="topup-quick-amounts" aria-label="Быстрый выбор суммы">
-        ${[10000, 20000, 50000, 100000]
-          .filter(value => value >= min && value <= max)
-          .map(value => `
-            <button
-              class="topup-quick-button"
-              type="button"
-              data-topup-amount="${value}"
-            >${money(value)} ${escapeHTML(t("сум"))}</button>
-          `).join("")}
-      </div>
+.category-card:active {
+  transform: scale(.965);
+}
 
-      <input
-        id="topupAmount"
-        type="number"
-        min="${min}"
-        max="${max}"
-        placeholder="Например, 50 000"
-        inputmode="numeric"
-      >
+.category-card.active {
+  border-color: rgba(255, 224, 157, .42);
+  box-shadow: 0 0 16px rgba(244,198,94,.10),
+              inset 0 1px 0 rgba(255,255,255,.12);
+}
 
-      <p class="section-description">
-        ${escapeHTML(t("Минимум"))} ${money(min)} ${escapeHTML(t("сум"))} ·
-        ${escapeHTML(t("Максимум"))} ${money(max)} ${escapeHTML(t("сум"))}.
-      </p>
+.category-card::before {
+  width: 88px;
+  height: 88px;
+  right: -28px;
+  top: -28px;
+  filter: blur(25px);
+  opacity: .28;
+}
 
-      <button class="primary-button" id="createTopup">
-        ${escapeHTML(t("Создать заявку"))}
-      </button>
+.category-stars,
+.category-gifts,
+.category-premium,
+.category-bonuses {
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.018) 48%),
+              linear-gradient(145deg, #261b34, #15101f);
+}
 
-      <p class="section-description">
-        ${escapeHTML(t("Это заявка на ручное пополнение."))}
-        ${escapeHTML(t("Баланс зачисляется после проверки оплаты."))}
-      </p>
-    `);
+.category-art {
+  top: 7px;
+  right: 8px;
+  width: 53px;
+  height: 53px;
+  font-size: 35px;
+  filter: drop-shadow(0 3px 8px rgba(0,0,0,.24));
+}
 
-    document.querySelectorAll("[data-topup-amount]").forEach(button => {
-      button.addEventListener("click", () => {
-        const amountInput = $("#topupAmount");
-        if (!amountInput) return;
+.category-gifts .category-art {
+  font-size: 33px;
+}
 
-        amountInput.value = button.dataset.topupAmount;
+.category-card-title {
+  max-width: 78%;
+  font-size: 13px;
+  letter-spacing: -.2px;
+}
 
-        document.querySelectorAll(".topup-quick-button").forEach(item => {
-          item.classList.toggle("active", item === button);
-        });
-      });
-    });
+.category-card-description {
+  margin-top: 3px;
+  font-size: 9px;
+}
 
-    $("#topupAmount")?.addEventListener("input", () => {
-      const currentAmount = Number($("#topupAmount")?.value);
+.category-card-arrow {
+  right: 10px;
+  bottom: 9px;
+  font-size: 13px;
+  opacity: .8;
+}
 
-      document.querySelectorAll(".topup-quick-button").forEach(button => {
-        button.classList.toggle(
-          "active",
-          Number(button.dataset.topupAmount) === currentAmount
-        );
-      });
-    });
+/* Smaller Liquid Glass bottom navigation */
+.bottom-nav {
+  min-height: 62px;
+  padding: 5px 6px;
+  gap: 2px;
+  border-radius: 22px;
+}
 
-    $("#createTopup")?.addEventListener("click", async event => {
-      const button = event.currentTarget;
-      const amount = Number($("#topupAmount")?.value);
+.nav-item {
+  min-height: 49px;
+  padding: 3px 1px 2px;
+  gap: 2px;
+  border-radius: 15px;
+}
 
-      if (!Number.isInteger(amount) || amount < min || amount > max) {
-        toast("Проверьте сумму пополнения.");
-        return;
-      }
+.nav-item::before {
+  inset: 1px 2px;
+  border-radius: 13px;
+}
 
-      button.disabled = true;
-      button.textContent = t("Создание...");
+.nav-item span {
+  width: 20px;
+  height: 20px;
+  font-size: 17px;
+}
 
-      try {
-        const result = await api("/topups", {
-          method: "POST",
-          body: JSON.stringify({
-            amount_uzs: amount,
-            idempotency_key: makeIdempotencyKey()
-          })
-        });
+.nav-item span svg {
+  width: 18px;
+  height: 18px;
+}
 
-        const topup = result.topup || result;
-        const topupId = topup.id ?? topup.topup_id ?? "—";
-        const requisites = result.requisites ?? result.payment_details ?? "";
-        const requisitesText = typeof requisites === "string"
-          ? requisites
-          : JSON.stringify(requisites, null, 2);
-        const rawCardNumber = String(result.card_number || "").trim();
-        // Показываем только банковскую карту. Не выводим legacy-реквизиты целиком:
-        // там могут находиться старые способы оплаты (Click и другие).
-        const cardSource = rawCardNumber || requisitesText;
-        const cardMatch = cardSource.match(/(?:\d[\s-]*){16,19}/);
-        const extractedCardDigits = cardMatch
-          ? cardMatch[0].replace(/\D/g, "")
-          : rawCardNumber.replace(/\D/g, "");
-        const cardNumber = extractedCardDigits.length >= 16
-          ? extractedCardDigits.slice(0, 19).replace(/(\d{4})(?=\d)/g, "$1 ").trim()
-          : "";
-        const cardType = String(result.card_type || "БАНКОВСКАЯ КАРТА").trim().toUpperCase();
-        const recipientName = String(result.recipient_name || "").trim();
-        const botUrl = String(result.bot_url || "").trim();
-        const receiptInstruction = String(
-          result.receipt_instruction ||
-          "После перевода откройте бота и отправьте фотографию или документ с подтверждением оплаты."
-        );
+.nav-item small {
+  font-size: 8px;
+  line-height: 1.1;
+  letter-spacing: -.15px;
+}
 
-        const safeBotUrl = /^https:\/\/t\.me\//i.test(botUrl) ? botUrl : "";
-        openModal(t("Заявка создана"), `
-          <div class="topup-payment-sheet">
-            <div class="topup-payment-intro">
-              <span class="topup-step-label">ЗАЯВКА #${escapeHTML(topupId)}</span>
-              <h4>Переведите точную сумму</h4>
-              <div class="topup-value-row">
-                <div class="topup-total">${money(amount)} <span>сум</span></div>
-                <button class="topup-copy-amount" id="copyTopupAmount" type="button">Копировать</button>
-              </div>
-            </div>
-
-            <div class="topup-requisites-card">
-              <div class="topup-card-heading">
-                <span class="topup-card-symbol">▣</span>
-                <span>${escapeHTML(cardType || "БАНКОВСКАЯ КАРТА")}</span>
-              </div>
-              ${
-                cardNumber
-                  ? `<div class="topup-card-value-row">
-                       <div class="topup-card-number" id="topupCardNumber">${escapeHTML(cardNumber)}</div>
-                       <button class="topup-copy-button" id="copyTopupCard" type="button">Копировать</button>
-                     </div>`
-                  : `<div class="topup-card-number topup-card-no-number">Номер карты пока не настроен. Обратитесь в поддержку.</div>`
-              }
-              ${
-                recipientName
-                  ? `<div class="topup-recipient"><span>Получатель</span><b>${escapeHTML(recipientName)}</b></div>`
-                  : ""
-              }
-            </div>
-
-            <div class="topup-credit-confirmation">
-              <span class="topup-credit-check">✓</span>
-              <div><span>На баланс будет зачислено</span><b>${money(amount)} сум</b></div>
-            </div>
-
-            <div class="topup-payment-note">Переведите точную сумму на указанную банковскую карту через приложение вашего банка.</div>
-
-            <p class="topup-receipt-instruction">${escapeHTML(receiptInstruction)}</p>
-            ${
-              safeBotUrl
-                ? `<button class="primary-button topup-receipt-button" id="sendTopupReceipt" type="button">Я оплатил — отправить чек</button>`
-                : `<p class="topup-receipt-instruction">Откройте @GoldStar_uz_bot и отправьте чек по заявке #${escapeHTML(topupId)}.</p>`
-            }
-            <button class="topup-cancel-button" id="cancelTopup" type="button">Отменить операцию</button>
-          </div>
-        `);
-
-        async function copyTopupValue(value, successMessage) {
-          try {
-            if (navigator.clipboard && window.isSecureContext) {
-              await navigator.clipboard.writeText(String(value));
-            } else {
-              const field = document.createElement("textarea");
-              field.value = String(value);
-              field.style.position = "fixed";
-              field.style.opacity = "0";
-              document.body.appendChild(field);
-              field.select();
-              const copied = document.execCommand("copy");
-              field.remove();
-              if (!copied) throw new Error("copy_failed");
-            }
-            toast(successMessage);
-          } catch (_) {
-            toast("Не удалось скопировать. Выделите значение вручную.");
-          }
-        }
-
-        $("#copyTopupAmount")?.addEventListener("click", () => {
-          copyTopupValue(amount, "Сумма скопирована.");
-        });
-
-        $("#copyTopupCard")?.addEventListener("click", () => {
-          copyTopupValue(cardNumber, "Номер карты скопирован.");
-        });
-
-        $("#sendTopupReceipt")?.addEventListener("click", () => {
-          if (!safeBotUrl) {
-            toast("Не удалось открыть чат с ботом. Откройте @GoldStar_uz_bot вручную.");
-            return;
-          }
-
-          // The deep link starts the bot with topup_<id>. Telegram switches
-          // from the Mini App to the bot chat; the bot then asks for the receipt.
-          if (tg?.openTelegramLink) {
-            tg.openTelegramLink(safeBotUrl);
-            window.setTimeout(() => {
-              try { tg.close(); } catch (_) {}
-            }, 250);
-          } else {
-            window.location.href = safeBotUrl;
-          }
-        });
-
-        $("#cancelTopup")?.addEventListener("click", async event => {
-          const cancelButton = event.currentTarget;
-          if (!topupId || topupId === "—") {
-            toast("Не удалось определить номер заявки.");
-            return;
-          }
-
-          cancelButton.disabled = true;
-          cancelButton.textContent = "Отмена...";
-          try {
-            await api("/topups/" + encodeURIComponent(topupId) + "/cancel", {
-              method: "POST"
-            });
-            closeModal();
-            toast("Заявка отменена.");
-            await loadProfile();
-          } catch (error) {
-            cancelButton.disabled = false;
-            cancelButton.textContent = "Отменить операцию";
-            toast(error.message || "Не удалось отменить заявку.");
-          }
-        });
-
-      } catch (error) {
-        toast(error.message);
-        button.disabled = false;
-        button.textContent = t("Создать заявку");
-      }
-    });
+@media (max-width: 360px) {
+  .bottom-nav {
+    min-height: 58px;
+    padding: 4px 4px;
+    border-radius: 20px;
+    gap: 1px;
   }
 
-  async function loadHistory() {
-    const list = $("#historyList");
-    if (!list) return;
-
-    list.innerHTML =
-      `<div class="loading">${escapeHTML(t("Загрузка истории..."))}</div>`;
-
-    const statusText = value => {
-      const status = String(value || "").toLowerCase();
-
-      const labels = {
-        pending: "Ожидает подтверждения",
-        approved: "Подтверждено",
-        confirmed: "Подтверждено",
-        paid: "Оплачено",
-        processing: "В обработке",
-        delivered: "Выполнено",
-        completed: "Выполнено",
-        rejected: "Отклонено",
-        cancelled: "Отменено",
-        refunded: "Возвращено",
-        failed: "Ошибка"
-      };
-
-      return labels[status] || value || "Статус не указан";
-    };
-
-    const formatDate = value => {
-      if (!value) return "Дата не указана";
-
-      const raw = String(value);
-      const normalized = raw.includes("T") ? raw : raw.replace(" ", "T");
-      const date = new Date(normalized);
-
-      if (Number.isNaN(date.getTime())) return raw;
-
-      return date.toLocaleString(
-        state.language === "ru" ? "ru-RU" : undefined,
-        {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit"
-        }
-      );
-    };
-
-    try {
-      const response = await api("/history");
-
-      const data = response?.data && typeof response.data === "object"
-        ? response.data
-        : response || {};
-
-      const entries = [];
-      const seen = new Set();
-
-      const add = (item, kind) => {
-        if (!item || typeof item !== "object") return;
-
-        const id = item.id ?? item.reference_id ?? "";
-        const ref = item.reference_type || "";
-        const key = `${kind}:${id}:${ref}:${item.created_at || ""}`;
-
-        if (seen.has(key)) return;
-        seen.add(key);
-
-        let title = "";
-        let amount = null;
-        let status = item.status || "";
-
-        const date =
-          item.created_at ||
-          item.updated_at ||
-          item.confirmed_at ||
-          item.created ||
-          item.date ||
-          "";
-
-        if (kind === "topup") {
-          title = `Пополнение баланса${id ? ` #${id}` : ""}`;
-          amount = item.amount_uzs ?? item.amount;
-
-        } else if (kind === "order") {
-          title = item.product_title || item.title ||
-            `Покупка${id ? ` #${id}` : ""}`;
-
-          amount = item.total_price_uzs ??
-            item.amount_uzs ??
-            item.total_price ??
-            item.price;
-
-        } else {
-          const type = String(
-            item.transaction_type || item.type || ""
-          ).toLowerCase();
-
-          const names = {
-            topup: "Пополнение баланса",
-            purchase: "Покупка",
-            refund: "Возврат средств",
-            bonus: "Начисление бонуса",
-            referral: "Реферальный бонус",
-            bonus_spend: "Оплата бонусами"
-          };
-
-          title = item.description || names[type] || "Операция кошелька";
-          amount = item.amount_uzs ?? item.amount;
-
-          if (!status) status = "approved";
-        }
-
-        entries.push({
-          title,
-          amount,
-          status: statusText(status),
-          statusCode: String(status || "unknown").toLowerCase(),
-          date,
-          sortDate: date
-            ? new Date(String(date).replace(" ", "T")).getTime()
-            : 0,
-          kind,
-          raw: item
-        });
-      };
-
-      (Array.isArray(data.topups) ? data.topups : [])
-        .forEach(item => add(item, "topup"));
-
-      (Array.isArray(data.orders) ? data.orders : [])
-        .forEach(item => add(item, "order"));
-
-      const topupIds = new Set(
-        (data.topups || []).map(x => String(x.id))
-      );
-
-      const orderIds = new Set(
-        (data.orders || []).map(x => String(x.id))
-      );
-
-      (Array.isArray(data.transactions) ? data.transactions : [])
-        .forEach(item => {
-          const refId = String(item.reference_id ?? "");
-          const refType = String(item.reference_type || "").toLowerCase();
-
-          if (
-            (refType === "topup" && topupIds.has(refId)) ||
-            (
-              ["order", "wallet_order", "purchase"].includes(refType) &&
-              orderIds.has(refId)
-            )
-          ) {
-            return;
-          }
-
-          add(item, "transaction");
-        });
-
-      const items = entries
-        .sort((a, b) => b.sortDate - a.sortDate)
-        .slice(0, 100);
-
-      if (!items.length) {
-        list.innerHTML =
-          `<div class="empty-state">${escapeHTML(t("История пока пуста."))}</div>`;
-        return;
-      }
-
-      list.innerHTML = items.map(item => {
-        const amount = item.amount == null
-          ? "—"
-          : `${money(Math.abs(Number(item.amount) || 0))} ${escapeHTML(t("сум"))}`;
-
-        const statusClass = [
-          "pending", "approved", "confirmed", "paid",
-          "processing", "delivered", "completed", "rejected",
-          "cancelled", "refunded", "failed"
-        ].includes(item.statusCode)
-          ? item.statusCode
-          : "unknown";
-
-        return `
-          <article
-            class="history-item"
-            role="button"
-            tabindex="0"
-            data-history-index="${items.indexOf(item)}"
-            aria-label="${escapeHTML(item.title)} — ${escapeHTML(t("Открыть подробности"))}"
-            style="cursor:pointer"
-          >
-            <div class="history-item-main">
-              <strong>${escapeHTML(item.title)}</strong>
-              <b class="history-amount">${amount}</b>
-            </div>
-
-            <div class="history-item-meta">
-              <span>${escapeHTML(formatDate(item.date))}</span>
-              <span class="history-status ${statusClass}">
-                ${escapeHTML(t(item.status))}
-              </span>
-            </div>
-          </article>
-        `;
-      }).join("");
-
-      const openHistoryDetails = index => {
-        const item = items[index];
-        if (!item) return;
-
-        const raw = item.raw || {};
-        const amountValue = item.amount == null
-          ? "Не указана"
-          : `${money(Math.abs(Number(item.amount) || 0))} ${t("сум")}`;
-
-        const fields = [
-          ["Операция", item.title],
-          ["Сумма", amountValue],
-          ["Дата и время", formatDate(item.date)],
-          ["Статус", item.status],
-          ["ID операции", raw.id ?? raw.reference_id],
-          ["Получатель", raw.recipient ?? raw.username ?? raw.telegram_username],
-          ["Товар", raw.product_title ?? raw.title],
-          ["Количество", raw.quantity ?? raw.count],
-          ["Способ оплаты", raw.payment_method ?? raw.payment_type],
-          ["Тип карты", raw.card_type],
-          ["Номер карты", raw.card_number],
-          ["Получатель платежа", raw.recipient_name],
-          ["Описание", raw.description ?? raw.comment],
-          ["ID заказа партнёра", raw.partner_order_id ?? raw.provider_order_id ?? raw.paystars_order_id],
-          ["Статус PayStars", raw.paystars_status],
-          ["PayStars TxID", raw.paystars_txid]
-        ].filter(([label, value]) => value !== undefined && value !== null && value !== "");
-
-        const statusCode = String(item.statusCode || "").toLowerCase();
-        const statusTone = ({
-          pending: "pending",
-          processing: "processing",
-          approved: "success",
-          confirmed: "success",
-          paid: "success",
-          delivered: "success",
-          completed: "success",
-          rejected: "danger",
-          cancelled: "danger",
-          refunded: "danger",
-          failed: "danger"
-        })[statusCode] || "neutral";
-
-        const detailsHTML = fields.map(([label, value]) => {
-          if (label === "Статус") {
-            return `
-              <div class="history-detail-row history-detail-status-row">
-                <span>Статус</span>
-                <b class="history-detail-status ${statusTone}">
-                  ${escapeHTML(String(value))}
-                </b>
-              </div>
-            `;
-          }
-          return `
-            <div class="history-detail-row" style="display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)">
-              <span style="opacity:.72">${escapeHTML(label)}</span>
-              <b style="text-align:right;overflow-wrap:anywhere">${escapeHTML(String(value))}</b>
-            </div>
-          `;
-        }).join("");
-
-        const canSyncPayStars = Boolean(raw.paystars_kind) && ["processing", "pending"].includes(String(raw.status || "").toLowerCase());
-        openModal("Подробности операции", `
-          <div class="history-details">
-            ${detailsHTML}
-            ${canSyncPayStars ? `<button class="primary-button" id="historyPaystarsSync" type="button" style="margin-top:16px;width:100%">Обновить статус заказа</button>` : ""}
-            <button class="purchase-topup-button" id="historyDetailsClose" type="button" style="margin-top:10px;width:100%">
-              Закрыть
-            </button>
-          </div>
-        `);
-        $("#historyDetailsClose")?.addEventListener("click", closeModal);
-        $("#historyPaystarsSync")?.addEventListener("click", async event => {
-          const syncButton = event.currentTarget;
-          syncButton.disabled = true;
-          syncButton.textContent = "Проверяем...";
-          try {
-            await api(`/paystars/orders/${encodeURIComponent(raw.id)}/sync`);
-            await loadHistory();
-            closeModal();
-            toast("Статус заказа обновлён.");
-          } catch (error) {
-            toast(error.message);
-            syncButton.disabled = false;
-            syncButton.textContent = "Обновить статус заказа";
-          }
-        });
-      };
-
-      list.querySelectorAll("[data-history-index]").forEach(element => {
-        const open = () => openHistoryDetails(Number(element.dataset.historyIndex));
-        element.addEventListener("click", open);
-        element.addEventListener("keydown", event => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            open();
-          }
-        });
-      });
-
-    } catch (error) {
-      list.innerHTML =
-        `<div class="empty-state">${escapeHTML(error.message || t("Не удалось загрузить историю."))}</div>`;
-    }
+  .nav-item {
+    min-height: 46px;
+    gap: 2px;
   }
 
-  function support() {
-    if (tg?.openTelegramLink) {
-      tg.openTelegramLink(SUPPORT_URL);
-    } else {
-      window.open(SUPPORT_URL, "_blank", "noopener");
-    }
+  .nav-item span,
+  .nav-item span svg {
+    width: 17px;
+    height: 17px;
   }
 
-  async function inviteFriend() {
-    const username = window.GOLD_STAR_BOT_USERNAME || "";
-
-    if (!username) {
-      openModal(t("Приглашение друга"), `
-        <p>${escapeHTML(t("Ссылка приглашения пока не настроена."))}</p>
-
-        <button class="primary-button" id="inviteClose">
-          ${escapeHTML(t("Закрыть"))}
-        </button>
-      `);
-
-      $("#inviteClose")?.addEventListener("click", closeModal);
-      return;
-    }
-
-    const user = getUser(state.profile);
-    const userId = user.telegram_id || user.id;
-
-    if (!userId) {
-      toast("Не удалось получить Telegram ID.");
-      return;
-    }
-
-    const link =
-      `https://t.me/${username.replace(/^@/, "")}?start=ref_${userId}`;
-
-    try {
-      const shareUrl =
-        "https://t.me/share/url?url=" +
-        encodeURIComponent(link) +
-        "&text=" +
-        encodeURIComponent(t("Присоединяйся к Gold Star!"));
-
-      if (tg?.openTelegramLink) {
-        tg.openTelegramLink(shareUrl);
-
-      } else if (navigator.share) {
-        await navigator.share({
-          title: "Gold Star",
-          text: t("Присоединяйся к Gold Star!"),
-          url: link
-        });
-
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(link);
-        toast("Ссылка приглашения скопирована.");
-
-      } else {
-        toast("Не удалось скопировать ссылку.");
-      }
-
-    } catch (_) {
-      toast("Не удалось открыть отправку приглашения.");
-    }
+  .nav-item small {
+    font-size: 7px;
   }
 
-  async function openAdminPanel() {
-    try {
-      await api("/admin/opened", { method: "POST", body: JSON.stringify({}) });
-      const [dashboard, products, logs] = await Promise.all([
-        api("/admin/dashboard"), api("/admin/products"), api("/admin/logs?limit=12")
-      ]);
-      renderAdminPanel("home", { dashboard, products, logs });
-    } catch (error) {
-      toast(error.message || "Нет доступа к админ-панели.");
-    }
+  .category-card {
+    min-height: 104px;
+    padding: 10px;
   }
 
-  function adminMoney(value) {
-    return Number(value || 0).toLocaleString("ru-RU") + " сум";
+  .category-art {
+    width: 47px;
+    height: 47px;
+    font-size: 31px;
   }
+}
 
-  function renderAdminPanel(view, data = {}) {
-    const nav = `
-      <div class="admin-tabs">
-        <button type="button" data-admin-view="home">Обзор</button>
-        <button type="button" data-admin-view="products">Цены</button>
-        <button type="button" data-admin-view="users">Пользователи</button>
-        <button type="button" data-admin-view="orders">Заказы</button>
-        <button type="button" data-admin-view="topups">Пополнения</button>
-        <button type="button" data-admin-view="logs">Логи</button>
-      </div>`;
-    let body = "";
-    if (view === "home") {
-      const d = data.dashboard || {};
-      body = `<div class="admin-stat-grid">
-        <div><small>Пользователи</small><b>${d.users || 0}</b></div>
-        <div><small>Активные товары</small><b>${d.products || 0}</b></div>
-        <div><small>Ожидают пополнения</small><b>${d.pending_topups || 0}</b></div>
-        <div><small>Ожидают заказы</small><b>${d.pending_orders || 0}</b></div>
-        <div><small>Завершённые заказы</small><b>${d.paid_orders || 0}</b></div>
-        <div><small>Оборот доставленных</small><b>${adminMoney(d.delivered_volume_uzs)}</b></div>
-        <div><small>Баланс пользователей</small><b>${adminMoney(d.wallet_balance_uzs)}</b></div>
-        <div><small>События в журнале</small><b>${d.audit_events || 0}</b></div>
-      </div>
-      <p class="admin-note">Изменения каталога сохраняются в Neon. Стоимость уже оформленных заказов не меняется.</p>`;
-    } else if (view === "products") {
-      const products = data.products || [];
-      body = `<div class="admin-product-list">${products.map(p => `
-        <div class="admin-product-row">
-          <div class="admin-product-copy"><b>${escapeHTML(p.title)}</b><small>${escapeHTML(p.category_title || "Без категории")} · #${p.id} · ${p.active ? "Активен" : "Выключен"}</small></div>
-          <div class="admin-product-edit"><strong>${adminMoney(p.price_uzs)}</strong><small>${Number(p.price_xtr || 0)} XTR</small>
-            <button type="button" data-admin-edit-price="${p.id}" data-admin-title="${escapeHTML(p.title)}" data-admin-price="${p.price_uzs}" data-admin-xtr="${p.price_xtr || 0}">Изменить</button>
-          </div>
-        </div>`).join("") || `<p class="admin-note">Товары не найдены.</p>`}</div>`;
-    } else if (view === "users") {
-      body = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Пользователь</th><th>ID</th><th>Баланс</th><th>Заказы</th></tr></thead><tbody>${(data.users||[]).map(u=>`<tr><td>${escapeHTML(u.first_name||u.username||"—")}${u.username?`<small>@${escapeHTML(u.username)}</small>`:""}</td><td>${u.telegram_id}</td><td>${adminMoney(u.balance_uzs)}</td><td>${u.orders_count||0}</td></tr>`).join("")}</tbody></table></div>`;
-    } else if (view === "orders") {
-      body = `<div class="admin-record-list">${(data.orders||[]).map(o=>`<div><b>Заказ #${o.id}</b><span>${escapeHTML(o.product_title||"Товар")} · ${adminMoney(o.total_price_uzs)}</span><small>ID ${o.user_id} · ${escapeHTML(o.status)} · ${escapeHTML(o.created_at||"")}</small></div>`).join("")||"<p class='admin-note'>Заказов пока нет.</p>"}</div>`;
-    } else if (view === "topups") {
-      body = `<div class="admin-record-list">${(data.topups||[]).map(t=>`<div><b>Пополнение #${t.id}</b><span>${adminMoney(t.amount_uzs)} · ${escapeHTML(t.status)}</span><small>ID ${t.user_id} · ${escapeHTML(t.created_at||"")}</small></div>`).join("")||"<p class='admin-note'>Заявок пока нет.</p>"}</div>`;
-    } else if (view === "logs") {
-      body = `<div class="admin-record-list">${(data.logs||[]).map(l=>`<div><b>${escapeHTML(l.action)}</b><span>${escapeHTML(l.details||"")}</span><small>#${l.id} · админ ${l.admin_id} · ${escapeHTML(l.target_type||"")} ${escapeHTML(l.target_id||"")} · ${escapeHTML(l.created_at||"")}</small></div>`).join("")||"<p class='admin-note'>Записей пока нет.</p>"}</div>`;
-    }
-    openModal("⚙️ Админ-панель Gold Star", `${nav}<div class="admin-view">${body}</div><button type="button" class="admin-refresh" id="adminRefresh">Обновить данные</button>`);
-    const content = $("#modalContent");
-    content?.querySelectorAll("[data-admin-view]").forEach(button => {
-      button.addEventListener("click", () => loadAdminView(button.dataset.adminView));
-    });
-    $("#adminRefresh")?.addEventListener("click", () => loadAdminView(view));
-    content?.querySelectorAll("[data-admin-edit-price]").forEach(button => {
-      button.addEventListener("click", () => openAdminPriceEditor(button.dataset.adminEditPrice, button.dataset.adminTitle, button.dataset.adminPrice, button.dataset.adminXtr));
-    });
+
+/* GOLD STAR — final compact navigation, animated square buttons and catalog heading */
+.bottom-nav {
+  min-height: 56px;
+  padding: 3px 5px;
+  gap: 2px;
+  border-radius: 19px;
+}
+
+.nav-item {
+  min-height: 43px;
+  padding: 2px 1px;
+  gap: 1px;
+  border-radius: 13px;
+  transition: color .22s ease, background .22s ease, transform .22s cubic-bezier(.2,.8,.2,1), filter .22s ease;
+}
+
+.nav-item::before {
+  inset: 1px 2px;
+  border-radius: 11px;
+  transform: scale(.94);
+  transition: opacity .22s ease, transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease;
+}
+
+.nav-item span,
+.nav-item span svg {
+  width: 17px;
+  height: 17px;
+}
+
+.nav-item span {
+  font-size: 15px;
+  transition: transform .22s ease;
+}
+
+.nav-item small {
+  font-size: 7.2px;
+  line-height: 1.05;
+  letter-spacing: -.18px;
+}
+
+.nav-item.active::before {
+  transform: scale(1);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 3px 10px rgba(155,85,255,.14);
+  animation: navSquareIn .28s ease-out both;
+}
+
+.nav-item.active span {
+  transform: translateY(-1px) scale(1.04);
+}
+
+.nav-item:active {
+  transform: scale(.91);
+  filter: brightness(1.12);
+}
+
+@keyframes navSquareIn {
+  0% { opacity: .35; transform: scale(.88); }
+  70% { opacity: 1; transform: scale(1.035); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.catalog-intro h2 {
+  font-family: 'Manrope', 'Segoe UI', sans-serif;
+  font-size: clamp(19px, 5vw, 23px);
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: -.75px;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.category-art {
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif;
+  line-height: 1;
+}
+
+@media (max-width: 360px) {
+  .bottom-nav {
+    min-height: 52px;
+    padding: 3px 4px;
+    border-radius: 17px;
   }
-
-  async function loadAdminView(view) {
-    try {
-      if (view === "home") {
-        const [dashboard, products, logs] = await Promise.all([api("/admin/dashboard"), api("/admin/products"), api("/admin/logs?limit=12")]);
-        renderAdminPanel(view, { dashboard, products, logs });
-      } else {
-        const endpoint = { products: "/admin/products", users: "/admin/users?limit=100", orders: "/admin/orders?limit=100", topups: "/admin/topups?limit=100", logs: "/admin/logs?limit=100" }[view];
-        if (!endpoint) return;
-        const result = await api(endpoint);
-        renderAdminPanel(view, { [view]: result });
-      }
-    } catch (error) { toast(error.message || "Не удалось загрузить раздел."); }
+  .nav-item {
+    min-height: 40px;
+    gap: 1px;
+    border-radius: 11px;
   }
-
-  function openAdminPriceEditor(id, title, price, xtr = 0) {
-    openModal("Изменить цену", `<form id="adminPriceForm" class="admin-price-form"><p>${escapeHTML(title)}</p><label for="adminPriceInput">Цена в сумах (UZS)</label><input id="adminPriceInput" type="number" min="0" max="1000000000" step="1" required value="${Number(price)||0}"><label for="adminPriceXtrInput">Цена в Telegram Stars (XTR)</label><input id="adminPriceXtrInput" type="number" min="0" max="10000000" step="1" required value="${Number(xtr)||0}"><input type="hidden" id="adminPriceProductId" value="${Number(id)}"><button class="admin-refresh" type="submit">Сохранить цены</button></form>`);
-    $("#adminPriceForm")?.addEventListener("submit", async event => {
-      event.preventDefault();
-      const productId = Number($("#adminPriceProductId")?.value);
-      const newPrice = Number($("#adminPriceInput")?.value);
-      const newXtr = Number($("#adminPriceXtrInput")?.value);
-      if (!Number.isSafeInteger(newPrice) || newPrice < 0 || newPrice > 1000000000 || !Number.isSafeInteger(newXtr) || newXtr < 0 || newXtr > 10000000) {
-        toast("Укажи корректные цены."); return;
-      }
-      try {
-        await api(`/admin/products/${productId}`, { method: "PATCH", body: JSON.stringify({ price_uzs: newPrice, price_xtr: newXtr }) });
-        toast("Цены обновлены. Изменение записано в журнал.");
-        readCache.clear();
-        loadAdminView("products");
-      } catch (error) { toast(error.message || "Не удалось изменить цену."); }
-    });
+  .nav-item span,
+  .nav-item span svg {
+    width: 15px;
+    height: 15px;
   }
-function bindEvents() {
-    const bottomNav = $(".bottom-nav");
-    const activateNavButton = button => {
-      if (!button) return;
-      const page = button.dataset.page || "shopSection";
-      showPage(page);
-      if (page === "catalogSection") scrollToCatalog();
-    };
-
-    $$(".nav-item").forEach(button => {
-      button.addEventListener("click", () => activateNavButton(button));
-    });
-
-    // Telegram-like glass tab: while a finger is held and dragged across
-    // the bottom bar, the active page and the glass highlight follow it.
-    if (bottomNav) {
-      let pointerDown = false;
-      let dragChangedTab = false;
-      let lastButton = null;
-
-      bottomNav.addEventListener("pointerdown", event => {
-        const button = event.target.closest(".nav-item");
-        if (!button) return;
-        pointerDown = true;
-        dragChangedTab = false;
-        lastButton = button;
-      });
-
-      bottomNav.addEventListener("pointermove", event => {
-        if (!pointerDown) return;
-        const button = document.elementFromPoint(event.clientX, event.clientY)?.closest?.(".nav-item");
-        if (!button || button === lastButton) return;
-        lastButton = button;
-        dragChangedTab = true;
-        activateNavButton(button);
-      });
-
-      const finishNavPointer = () => {
-        pointerDown = false;
-        lastButton = null;
-      };
-      bottomNav.addEventListener("pointerup", finishNavPointer);
-      bottomNav.addEventListener("pointercancel", finishNavPointer);
-      bottomNav.addEventListener("click", event => {
-        if (!dragChangedTab) return;
-        event.preventDefault();
-        event.stopPropagation();
-        dragChangedTab = false;
-      }, true);
-    }
-
-    $$("[data-category]").forEach(button => {
-      button.addEventListener("click", () => {
-        const category = button.dataset.category;
-
-        if (button.classList.contains("category-card")) {
-          openCategory(category);
-        } else {
-          selectCategory(category);
-        }
-      });
-    });
-
-    $("#topupButton")?.addEventListener("click", openTopup);
-    $("#supportButton")?.addEventListener("click", support);
-    $("#profileSupportButton")?.addEventListener("click", support);
-    $("#openAdminButton")?.addEventListener("click", openAdminPanel);
-    $("#inviteButton")?.addEventListener("click", inviteFriend);
-    $("#homeInviteButton")?.addEventListener("click", inviteFriend);
-
-    $("#homeBonusesButton")?.addEventListener("click", () => {
-      showPage("bonusesSection");
-    });
-
-    $("#historyButton")?.addEventListener("click", () => {
-      showPage("historySection");
-    });
-
-    $("#backProfile")?.addEventListener("click", () => {
-      showPage("profileSection");
-    });
-
-    $("#modalClose")?.addEventListener("click", closeModal);
-
-    $("#modal")?.addEventListener("click", event => {
-      if (event.target === $("#modal")) closeModal();
-    });
-
-    $(".rating-preview")?.addEventListener("click", () => {
-      showPage("ratingSection");
-    });
-
-    $("#detailsButton")?.addEventListener("click", openCategoryInfo);
-    $("#languageButton")?.addEventListener("click", openLanguageModal);
+  .nav-item small {
+    font-size: 6.8px;
   }
+}
 
-  function detectLanguage() {
-    try {
-      const saved = localStorage.getItem("gold_star_language");
-      if (LANGUAGES[saved]) return saved;
-    } catch (_) {}
-
-    const telegramLanguage =
-      tg?.initDataUnsafe?.user?.language_code?.toLowerCase() || "";
-
-    if (telegramLanguage.startsWith("uz")) return "uz";
-    if (telegramLanguage.startsWith("en")) return "en";
-
-    return "ru";
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .nav-item::before,
+  .nav-item span {
+    animation: none !important;
+    transition: none !important;
   }
+}
 
-  async function boot() {
-    state.language = detectLanguage();
 
-    bindEvents();
-    translateStaticDOM();
-    syncCategoryButtons("stars");
+/* GOLD STAR — final alignment, sticker sizing, clean advantages and unified navigation */
+.tgs-sticker {
+  display: grid !important;
+  place-items: center !important;
+  overflow: hidden !important;
+  line-height: 0 !important;
+}
+.tgs-sticker svg {
+  display: block !important;
+  width: 95% !important;
+  height: 95% !important;
+  transform: scale(.95);
+  transform-origin: center;
+}
+.stars-product-icon.tgs-sticker,
+.premium-product-icon.tgs-sticker {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  flex: 0 0 42px !important;
+  margin-inline: auto !important;
+}
+.premium-product-icon.tgs-sticker {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  flex-basis: 46px !important;
+}
 
-    const title = $("#catalogTitle");
-    if (title) title.textContent = t(CATEGORY_TITLES.stars);
+/* Center catalog cards and their inner content consistently. */
+.category-card {
+  text-align: center;
+}
+.category-card .category-art,
+.category-card .category-card-title,
+.category-card .category-card-description {
+  justify-self: center;
+  text-align: center;
+}
+#products .gift-product-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#products .gift-product-art,
+#products .gift-product-name,
+#products .gift-product-price {
+  align-self: center;
+  text-align: center;
+}
+#products .premium-product-row {
+  align-items: center;
+}
+#products .premium-product-info,
+#products .premium-product-name,
+#products .premium-product-duration {
+  text-align: center;
+}
+#products .premium-product-icon {
+  display: grid;
+  place-items: center;
+}
+#products .stars-product-row {
+  align-items: center;
+}
+#products .stars-product-info,
+#products .stars-product-quantity {
+  text-align: center;
+}
 
-    const detailsButton = $("#detailsButton");
-    if (detailsButton) {
-      detailsButton.textContent = t(CATEGORY_INFO.stars.title);
-    }
+/* Remove the rectangular frame around the advantages section and its items. */
+.advantages,
+.advantage {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.advantages {
+  background: transparent !important;
+}
 
-    try {
-      const publicConfig = await api("/public-config");
-      const botUsername = String(publicConfig?.bot_username || "")
-        .trim()
-        .replace(/^@/, "");
-      if (botUsername) window.GOLD_STAR_BOT_USERNAME = botUsername;
-    } catch (error) {
-      console.warn("Не удалось загрузить публичные настройки Gold Star:", error);
-    }
-
-    try {
-      await loadProfile();
-      await loadProducts();
-      showPage("shopSection");
-
-    } catch (error) {
-      if (error.subscription) {
-        showSubscriptionNotice();
-
-      } else {
-        const products = $("#products");
-
-        if (products) {
-          products.innerHTML =
-            `<div class="empty-state">${escapeHTML(error.message)}</div>`;
-        }
-
-        toast("Не удалось подключиться к Gold Star API.");
-      }
-    }
+/* One unified rounded bottom navigation panel; no separate square buttons. */
+.bottom-nav {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 0 !important;
+  min-height: 58px !important;
+  padding: 5px 7px !important;
+  border-radius: 24px !important;
+  overflow: hidden !important;
+}
+.bottom-nav::before {
+  border-radius: inherit !important;
+}
+.bottom-nav .nav-item {
+  min-width: 0 !important;
+  min-height: 46px !important;
+  padding: 3px 1px !important;
+  gap: 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.bottom-nav .nav-item::before {
+  content: none !important;
+  display: none !important;
+}
+.bottom-nav .nav-item.active {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.bottom-nav .nav-item span,
+.bottom-nav .nav-item span svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+.bottom-nav .nav-item small {
+  font-size: 8px !important;
+  line-height: 1.05 !important;
+  white-space: nowrap !important;
+}
+.bottom-nav .nav-item:active {
+  transform: scale(.96) !important;
+}
+@media (max-width: 360px) {
+  .bottom-nav {
+    min-height: 54px !important;
+    padding: 4px 5px !important;
+    border-radius: 22px !important;
   }
+  .bottom-nav .nav-item {
+    min-height: 43px !important;
+  }
+  .bottom-nav .nav-item span,
+  .bottom-nav .nav-item span svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  .bottom-nav .nav-item small {
+    font-size: 7px !important;
+  }
+}
 
-  boot();
-})();
+
+/* Gold Star final polish: smaller bank-card digits and Telegram-like Liquid Glass tab motion. */
+.topup-requisites-card .topup-card-number {
+  font-size: clamp(16px, 4.25vw, 20px) !important;
+  letter-spacing: .65px !important;
+  line-height: 1.3 !important;
+}
+.bottom-nav {
+  --nav-index: 0;
+  position: fixed !important;
+  isolation: isolate !important;
+  overflow: hidden !important;
+  touch-action: pan-y !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.19), rgba(255,255,255,.045) 45%, rgba(130,88,180,.16)),
+    rgba(25, 19, 37, .64) !important;
+  border: 1px solid rgba(255,255,255,.27) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(205%) !important;
+  backdrop-filter: blur(34px) saturate(205%) !important;
+  box-shadow:
+    0 14px 38px rgba(0,0,0,.42),
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 -1px 0 rgba(255,255,255,.07),
+    0 0 22px rgba(173,128,255,.08) !important;
+}
+.bottom-nav::after {
+  content: "" !important;
+  position: absolute !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  top: 5px !important;
+  bottom: 5px !important;
+  left: 7px !important;
+  width: calc((100% - 14px) / 5) !important;
+  border-radius: 19px !important;
+  transform: translateX(calc(var(--nav-index) * 100%)) !important;
+  transition: transform .38s cubic-bezier(.22, 1, .36, 1), background .25s ease !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.24), rgba(255,255,255,.08) 55%, rgba(190,145,255,.16)) !important;
+  border: 1px solid rgba(255,255,255,.19) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    0 3px 12px rgba(0,0,0,.16),
+    0 0 15px rgba(185,140,255,.10) !important;
+}
+.bottom-nav .nav-item {
+  position: relative !important;
+  z-index: 1 !important;
+  border-radius: 18px !important;
+  transition: color .22s ease, transform .22s ease !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.bottom-nav .nav-item::before {
+  display: none !important;
+  content: none !important;
+}
+.bottom-nav .nav-item.active {
+  color: #fff0c6 !important;
+  text-shadow: 0 0 13px rgba(255,220,150,.32) !important;
+}
+.bottom-nav .nav-item.active span svg {
+  filter: drop-shadow(0 0 6px rgba(255,224,160,.35)) !important;
+}
+.bottom-nav .nav-item:active {
+  transform: scale(.93) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav::after, .bottom-nav .nav-item { transition: none !important; }
+}
