@@ -322,15 +322,29 @@ def send_topup_to_admins(topup_id: int) -> None:
         getattr(config, "TOPUP_REQUISITES", "") or ""
     ).strip()
 
+    user = db.get_user(user_id) or {}
+    username = str(user.get("username") or "").strip().lstrip("@")
+    username_label = f"@{h(username)}" if username else "не указан"
+    status_label = (
+        "Чек получен — ожидает проверки"
+        if receipt
+        else "Ожидается чек от пользователя"
+    )
+
     text = (
-        "<b>Новое пополнение баланса</b>\\n\\n"
-        f"Номер заявки: <code>#{topup_id}</code>\\n"
-        f"Пользователь: <code>{user_id}</code>\\n"
-        f"Сумма: <b>{h(uzs(amount))}</b>\\n"
-        f"Карта: <b>{h(card_type)}</b>\\n"
-        f"Номер карты: <code>{h(card_number or legacy_requisites or 'не задан')}</code>\\n"
-        f"Получатель: <b>{h(recipient_name or 'не задан')}</b>\\n"
-        f"Статус: {'чек получен, ожидает проверки' if receipt else 'ожидает чек от пользователя'}"
+        "<b>Новое пополнение баланса</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        f"<b>Заявка:</b> <code>#{topup_id}</code>\n"
+        f"<b>Пользователь:</b> {username_label}\n"
+        f"<b>Telegram ID:</b> <code>{user_id}</code>\n"
+        f"<b>Сумма:</b> <b>{h(uzs(amount))}</b>\n"
+        "\n"
+        "<b>Реквизиты оплаты</b>\n"
+        f"<b>Платёжная система:</b> {h(card_type)}\n"
+        f"<b>Номер карты:</b> <code>{h(card_number or legacy_requisites or 'не задан')}</code>\n"
+        f"<b>Получатель:</b> {h(recipient_name or 'не указан')}\n"
+        "\n"
+        f"<b>Статус:</b> {h(status_label)}"
     )
 
     from telebot import types
