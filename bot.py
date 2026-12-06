@@ -71,6 +71,9 @@ _original_edit_message_caption = bot.edit_message_caption
 
 
 def _with_main_menu_button(reply_markup):
+    if getattr(reply_markup, "_goldstar_no_home", False):
+        return reply_markup
+
     if isinstance(reply_markup, types.InlineKeyboardMarkup):
         rows = [list(row) for row in (reply_markup.keyboard or [])]
         if any(
@@ -152,6 +155,14 @@ app.register_blueprint(api.api)
 # ---------------------------------------------------------
 
 db.init_db()
+
+db.execute("""
+CREATE TABLE IF NOT EXISTS user_preferences (
+    user_id BIGINT PRIMARY KEY,
+    language_code TEXT NOT NULL DEFAULT 'ru',
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+)
+""")
 
 
 def _ensure_table_column(table: str, column: str, definition: str) -> None:
@@ -262,43 +273,63 @@ def safe_int(value, default=0):
 
 
 def main_keyboard():
-    """Главное меню с inline-кнопками под сообщением."""
-    markup = types.InlineKeyboardMarkup(row_width=1)
+    """Главная клавиатура Gold Star."""
+    markup = types.InlineKeyboardMarkup(row_width=2)
 
     if config.WEBAPP_URL:
-        markup.add(
-            types.InlineKeyboardButton(
-                text="🛍 Открыть магазин",
-                web_app=types.WebAppInfo(
-                    url=config.WEBAPP_URL
-                ),
-            )
-        )
+        markup.row(types.InlineKeyboardButton(
+            text="🛍 Открыть магазин",
+            web_app=types.WebAppInfo(url=config.WEBAPP_URL),
+        ))
 
-    markup.add(
-        types.InlineKeyboardButton(
-            text="💳 Пополнить кошелёк",
-            callback_data="menu:topup",
-        ),
-        types.InlineKeyboardButton(
-            text="🎁 Бонусы",
-            callback_data="menu:bonuses",
-        ),
-        types.InlineKeyboardButton(
-            text="👥 Пригласить друга",
-            callback_data="menu:invite",
-        ),
-        types.InlineKeyboardButton(
-            text="👤 Мой профиль",
-            callback_data="menu:profile",
-        ),
-        types.InlineKeyboardButton(
-            text="❓ Помощь",
-            callback_data="menu:help",
-        ),
+    markup.row(types.InlineKeyboardButton(
+        text="💳 Пополнить кошелёк",
+        callback_data="menu:topup",
+    ))
+    markup.row(types.InlineKeyboardButton(
+        text="🎁 Бонусы и приглашения",
+        callback_data="menu:bonuses",
+    ))
+    markup.row(
+        types.InlineKeyboardButton(text="👤 Мой профиль", callback_data="menu:profile"),
+        types.InlineKeyboardButton(text="🌐 Язык", callback_data="menu:language"),
     )
+    markup.row(types.InlineKeyboardButton(
+        text="❓ Помощь",
+        callback_data="menu:help",
+    ))
 
+    markup._goldstar_no_home = True
     return markup
+
+
+def language_keyboard():
+    markup = types.InlineKeyboardMarkup(row_width=2)
+    markup.row(btn("🇷🇺 Русский", "lang:ru"), btn("🇺🇿 O‘zbekcha", "lang:uz"))
+    markup.row(btn("🇬🇧 English", "lang:en"))
+    markup.row(btn("⬅️ Назад", "menu:home"))
+    return markup
+
+
+def get_preferred_language(user_id):
+    row = db.fetchone(
+        "SELECT language_code FROM user_preferences WHERE user_id = ?",
+        (int(user_id),),
+    )
+    return str(row["language_code"]) if row and row["language_code"] else "ru"
+
+
+def save_preferred_language(user_id, language_code):
+    db.execute(
+        """
+        INSERT INTO user_preferences (user_id, language_code, updated_at)
+        VALUES (?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(user_id) DO UPDATE SET
+            language_code = excluded.language_code,
+            updated_at = CURRENT_TIMESTAMP
+        """,
+        (int(user_id), str(language_code)),
+    )
 
 
 def home_keyboard():
@@ -914,6 +945,21 @@ def main_menu_callback(call):
             safe_answer(call.id)
             return
 
+        if action == "language":
+            current_language = get_preferred_language(user_id)
+            language_names = {"ru": "Русский", "uz": "O‘zbekcha", "en": "English"}
+            show(
+                call,
+                (
+                    "<b>🌐 Изменение языка</b>\\n\\n"
+                    f"Текущий выбор: <b>{language_names.get(current_language, 'Русский')}</b>\\n"
+                    "Выберите язык:"
+                ),
+                language_keyboard(),
+            )
+            safe_answer(call.id)
+            return
+
         if action == "help":
             show(
                 call,
@@ -979,17 +1025,14 @@ def main_menu_callback(call):
             show(
                 call,
                 (
-                    "<b>🎁 Реферальные бонусы</b>\n\n"
-                    "Приглашайте друзей в Gold Star:\n\n"
-                    "• <b>+250 сум</b> — когда друг запустит бота "
-                    "и подтвердит подписку на @GoldStarUz_News.\n"
-                    "• <b>+500 сум</b> — после первого успешного "
-                    "пополнения кошелька приглашённым другом.\n\n"
-                    "Оба бонуса получает только пригласивший. "
-                    "Каждое начисление выполняется один раз."
+                    "<b>🎁 Бонусы и приглашения</b>\\n\\n"
+                    "Приглашайте друзей в Gold Star и получайте бонусы:\\n\\n"
+                    "• <b>+250 сум</b> — когда друг запустит бота и подтвердит подписку на @GoldStarUz_News.\\n"
+                    "• <b>+500 сум</b> — после первого успешного пополнения кошелька приглашённым другом.\\n\\n"
+                    "Каждый бонус начисляется один раз за каждого приглашённого друга."
                 ),
                 kb([
-                    [btn("👥 Пригласить друга", "menu:invite")],
+                    [btn("📨 Пригласить друга", "menu:invite")],
                     [btn("🏠 Главное меню", "menu:home")],
                 ]),
             )
@@ -998,49 +1041,30 @@ def main_menu_callback(call):
 
         if action == "invite":
             link = referral_link(user_id)
-
-            share_text = (
-                "Присоединяйся к Gold Star! "
-                "Переходи по моей ссылке:"
-            )
-
+            share_text = "Присоединяйся к Gold Star! Переходи по моей ссылке:"
             share_url = (
                 "https://t.me/share/url?url="
                 + urllib.parse.quote(link, safe="")
                 + "&text="
                 + urllib.parse.quote(share_text, safe="")
             )
-
             markup = types.InlineKeyboardMarkup(row_width=1)
-
             markup.add(
-                types.InlineKeyboardButton(
-                    text="📨 Выбрать друга",
-                    url=share_url,
-                ),
-                types.InlineKeyboardButton(
-                    text="🔗 Моя реферальная ссылка",
-                    url=link,
-                ),
-                types.InlineKeyboardButton(
-                    text="🏠 Главное меню",
-                    callback_data="menu:home",
-                ),
+                types.InlineKeyboardButton(text="📨 Выбрать друга", url=share_url),
+                types.InlineKeyboardButton(text="🔗 Моя реферальная ссылка", url=link),
+                types.InlineKeyboardButton(text="⬅️ Назад к бонусам", callback_data="menu:bonuses"),
             )
-
             show(
                 call,
                 (
-                    "<b>👥 Пригласить друга</b>\n\n"
-                    "Отправьте другу свою персональную ссылку.\n\n"
-                    "За каждого нового приглашённого друга:\n"
-                    "• +250 сум — после подтверждения подписки на канал.\n"
-                    "• +500 сум — после первого успешного пополнения.\n\n"
-                    "Бонусы получает только пригласивший."
+                    "<b>🎁 Бонусы и приглашения</b>\\n\\n"
+                    "Ваша персональная ссылка:\\n"
+                    f"<code>{h(link)}</code>\\n\\n"
+                    "• <b>+250 сум</b> — после подтверждения подписки другом.\\n"
+                    "• <b>+500 сум</b> — после первого успешного пополнения приглашённым другом."
                 ),
                 markup,
             )
-
             safe_answer(call.id)
             return
 
@@ -1049,6 +1073,36 @@ def main_menu_callback(call):
     except Exception:
         logger.exception("Ошибка главного меню")
         safe_answer(call.id, "Не удалось открыть раздел", True)
+
+
+@bot.callback_query_handler(
+    func=lambda c: bool(c.data) and c.data.startswith("lang:")
+)
+def language_callback(call):
+    try:
+        if not user_has_required_subscription(call.from_user.id):
+            safe_answer(call.id, "Сначала подпишитесь на обязательный канал", True)
+            send_subscription_required(call.message.chat.id)
+            return
+        language_code = call.data.split(":", 1)[1]
+        language_names = {"ru": "Русский", "uz": "O‘zbekcha", "en": "English"}
+        if language_code not in language_names:
+            safe_answer(call.id, "Неизвестный язык", True)
+            return
+        save_preferred_language(call.from_user.id, language_code)
+        show(
+            call,
+            (
+                "<b>🌐 Язык сохранён</b>\\n\\n"
+                f"Выбранный язык: <b>{language_names[language_code]}</b>.\\n"
+                "Настройка сохранена для вашего аккаунта."
+            ),
+            main_keyboard(),
+        )
+        safe_answer(call.id, "Язык сохранён")
+    except Exception:
+        logger.exception("Ошибка изменения языка")
+        safe_answer(call.id, "Не удалось сохранить язык", True)
 
 
 # ---------------------------------------------------------
@@ -1157,12 +1211,15 @@ def start_handler(message):
                     user_id,
                 )
 
+        wallet = db.get_wallet(user_id)
+        balance = wallet["balance_uzs"] if wallet else 0
         welcome_text = (
-            f"⭐ <b>{h(config.BRAND)}</b>\n\n"
-            "Добро пожаловать в магазин!\n\n"
-            "Здесь можно просматривать товары, оформлять "
-            "заказы и управлять кошельком.\n\n"
-            "Выберите нужный раздел:"
+            "Здравствуйте! 👋\\n\\n"
+            "⭐ Telegram Stars, 💎 Premium и 🎁 Gifts за сумы — "
+            "всё в приложении, в пару касаний.\\n\\n"
+            f"💳 Ваш баланс: <b>{uzs(balance)}</b>\\n"
+            "🎉 Скидка −5% на первую покупку!\\n\\n"
+            "👇 Нажмите «🛍 Открыть магазин»"
         )
 
         if user_has_required_subscription(user_id):
