@@ -1349,8 +1349,7 @@ def process_topup_amount(message):
         )
         return
 
-    try:
-amount = int(
+    try:amount = int(
             message.text.strip()
             .replace(" ", "")
             .replace(",", "")
