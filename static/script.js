@@ -1225,8 +1225,7 @@ confirmButton.textContent = "Отправляем заказ...";
             })()
           }
         </div>
-
-        <div class="purchase-product-name">${escapeHTML(title)}</div>
+<div class="purchase-product-name">${escapeHTML(title)}</div>
         <label for="orderRecipient">Кому отправить?</label>
         <div class="recipient-input-row">
           <input
@@ -1767,6 +1766,9 @@ confirmButton.textContent = "Отправляем заказ...";
           // from the Mini App to the bot chat; the bot then asks for the receipt.
           if (tg?.openTelegramLink) {
             tg.openTelegramLink(safeBotUrl);
+            window.setTimeout(() => {
+              try { tg.close(); } catch (_) {}
+            }, 250);
           } else {
             window.location.href = safeBotUrl;
           }
