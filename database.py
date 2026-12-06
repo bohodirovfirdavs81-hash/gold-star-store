@@ -24,7 +24,7 @@ import config
 
 
 _LOCAL = threading.local()
-SCHEMA_VERSION = "6"
+SCHEMA_VERSION = "7"
 
 
 _SERIAL_TABLES = {
@@ -621,6 +621,32 @@ def init_db() -> None:
         FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE RESTRICT
     );
 
+    CREATE TABLE IF NOT EXISTS paystars_verifications (
+        id TEXT PRIMARY KEY,
+        user_id BIGINT NOT NULL,
+        product_id INTEGER NOT NULL,
+        username TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        quantity INTEGER,
+        months INTEGER,
+        nickname TEXT NOT NULL DEFAULT '',
+        photo_url TEXT NOT NULL DEFAULT '',
+        premium_active INTEGER NOT NULL DEFAULT 0,
+        verification_token TEXT NOT NULL,
+        usd_quote TEXT NOT NULL,
+        fx_rate TEXT NOT NULL,
+        fx_date TEXT NOT NULL,
+        price_uzs INTEGER NOT NULL,
+        idempotency_key TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        expires_at REAL NOT NULL,
+        order_id INTEGER,
+        created_at TEXT NOT NULL,
+        used_at TEXT,
+        FOREIGN KEY(user_id) REFERENCES users(telegram_id) ON DELETE RESTRICT,
+        FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE RESTRICT
+    );
+
     CREATE TABLE IF NOT EXISTS legacy_orders (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id BIGINT NOT NULL,
@@ -817,6 +843,17 @@ def init_db() -> None:
             ("admin_comment", "TEXT NOT NULL DEFAULT ''"),
             ("created_at", "TEXT"),
             ("updated_at", "TEXT"),
+            ("paystars_kind", "TEXT"),
+            ("paystars_order_id", "TEXT"),
+            ("paystars_status", "TEXT"),
+            ("paystars_txid", "TEXT"),
+            ("paystars_idempotency_key", "TEXT"),
+            ("paystars_request_json", "TEXT"),
+            ("paystars_verification_token", "TEXT"),
+            ("paystars_usd_quote", "TEXT"),
+            ("paystars_fx_rate", "TEXT"),
+            ("paystars_fx_date", "TEXT"),
+            ("paystars_verification_id", "TEXT"),
         ],
         "legacy_orders": [
             ("user_id", "INTEGER"),
@@ -919,6 +956,18 @@ def init_db() -> None:
             CREATE UNIQUE INDEX IF NOT EXISTS idx_wallet_orders_idempotency
             ON wallet_orders(user_id, idempotency_key)
             WHERE idempotency_key IS NOT NULL
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_paystars_verifications_user
+            ON paystars_verifications(user_id, created_at)
+            """,
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_paystars_verifications_idempotency
+            ON paystars_verifications(user_id, idempotency_key)
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_wallet_orders_paystars_provider
+            ON wallet_orders(paystars_order_id)
             """,
         ]
 
