@@ -3298,15 +3298,20 @@ body {
   line-height: 1;
 }
 
-/* The language picker sits above the bottom navigation so all three languages remain visible. */
+/* Keep toast messages above every modal, including the active-topup warning. */
+.toast {
+  z-index: 1205 !important;
+}
+
+/* Keep the language picker lower, just above the bottom navigation. */
 .modal:has(.language-option) {
   align-items: flex-end !important;
-  padding: 0 0 calc(82px + env(safe-area-inset-bottom)) !important;
+  padding: 0 0 calc(68px + env(safe-area-inset-bottom)) !important;
 }
 .modal-panel:has(.language-option) {
   width: min(100%, 520px);
-  max-height: calc(100dvh - 125px - env(safe-area-inset-top)) !important;
-  margin: 0 auto 8px !important;
+  max-height: calc(100dvh - 110px - env(safe-area-inset-top)) !important;
+  margin: 0 auto 0 !important;
   padding-top: 48px !important;
   padding-bottom: 20px !important;
   border-radius: 22px !important;
