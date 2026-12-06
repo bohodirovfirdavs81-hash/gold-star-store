@@ -1767,6 +1767,9 @@ confirmButton.textContent = "Отправляем заказ...";
           // from the Mini App to the bot chat; the bot then asks for the receipt.
           if (tg?.openTelegramLink) {
             tg.openTelegramLink(safeBotUrl);
+            window.setTimeout(() => {
+              try { tg.close(); } catch (_) {}
+            }, 250);
           } else {
             window.location.href = safeBotUrl;
           }
@@ -2282,8 +2285,7 @@ confirmButton.textContent = "Отправляем заказ...";
       } catch (error) { toast(error.message || "Не удалось изменить цену."); }
     });
   }
-
-  function bindEvents() {
+function bindEvents() {
     const bottomNav = $(".bottom-nav");
     const activateNavButton = button => {
       if (!button) return;
