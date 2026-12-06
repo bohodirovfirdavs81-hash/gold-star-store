@@ -2020,7 +2020,7 @@ body {
     padding: 8px 4px;
   }
   #products .gift-product-art {
-    font-size: 29px;
+font-size: 29px;
   }
   #products .gift-product-name,
   #products .gift-product-price {
@@ -3259,4 +3259,112 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .bottom-nav::after, .bottom-nav .nav-item { transition: none !important; }
+}
+
+/* Gold Star requested layout refinements — 2026-12 */
+.language-profile-button {
+  justify-content: flex-start !important;
+  min-height: 52px;
+  padding: 15px 3px !important;
+  color: #f4eaff !important;
+  font-size: 13px !important;
+  font-weight: 800;
+  text-align: left;
+}
+.header-actions { gap: 8px; }
+
+/* Product sticker in Stars, Gifts and Premium detail sheets stays exactly centered. */
+.purchase-sheet .purchase-visual {
+  display: grid !important;
+  place-items: center !important;
+  width: 100%;
+  min-height: 220px !important;
+  margin: 8px auto 12px !important;
+  text-align: center !important;
+}
+.purchase-sheet .purchase-visual .product-detail-animation {
+  display: block !important;
+  width: min(220px, 68vw) !important;
+  height: 220px !important;
+  margin: 0 auto !important;
+  justify-self: center !important;
+  align-self: center !important;
+}
+.purchase-sheet .purchase-visual .product-detail-animation svg {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: auto !important;
+}
+.purchase-sheet .purchase-visual > img,
+.purchase-sheet .purchase-visual > span:not(.product-detail-animation) {
+  justify-self: center !important;
+  margin-inline: auto !important;
+}
+
+/* Payment request sheet is anchored lower instead of opening at the top. */
+.modal:has(.topup-payment-sheet) {
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 12px 0 calc(86px + env(safe-area-inset-bottom)) !important;
+  overflow-y: auto !important;
+}
+.modal-panel:has(.topup-payment-sheet) {
+  width: min(100%, 520px) !important;
+  max-height: calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 auto !important;
+  padding-top: 48px !important;
+  padding-bottom: 18px !important;
+  border-radius: 22px !important;
+  overflow-y: auto !important;
+}
+.modal-panel:has(.topup-payment-sheet) .topup-requisites-card { margin-top: 4px !important; }
+
+/* Clearly framed transfer amount and real copy controls. */
+.topup-value-row { align-items: center !important; gap: 9px !important; }
+.topup-total {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  gap: 6px !important;
+  padding: 9px 13px !important;
+  border: 1px solid rgba(244,198,94,.48) !important;
+  border-radius: 13px !important;
+  background: rgba(244,198,94,.09) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 16px rgba(244,198,94,.07) !important;
+}
+.topup-copy-amount, .topup-copy-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-height: 40px !important;
+  padding: 0 12px !important;
+  border: 1px solid rgba(193,138,255,.38) !important;
+  border-radius: 11px !important;
+  color: #f5eaff !important;
+  background: linear-gradient(135deg, rgba(155,85,255,.25), rgba(111,61,171,.18)) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+}
+.topup-card-heading { flex-wrap: wrap; }
+.topup-card-meta {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 23px;
+  padding: 2px 9px;
+  border: 1px solid rgba(193,138,255,.34);
+  border-radius: 8px;
+  color: #ffe5a0;
+  background: rgba(155,85,255,.13);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .7px;
+}
+@media (max-width: 380px) {
+  .topup-value-row { flex-wrap: wrap; justify-content: center !important; }
+  .topup-total { font-size: 25px !important; }
 }
