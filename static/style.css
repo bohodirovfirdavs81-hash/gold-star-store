@@ -1721,7 +1721,7 @@ body {
 /* Уведомления */
 .toast {
   font-size: 12px;
-}
+    }
 
 /* Маленькие экраны */
 @media (max-width: 360px) {
@@ -2785,3 +2785,153 @@ body {
     transition: none;
   }
 }
+
+/* GOLD STAR — compact glass category cards and smaller floating navigation */
+.category-showcase {
+  gap: 9px;
+  margin-bottom: 18px;
+}
+
+.category-card {
+  min-height: 112px;
+  padding: 11px;
+  border-radius: 16px;
+  border-color: rgba(220, 197, 255, .16);
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.018) 48%),
+              linear-gradient(145deg, #241831, #15101f);
+  box-shadow: 0 5px 16px rgba(0,0,0,.15),
+              inset 0 1px 0 rgba(255,255,255,.075);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.category-card:active {
+  transform: scale(.965);
+}
+
+.category-card.active {
+  border-color: rgba(255, 224, 157, .42);
+  box-shadow: 0 0 16px rgba(244,198,94,.10),
+              inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+.category-card::before {
+  width: 88px;
+  height: 88px;
+  right: -28px;
+  top: -28px;
+  filter: blur(25px);
+  opacity: .28;
+}
+
+.category-stars,
+.category-gifts,
+.category-premium,
+.category-bonuses {
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.018) 48%),
+              linear-gradient(145deg, #261b34, #15101f);
+}
+
+.category-art {
+  top: 7px;
+  right: 8px;
+  width: 53px;
+  height: 53px;
+  font-size: 35px;
+  filter: drop-shadow(0 3px 8px rgba(0,0,0,.24));
+}
+
+.category-gifts .category-art {
+  font-size: 33px;
+}
+
+.category-card-title {
+  max-width: 78%;
+  font-size: 13px;
+  letter-spacing: -.2px;
+}
+
+.category-card-description {
+  margin-top: 3px;
+  font-size: 9px;
+}
+
+.category-card-arrow {
+  right: 10px;
+  bottom: 9px;
+  font-size: 13px;
+  opacity: .8;
+}
+
+/* Smaller Liquid Glass bottom navigation */
+.bottom-nav {
+  min-height: 62px;
+  padding: 5px 6px;
+  gap: 2px;
+  border-radius: 22px;
+}
+
+.nav-item {
+  min-height: 49px;
+  padding: 3px 1px 2px;
+  gap: 2px;
+  border-radius: 15px;
+}
+
+.nav-item::before {
+  inset: 1px 2px;
+  border-radius: 13px;
+}
+
+.nav-item span {
+  width: 20px;
+  height: 20px;
+  font-size: 17px;
+}
+
+.nav-item span svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nav-item small {
+  font-size: 8px;
+  line-height: 1.1;
+  letter-spacing: -.15px;
+}
+
+@media (max-width: 360px) {
+  .bottom-nav {
+    min-height: 58px;
+    padding: 4px 4px;
+    border-radius: 20px;
+    gap: 1px;
+  }
+
+  .nav-item {
+    min-height: 46px;
+    gap: 2px;
+  }
+
+  .nav-item span,
+  .nav-item span svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .nav-item small {
+    font-size: 7px;
+  }
+
+  .category-card {
+    min-height: 104px;
+    padding: 10px;
+  }
+
+  .category-art {
+    width: 47px;
+    height: 47px;
+    font-size: 31px;
+  }
+               }
