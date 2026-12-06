@@ -1876,7 +1876,6 @@ body {
   text-align: center;
   border-radius: 14px;
 }
-
 #products .gift-product-art {
   min-height: 42px;
   display: grid;
@@ -1924,7 +1923,6 @@ body {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }
 }
-
 /* Premium: horizontal product rows */
 #products.products-category-premium {
   display: flex;
@@ -3190,4 +3188,75 @@ body {
   .bottom-nav .nav-item small {
     font-size: 7px !important;
   }
+}
+
+
+/* Gold Star final polish: smaller bank-card digits and Telegram-like Liquid Glass tab motion. */
+.topup-requisites-card .topup-card-number {
+  font-size: clamp(16px, 4.25vw, 20px) !important;
+  letter-spacing: .65px !important;
+  line-height: 1.3 !important;
+}
+.bottom-nav {
+  --nav-index: 0;
+  position: fixed !important;
+  isolation: isolate !important;
+  overflow: hidden !important;
+  touch-action: pan-y !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.19), rgba(255,255,255,.045) 45%, rgba(130,88,180,.16)),
+    rgba(25, 19, 37, .64) !important;
+  border: 1px solid rgba(255,255,255,.27) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(205%) !important;
+  backdrop-filter: blur(34px) saturate(205%) !important;
+  box-shadow:
+    0 14px 38px rgba(0,0,0,.42),
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 -1px 0 rgba(255,255,255,.07),
+    0 0 22px rgba(173,128,255,.08) !important;
+}
+.bottom-nav::after {
+  content: "" !important;
+  position: absolute !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  top: 5px !important;
+  bottom: 5px !important;
+  left: 7px !important;
+  width: calc((100% - 14px) / 5) !important;
+  border-radius: 19px !important;
+  transform: translateX(calc(var(--nav-index) * 100%)) !important;
+  transition: transform .38s cubic-bezier(.22, 1, .36, 1), background .25s ease !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.24), rgba(255,255,255,.08) 55%, rgba(190,145,255,.16)) !important;
+  border: 1px solid rgba(255,255,255,.19) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    0 3px 12px rgba(0,0,0,.16),
+    0 0 15px rgba(185,140,255,.10) !important;
+}
+.bottom-nav .nav-item {
+  position: relative !important;
+  z-index: 1 !important;
+  border-radius: 18px !important;
+  transition: color .22s ease, transform .22s ease !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.bottom-nav .nav-item::before {
+  display: none !important;
+  content: none !important;
+}
+.bottom-nav .nav-item.active {
+  color: #fff0c6 !important;
+  text-shadow: 0 0 13px rgba(255,220,150,.32) !important;
+}
+.bottom-nav .nav-item.active span svg {
+  filter: drop-shadow(0 0 6px rgba(255,224,160,.35)) !important;
+}
+.bottom-nav .nav-item:active {
+  transform: scale(.93) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav::after, .bottom-nav .nav-item { transition: none !important; }
 }
