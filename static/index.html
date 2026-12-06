@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
@@ -3277,6 +3277,65 @@ body {
   .bottom-nav::after, .bottom-nav .nav-item { transition: none !important; }
 }
 
+/* Final modal layout: keep sheets and close controls above the fixed glass navigation. */
+.modal {
+  z-index: 1000 !important;
+  box-sizing: border-box;
+}
+.modal-panel {
+  z-index: 1001 !important;
+}
+.modal-close {
+  top: 8px !important;
+  right: 14px !important;
+  z-index: 3 !important;
+  min-width: 36px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px !important;
+  line-height: 1;
+}
+
+/* The language picker sits above the bottom navigation so all three languages remain visible. */
+.modal:has(.language-option) {
+  align-items: flex-end !important;
+  padding: 0 0 calc(82px + env(safe-area-inset-bottom)) !important;
+}
+.modal-panel:has(.language-option) {
+  width: min(100%, 520px);
+  max-height: calc(100dvh - 125px - env(safe-area-inset-top)) !important;
+  margin: 0 auto 8px !important;
+  padding-top: 48px !important;
+  padding-bottom: 20px !important;
+  border-radius: 22px !important;
+  overflow-y: auto;
+}
+
+/* Payment details start lower in the sheet; the sheet remains scrollable above navigation. */
+.modal:has(.topup-payment-sheet) {
+  align-items: flex-start !important;
+  padding: max(14px, env(safe-area-inset-top)) 0 calc(82px + env(safe-area-inset-bottom)) !important;
+  overflow-y: auto;
+}
+.modal-panel:has(.topup-payment-sheet) {
+  max-height: calc(100dvh - 112px - env(safe-area-inset-bottom)) !important;
+  min-height: 0 !important;
+  margin: 0 auto !important;
+  padding-top: 48px !important;
+  padding-bottom: 20px !important;
+  border-radius: 22px !important;
+  overflow-y: auto !important;
+}
+.modal-panel:has(.topup-payment-sheet) .modal-close {
+  display: flex !important;
+  top: 7px !important;
+}
+.modal-panel:has(.topup-payment-sheet) .topup-requisites-card {
+  margin-top: 20px !important;
+}
+
   </style>
 
   
@@ -3705,7 +3764,7 @@ body {
   </div>
 
   <!-- ОСНОВНОЙ СКРИПТ -->
-  <script src="/static/script.js?v=19"></script>
+  <script src="/static/script.js?v=20"></script>
   <script>
     (() => {
       "use strict";
