@@ -77,7 +77,7 @@ PAYSTARS_API_KEY = (os.getenv("PAYSTARS_API_KEY", "") or "").strip()
 PAYSTARS_API_BASE = (
     os.getenv("PAYSTARS_API_BASE", "https://paystars.uz/api/v1") or ""
 ).strip().rstrip("/")
-PAYSTARS_MARKUP_PERCENT = min(100, _safe_int("PAYSTARS_MARKUP_PERCENT", 10, 0))
+PAYSTARS_MARKUP_PERCENT = min(100, _safe_int("PAYSTARS_MARKUP_PERCENT", 15, 0))
 # Безопасный режим по умолчанию: реальные покупки выключены до проверки
 # и отдельного разрешения совершеннолетнего владельца аккаунта.
 PAYSTARS_PURCHASES_ENABLED = (
