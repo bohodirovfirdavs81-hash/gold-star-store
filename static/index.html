@@ -3400,7 +3400,55 @@ body {
       white-space: nowrap;
       max-width: 190px;
     }
-  </style>
+  
+/* Gift product previews: keep Lottie/TGS artwork centered in both grid and detail card. */
+#products .gift-product-art {
+  width: 58px;
+  height: 58px;
+  min-height: 58px;
+  flex: 0 0 58px;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  margin: 0 auto;
+  overflow: hidden;
+  line-height: 0;
+}
+#products .gift-product-art svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+#products .gift-product-art.gift-animation-loading {
+  opacity: .75;
+}
+.purchase-visual:has(.gift-modal-animation) {
+  width: 100%;
+  min-height: 238px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  margin: 8px auto 14px;
+  padding: 8px 0;
+}
+.purchase-visual .gift-modal-animation {
+  display: grid;
+  place-items: center;
+  width: min(240px, 72vw);
+  height: 220px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.purchase-visual .gift-modal-animation svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+.purchase-visual .gift-modal-animation.gift-animation-loading {
+  opacity: .75;
+}
+
+</style>
 </head>
 
 <body>
@@ -3764,7 +3812,7 @@ body {
   </div>
 
   <!-- ОСНОВНОЙ СКРИПТ -->
-  <script src="/static/script.js?v=20"></script>
+  <script src="/static/script.js?v=21"></script>
   <script>
     (() => {
       "use strict";
