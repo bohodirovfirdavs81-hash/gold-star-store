@@ -561,12 +561,18 @@ def paystars_verify():
         sku = str(product.get("sku") or "").lower()
         title = str(product.get("title") or "")
         if kind == "stars":
-            match = re.search(r"(?:^|_)(\d{1,5})$", sku) or re.search(r"\b(\d{1,5})\b", title)
-            if not match:
-                return error("Не удалось определить количество Stars в товаре", 400)
-            quantity = int(match.group(1))
-            if quantity < 1 or quantity > 100000:
-                return error("Недопустимое количество Stars", 400)
+            custom_quantity = data.get("custom_quantity")
+            if custom_quantity not in (None, ""):
+                quantity = _positive_int(custom_quantity, "custom_quantity", maximum=10000)
+                if quantity < 50:
+                    return error("Минимальное количество — 50 Stars", 400)
+            else:
+                match = re.search(r"(?:^|_)(\\d{1,5})$", sku) or re.search(r"\\b(\\d{1,5})\\b", title)
+                if not match:
+                    return error("Не удалось определить количество Stars в товаре", 400)
+                quantity = int(match.group(1))
+                if quantity < 50 or quantity > 10000:
+                    return error("Количество Stars должно быть от 50 до 10 000", 400)
             months = None
         else:
             match = re.search(r"(?:^|_)(3|6|12)m?$", sku) or re.search(r"\b(3|6|12)\s*(?:мес|month)", title, re.I)
