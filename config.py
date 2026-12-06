@@ -72,6 +72,18 @@ WEBAPP_URL = (
 
 DATABASE_URL = (os.getenv("DATABASE_URL", "") or "").strip()
 
+# PayStars: ключ хранится только на сервере (Render Environment).
+PAYSTARS_API_KEY = (os.getenv("PAYSTARS_API_KEY", "") or "").strip()
+PAYSTARS_API_BASE = (
+    os.getenv("PAYSTARS_API_BASE", "https://paystars.uz/api/v1") or ""
+).strip().rstrip("/")
+PAYSTARS_MARKUP_PERCENT = min(100, _safe_int("PAYSTARS_MARKUP_PERCENT", 10, 0))
+# Безопасный режим по умолчанию: реальные покупки выключены до проверки
+# и отдельного разрешения совершеннолетнего владельца аккаунта.
+PAYSTARS_PURCHASES_ENABLED = (
+    os.getenv("PAYSTARS_PURCHASES_ENABLED", "false") or ""
+).strip().lower() in ("1", "true", "yes", "on")
+
 # SQLite is retained only for local development.
 # Render production must use DATABASE_URL.
 DATABASE_PATH = (
