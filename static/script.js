@@ -5,7 +5,7 @@
   const API = "/api";
   const SUPPORT_URL = "https://t.me/GoldStar_help";
   const readCache = new Map();
-  const READ_CACHE_TTL = 12000;
+  const READ_CACHE_TTL = 60000;
 
   if (tg) {
     tg.ready();
@@ -425,7 +425,8 @@
       (/^\/products(?:\?|$)/.test(path) || path === "/history");
     const cacheKey = method + ":" + path;
     const cached = cacheable ? readCache.get(cacheKey) : null;
-    if (cached && Date.now() - cached.time < READ_CACHE_TTL) {
+    const cacheTtl = path === "/history" ? 4000 : READ_CACHE_TTL;
+    if (cached && Date.now() - cached.time < cacheTtl) {
       return cached.value;
     }
     if (method !== "GET") {
@@ -1141,14 +1142,14 @@
     return id ? String(id) : "";
   }
 
-  async function beginPayStarsPurchase(product, recipient, button) {
+  async function beginPayStarsPurchase(product, recipient, button, customQuantity) {
     const productIdValue = productId(product);
     button.disabled = true;
     button.textContent = "Проверяем получателя...";
     try {
       const checked = await api("/paystars/verify", {
         method: "POST",
-        body: JSON.stringify({ product_id: productIdValue, recipient })
+        body: JSON.stringify({ product_id: productIdValue, recipient, ...(customQuantity ? { custom_quantity: customQuantity } : {}) })
       });
       const price = Number(checked.price_uzs);
       if (!Number.isSafeInteger(price) || price <= 0) {
@@ -1171,7 +1172,6 @@
           <div style="min-width:0">
             <b style="display:block;overflow-wrap:anywhere">${escapeHTML(checked.nickname || "Telegram пользователь")}</b>
             <span style="opacity:.78">@${escapeHTML(checked.username)}</span>
-            <small style="display:block;opacity:.7;margin-top:4px">Получатель проверен через PayStars</small>
           </div>
         </div>
         <div class="purchase-receipt">
@@ -1179,15 +1179,12 @@
           <p>Стоимость заказа: <b>${money(price)} сум</b></p>
           ${bonusToUse > 0 ? `<p>Оплата бонусами: <b>${money(bonusToUse)} сум</b></p>` : ""}
           <p>С основного баланса: <b>${money(mainBalanceRequired)} сум</b></p>
-          <p>Курс ЦБ: <b>${escapeHTML(String(checked.fx_rate))} сум/USD</b></p>
           <p>Статус Premium: <b>${checked.premium_active ? "активен" : "не активен"}</b></p>
-          <p>Наценка Gold Star: <b>${escapeHTML(String(checked.markup_percent ?? 10))}%</b></p>
           <p>Ваш баланс: <b>${money(balance)} сум</b></p>
           ${balance < mainBalanceRequired ? `<p style="color:#ff8b8b">Не хватает: <b>${money(mainBalanceRequired-balance)} сум</b></p>` : ""}
-          <small style="opacity:.7">Цена рассчитана по текущему USD quote PayStars и курсу ЦБ от ${escapeHTML(checked.fx_date)}. Проверка действует около 3 минут.</small>
         </div>
         ${balance < mainBalanceRequired ? `<button class="primary-button" id="paystarsTopup" type="button">Пополнить баланс</button>` : `<button class="primary-button" id="paystarsConfirm" type="button">Подтвердить и купить</button>`}
-        <button class="purchase-topup-button" id="paystarsCancel" type="button" style="display:block;width:100%;margin-top:10px">Отмена</button>
+        <button class="purchase-topup-button paystars-cancel-button" id="paystarsCancel" type="button" style="display:block;width:100%;margin-top:10px">Отменить</button>
       `);
       $("#paystarsCancel")?.addEventListener("click", closeModal);
       $("#paystarsTopup")?.addEventListener("click", () => { closeModal(); openTopup(); });
@@ -1297,6 +1294,10 @@ function openProduct(product) {
           >
           <button class="self-recipient-button" id="sendToSelf" type="button">Себе</button>
         </div>
+        ${state.category === "stars" ? `
+          <label for="customStarsQuantity">Другая сумма (от 50 до 10 000 Stars)</label>
+          <input id="customStarsQuantity" type="number" inputmode="numeric" min="50" max="10000" step="1" placeholder="Например, 750">
+        ` : ""}
 
         <div class="purchase-summary-row">
           <span>Цена</span>
@@ -1329,6 +1330,7 @@ function openProduct(product) {
     mountGiftAnimations($("#modalContent") || document);
 
     const recipientInput = $("#orderRecipient");
+    const customStarsInput = $("#customStarsQuantity");
     const buyButton = $("#confirmOrder");
     const shortageEl = $("#purchaseShortage");
     const totalEl = $("#purchaseTotal");
@@ -1375,6 +1377,7 @@ function openProduct(product) {
     }
 
     recipientInput?.addEventListener("input", updatePurchaseSummary);
+    customStarsInput?.addEventListener("input", updatePurchaseSummary);
 
     $("#sendToSelf")?.addEventListener("click", () => {
       const recipient = getTelegramRecipient();
@@ -1414,7 +1417,16 @@ function openProduct(product) {
       }
 
       if (isPayStars) {
-        await beginPayStarsPurchase(product, recipient, button);
+        const customQuantity = customStarsInput?.value.trim() || "";
+        if (state.category === "stars" && customQuantity) {
+          const parsedQuantity = Number(customQuantity);
+          if (!Number.isInteger(parsedQuantity) || parsedQuantity < 50 || parsedQuantity > 10000) {
+            toast("Укажите от 50 до 10 000 Stars.");
+            customStarsInput?.focus();
+            return;
+          }
+        }
+        await beginPayStarsPurchase(product, recipient, button, customQuantity);
         return;
       }
 
