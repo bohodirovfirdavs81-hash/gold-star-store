@@ -1541,7 +1541,6 @@ def profile_handler(message):
 )
 def profile_button_handler(message):
     profile_handler(message)
-
 # ---------------------------------------------------------
 # MANUAL TOPUPS
 # ---------------------------------------------------------
@@ -2515,6 +2514,75 @@ def successful_payment_handler(message):
 
 
 # ---------------------------------------------------------
+# TELEGRAM BUSINESS / CARDXABAR RECEIVER
+# ---------------------------------------------------------
+
+def _is_cardxabar_business_message(message):
+    """Accept only messages from the configured CardXabar bot.
+
+    This receiver is deliberately notification-only: it never changes wallet
+    balances and never trusts a notification as proof of a bank settlement.
+    """
+    sender = getattr(message, "from_user", None)
+    username = str(getattr(sender, "username", "") or "").strip().lstrip("@").lower()
+    if not username or username != config.CARDXABAR_BOT_USERNAME:
+        return False
+
+    # Business messages must carry a connection ID. This prevents ordinary
+    # messages from being mistaken for Business-account notifications.
+    if not getattr(message, "business_connection_id", None):
+        return False
+
+    # Optional second allow-list restriction. Leave unset until the exact
+    # CardXabar chat ID has been verified from a real test update.
+    if config.CARDXABAR_CHAT_ID:
+        chat = getattr(message, "chat", None)
+        if str(getattr(chat, "id", "")) != config.CARDXABAR_CHAT_ID:
+            return False
+
+    return True
+
+
+@bot.business_connection_handler(func=lambda connection: True)
+def business_connection_status_handler(connection):
+    """Report only the connection state; never log connection identifiers."""
+    enabled = bool(getattr(connection, "is_enabled", False))
+    status = "активно" if enabled else "отключено"
+    logger.info("Telegram Business connection state changed: %s", status)
+    notify_admins(
+        "<b>Gold Star — Telegram Business</b>\n\n"
+        f"Подключение бизнес-аккаунта: <b>{status}</b>.\n"
+        "Получение уведомлений CardXabar будет проверено отдельно."
+    )
+
+
+@bot.business_message_handler(
+    func=_is_cardxabar_business_message,
+    content_types=["text", "photo", "document"],
+)
+def cardxabar_business_message_handler(message):
+    """Receive CardXabar notifications for a controlled connectivity test.
+
+    No notification body, amount, card digits, or remaining balance is stored
+    or forwarded. Automatic wallet crediting is intentionally not enabled.
+    """
+    content_type = str(getattr(message, "content_type", "unknown") or "unknown")
+    chat = getattr(message, "chat", None)
+    chat_id = getattr(chat, "id", None)
+    logger.info(
+        "CardXabar Business notification received: content_type=%s chat_id_present=%s",
+        content_type,
+        bool(chat_id),
+    )
+    notify_admins(
+        "<b>Gold Star — тест CardXabar</b>\n\n"
+        "Получено сообщение от настроенного @CardXabarBot через Telegram Business.\n"
+        f"Тип сообщения: <code>{h(content_type)}</code>.\n"
+        "Кошелёк не пополнен: сейчас проверяется только доставка уведомлений."
+    )
+
+
+# ---------------------------------------------------------
 # TELEGRAM WEBHOOK
 # ---------------------------------------------------------
 
@@ -2627,6 +2695,10 @@ def telegram_webhook():
                     "chosen_inline_result",
                     "shipping_query",
                     "pre_checkout_query",
+                    "business_connection",
+                    "business_message",
+                    "edited_business_message",
+                    "deleted_business_messages",
                     "poll",
                     "poll_answer",
                     "my_chat_member",
