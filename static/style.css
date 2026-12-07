@@ -2157,7 +2157,6 @@ font-size: 29px;
   font-size: 12px;
   font-weight: 700;
 }
-
 .purchase-sheet .purchase-buy-button {
   min-height: 52px;
   margin-top: 14px;
@@ -3422,4 +3421,123 @@ font-size: 29px;
   margin: 8px 0 0;
   color: rgba(230, 216, 245, .66);
   font-size: 12px;
+}
+
+/* Gold Star modal layout refinements */
+#modal.modal {
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+#modal .modal-panel {
+  width: min(100%, 520px);
+  max-height: min(88vh, 900px);
+  margin: 0 auto;
+  border-radius: 28px 28px 0 0;
+  padding: 28px 18px max(26px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.recipient-input-row {
+  display: flex;
+  align-items: center !important;
+  gap: 8px;
+}
+.purchase-sheet .recipient-input-row input {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  min-height: 48px;
+  margin: 0 !important;
+}
+.purchase-sheet .recipient-input-row .self-recipient-button {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  align-self: center !important;
+  height: 48px;
+  min-height: 48px;
+  margin: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* Large rounded custom Stars amount card */
+.custom-stars-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 20px 0 12px;
+  padding: 18px;
+  border: 1.5px solid rgba(193, 138, 255, .48);
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(42, 25, 61, .96), rgba(20, 13, 31, .98));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255,255,255,.04);
+}
+.custom-stars-title {
+  color: #f4eaff;
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+.custom-stars-catalog label {
+  display: block;
+  margin: 0;
+  color: rgba(239, 226, 251, .88);
+  font-size: 13px;
+  font-weight: 700;
+}
+.custom-stars-catalog input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 58px;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  border: 1.5px solid rgba(193, 138, 255, .48) !important;
+  border-radius: 16px !important;
+  background: rgba(9, 6, 16, .72) !important;
+  color: #fff !important;
+  font-size: 19px !important;
+  font-weight: 700;
+}
+.custom-stars-catalog input::placeholder {
+  color: rgba(225, 211, 239, .52);
+  font-size: 15px;
+  font-weight: 500;
+}
+.custom-stars-hint {
+  margin: -2px 0 2px;
+  color: rgba(230, 216, 245, .68);
+  font-size: 12px;
+}
+.custom-stars-catalog .custom-stars-continue {
+  width: 100%;
+  min-height: 54px;
+  margin: 0;
+  border-radius: 16px;
+  background: #9b55ff;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* Full-size outlined Cancel button in order confirmation */
+#paystarsCancel.paystars-cancel-button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  min-height: 52px;
+  margin: 12px 0 0 !important;
+  padding: 12px 16px;
+  border: 1.5px solid rgba(255, 105, 125, .9) !important;
+  border-radius: 16px !important;
+  color: #ffe3e8 !important;
+  background: linear-gradient(135deg, rgba(184,54,82,.25), rgba(112,29,56,.28)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(255,105,125,.14) !important;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
 }
