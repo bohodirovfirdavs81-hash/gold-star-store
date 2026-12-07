@@ -313,6 +313,52 @@ def create_topup(
         )
 
 
+
+def start_topup_receipt_window(topup_id: int, user_id: int, minutes: int = 15) -> dict:
+    """Start the 15-minute receipt upload window after user confirms payment."""
+    from datetime import datetime, timedelta, timezone
+
+    topup_id, user_id = _int(topup_id), _int(user_id)
+    if topup_id <= 0 or user_id <= 0:
+        raise PaymentError("Некорректные данные заявки")
+    deadline = (datetime.now(timezone.utc) + timedelta(minutes=minutes)).isoformat(timespec="seconds")
+    with db.transaction():
+        row = db.fetchone("SELECT * FROM topups WHERE id = ? AND user_id = ?", (topup_id, user_id))
+        if row is None:
+            raise PaymentError("Заявка не найдена")
+        if str(row["status"]).lower() != "pending":
+            raise PaymentError("Заявка уже обработана или отменена")
+        if row["receipt_file_id"]:
+            raise PaymentError("Чек по этой заявке уже получен")
+        db.execute(
+            "UPDATE topups SET receipt_deadline_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND status = 'pending' AND receipt_file_id IS NULL",
+            (deadline, _now(), topup_id, user_id),
+        )
+        return _dict(db.fetchone("SELECT * FROM topups WHERE id = ?", (topup_id,)))
+
+
+def expire_topups_without_receipt(limit: int = 100) -> list[dict]:
+    """Atomically cancel pending topups whose 15-minute receipt window elapsed."""
+    from datetime import datetime, timezone
+
+    now_value = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    expired = []
+    with db.transaction():
+        rows = db.fetchall(
+            "SELECT * FROM topups WHERE status = 'pending' AND receipt_file_id IS NULL AND receipt_deadline_at IS NOT NULL AND receipt_deadline_at <= ? ORDER BY id LIMIT ?",
+            (now_value, max(1, min(int(limit), 500))),
+        )
+        for row in rows:
+            topup_id = _int(row["id"])
+            cur = db.execute(
+                "UPDATE topups SET status = 'cancelled', admin_comment = ?, updated_at = ? WHERE id = ? AND status = 'pending' AND receipt_file_id IS NULL AND receipt_deadline_at <= ?",
+                ("Автоматически отменено: чек не отправлен в течение 15 минут", _now(), topup_id, now_value),
+            )
+            if cur.rowcount == 1:
+                expired.append(_dict(db.fetchone("SELECT * FROM topups WHERE id = ?", (topup_id,))))
+    return expired
+
+
 def get_topup(topup_id: int) -> dict | None:
     return _dict(
         db.fetchone(
@@ -480,12 +526,19 @@ def attach_topup_receipt(
 
         if row["status"] != "pending":
             raise PaymentError("Заявка уже обработана")
+        if not row["receipt_deadline_at"]:
+            raise PaymentError("Сначала нажмите кнопку «Я оплатил»")
+        from datetime import datetime, timezone
+        deadline = datetime.fromisoformat(str(row["receipt_deadline_at"]))
+        if deadline <= datetime.now(timezone.utc):
+            raise PaymentError("Время отправки чека истекло. Создайте новую заявку.")
 
         db.execute(
             """
             UPDATE topups
             SET receipt_file_id = ?,
                 receipt_note = ?,
+                receipt_deadline_at = NULL,
                 updated_at = ?
             WHERE id = ?
               AND user_id = ?
