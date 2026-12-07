@@ -3460,7 +3460,62 @@ font-size: 13px;
       box-shadow: 0 5px 16px rgba(239, 189, 78, .20) !important;
     }
   </style>
+.custom-stars-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 15px 0 4px;
+  padding: 15px;
+  border: 1px solid rgba(190,139,255,.24);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #241832, #160f20);
+}
 
+.custom-stars-title {
+  color: #f7f1ff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.custom-stars-catalog label {
+  color: #d7c9e7;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.custom-stars-catalog .custom-stars-amount-input {
+  display: block;
+  width: 100%;
+  min-height: 49px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid rgba(190,139,255,.32);
+  border-radius: 12px;
+  color: #fff;
+  background: #100b18;
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.custom-stars-catalog .custom-stars-amount-input:focus {
+  border-color: #bd83ff;
+  box-shadow: 0 0 0 3px rgba(155,85,255,.14);
+}
+
+.custom-stars-hint {
+  margin: 0;
+  color: #a99bb9;
+  font-size: 11px;
+}
+
+#customStarsCatalogContinue {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 5px;
+  border-radius: 12px;
+}
   
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
