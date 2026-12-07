@@ -1032,13 +1032,12 @@
       const firstStarsProduct = visibleProducts[0];
       container.insertAdjacentHTML("beforeend", `
         <div class="custom-stars-catalog" id="customStarsCatalog">
-          <label for="customStarsCatalogQuantity">Другая сумма</label>
-          <div class="custom-stars-catalog-row">
-            <input id="customStarsCatalogQuantity" type="number" inputmode="numeric"
-              min="50" max="10000" step="1" placeholder="От 50 до 10 000 Stars">
-            <button class="primary-button" id="customStarsCatalogContinue" type="button">Продолжить</button>
-          </div>
-          <p class="custom-stars-hint">Введите количество Stars от 50 до 10 000</p>
+          <div class="custom-stars-title">Другая сумма Stars</div>
+          <label for="customStarsCatalogQuantity">Сумма</label>
+          <input id="customStarsCatalogQuantity" type="number" inputmode="numeric"
+            min="50" max="10000" step="1" placeholder="Например, 75">
+          <p class="custom-stars-hint">От 50 до 10 000 Stars</p>
+          <button class="primary-button custom-stars-continue" id="customStarsCatalogContinue" type="button">Продолжить</button>
         </div>
       `);
       $("#customStarsCatalogContinue")?.addEventListener("click", () => {
@@ -1208,7 +1207,7 @@ function getTelegramRecipient() {
           ${balance < mainBalanceRequired ? `<p style="color:#ff8b8b">Не хватает: <b>${money(mainBalanceRequired-balance)} сум</b></p>` : ""}
         </div>
         ${balance < mainBalanceRequired ? `<button class="primary-button" id="paystarsTopup" type="button">Пополнить баланс</button>` : `<button class="primary-button" id="paystarsConfirm" type="button">Подтвердить и купить</button>`}
-        <button class="purchase-topup-button paystars-cancel-button" id="paystarsCancel" type="button" style="display:block;width:100%;margin-top:10px;border:2px solid #ff697d!important;border-radius:12px;color:#ffe3e8!important;background:rgba(184,54,82,.16)!important;box-shadow:0 0 0 1px rgba(255,105,125,.22)!important">Отменить</button>
+        <button class="paystars-cancel-button" id="paystarsCancel" type="button">Отменить</button>
       `);
       $("#paystarsCancel")?.addEventListener("click", closeModal);
       $("#paystarsTopup")?.addEventListener("click", () => { closeModal(); openTopup(); });
@@ -1285,9 +1284,7 @@ function openProduct(product, initialCustomQuantity = "") {
     const unitPrice = isPayStars ? null : (Number.isFinite(price) ? price : null);
     const visual = getProductVisual(product);
     const initialBalance = getBalance(state.profile || {});
-
-
-    openModal(t("Карточка товара"), `
+openModal(t("Карточка товара"), `
       <div class="purchase-sheet" data-product-category="${escapeHTML(state.category)}">
         <div class="purchase-visual" aria-hidden="true">
           ${
