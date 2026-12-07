@@ -590,12 +590,19 @@ def paystars_verify():
             return error("PayStars не подтвердил этого получателя. Проверьте username.", 422)
 
         quote_usd = paystars.quote(kind, username, quantity=quantity, months=months)
-fx_rate, fx_date = paystars.cbu_usd_rate()
-from decimal import Decimal, ROUND_CEILING
-markup = Decimal(str(getattr(config, "PAYSTARS_MARKUP_PERCENT", 15)))
-price_uzs = int((quote_usd * fx_rate * (Decimal("1") + markup / Decimal("100"))).quantize(Decimal("1"), rounding=ROUND_CEILING))
-if price_uzs <= 0 or price_uzs > 2_000_000_000:
-    return error("Рассчитанная цена выходит за допустимые пределы", 422)
+        fx_rate, fx_date = paystars.cbu_usd_rate()
+        from decimal import Decimal, ROUND_CEILING
+
+        markup = Decimal(str(getattr(config, "PAYSTARS_MARKUP_PERCENT", 15)))
+        price_uzs = int(
+            (quote_usd * fx_rate * (Decimal("1") + markup / Decimal("100"))).quantize(
+                Decimal("1"),
+                rounding=ROUND_CEILING,
+            )
+        )
+
+        if price_uzs <= 0 or price_uzs > 2_000_000_000:
+            return error("Рассчитанная цена выходит за допустимые пределы", 422)
 
         verification_id = __import__("uuid").uuid4().hex
         idempotency_key = "gssps_" + __import__("uuid").uuid4().hex
