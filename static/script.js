@@ -1034,8 +1034,8 @@
         <div class="custom-stars-catalog" id="customStarsCatalog">
           <div class="custom-stars-title">Другая сумма Stars</div>
           <label for="customStarsCatalogQuantity">Сумма</label>
-          <input class="custom-stars-amount-input" id="customStarsCatalogQuantity" type="number" inputmode="numeric"
-            min="50" max="10000" step="1" placeholder="Например, 75" aria-label="Количество Stars">
+          <input id="customStarsCatalogQuantity" type="number" inputmode="numeric"
+            min="50" max="10000" step="1" placeholder="Например, 75">
           <p class="custom-stars-hint">От 50 до 10 000 Stars</p>
           <button class="primary-button custom-stars-continue" id="customStarsCatalogContinue" type="button">Продолжить</button>
         </div>
@@ -1171,13 +1171,13 @@ function getTelegramRecipient() {
     button.textContent = "Проверяем получателя...";
     try {
       const checked = await api("/paystars/verify", {
-  method: "POST",
-  body: JSON.stringify({ product_id: productIdValue, recipient, ...(customQuantity ? { custom_quantity: customQuantity } : {}) })
-});
-const price = Number(checked.price_uzs);
-if (!Number.isSafeInteger(price) || price <= 0) {
-  throw new Error("Не удалось рассчитать цену заказа.");
-}
+        method: "POST",
+        body: JSON.stringify({ product_id: productIdValue, recipient, ...(customQuantity ? { custom_quantity: customQuantity } : {}) })
+      });
+      const price = Number(checked.price_uzs);
+      if (!Number.isSafeInteger(price) || price <= 0) {
+        throw new Error("Не удалось рассчитать цену заказа.");
+      }
       const balance = getBalance(state.profile || {});
       const bonusBalance = Math.max(0, Number(state.profile?.wallet?.bonus_uzs ?? state.profile?.bonus_uzs ?? 0) || 0);
       const bonusEligible = product.bonus_eligible === undefined || Number(product.bonus_eligible) === 1;
@@ -1190,7 +1190,6 @@ if (!Number.isSafeInteger(price) || price <= 0) {
         ? `${Number(checked.quantity).toLocaleString("ru-RU")} Telegram Stars`
         : `Telegram Premium · ${checked.months} мес.`;
       openModal("Подтверждение заказа", `
-        <div class="order-confirmation-sheet">
         <div style="display:flex;align-items:center;gap:14px;margin:14px 0 18px">
           ${photo}
           <div style="min-width:0">
@@ -1207,11 +1206,8 @@ if (!Number.isSafeInteger(price) || price <= 0) {
           <p>Ваш баланс: <b>${money(balance)} сум</b></p>
           ${balance < mainBalanceRequired ? `<p style="color:#ff8b8b">Не хватает: <b>${money(mainBalanceRequired-balance)} сум</b></p>` : ""}
         </div>
-        <div class="order-confirmation-actions">
-          ${balance < mainBalanceRequired ? `<button class="primary-button" id="paystarsTopup" type="button">Пополнить баланс</button>` : `<button class="primary-button" id="paystarsConfirm" type="button">Подтвердить и купить</button>`}
-          <button class="paystars-cancel-button" id="paystarsCancel" type="button">Отменить</button>
-        </div>
-        </div>
+        ${balance < mainBalanceRequired ? `<button class="primary-button" id="paystarsTopup" type="button">Пополнить баланс</button>` : `<button class="primary-button" id="paystarsConfirm" type="button">Подтвердить и купить</button>`}
+        <button class="paystars-cancel-button" id="paystarsCancel" type="button">Отменить</button>
       `);
       $("#paystarsCancel")?.addEventListener("click", closeModal);
       $("#paystarsTopup")?.addEventListener("click", () => { closeModal(); openTopup(); });
@@ -1286,14 +1282,14 @@ function openProduct(product, initialCustomQuantity = "") {
   const isPayStars = ["stars", "premium"].includes(state.category);
     const price = Number(productPrice(product));
     const unitPrice = isPayStars ? null : (Number.isFinite(price) ? price : null);
-const visual = getProductVisual(product);
+    const visual = getProductVisual(product);
     const initialBalance = getBalance(state.profile || {});
 openModal(t("Карточка товара"), `
       <div class="purchase-sheet" data-product-category="${escapeHTML(state.category)}">
         <div class="purchase-visual" aria-hidden="true">
           ${
             (() => {
-              const animationPath = productDetailAnimationPath(product);
+const animationPath = productDetailAnimationPath(product);
               if (animationPath) {
                 return `<span class="gift-modal-animation product-detail-animation" data-gift-animation="${animationPath}" aria-label="${escapeHTML(title)}"></span>`;
               }
@@ -2415,6 +2411,19 @@ openModal(t("Карточка товара"), `
   }
 function bindEvents() {
     const bottomNav = $(".bottom-nav");
+
+    const scrollToTopButton = $("#scrollToTopButton");
+    const updateScrollToTopButton = () => {
+      if (!scrollToTopButton) return;
+      scrollToTopButton.classList.toggle("is-visible", window.scrollY > 320);
+    };
+
+    scrollToTopButton?.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    window.addEventListener("scroll", updateScrollToTopButton, { passive: true });
+    updateScrollToTopButton();
     const activateNavButton = button => {
       if (!button) return;
       const page = button.dataset.page || "shopSection";
