@@ -16,6 +16,8 @@ gunicorn bot:app --workers 1 --threads 8
 
 import logging
 import secrets
+import threading
+import time
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
@@ -520,6 +522,60 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat(
         timespec="seconds"
     )
+
+
+def topup_payment_keyboard(topup_id):
+    return kb([
+        [btn("✅ Я оплатил", f"topup:paid:{int(topup_id)}")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")],
+        [btn("🏠 Главное меню", "menu:home")],
+    ])
+
+
+def topup_receipt_keyboard():
+    return kb([
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")],
+        [btn("🏠 Главное меню", "menu:home")],
+    ])
+
+
+def _topup_expiry_worker():
+    """Poll persisted deadlines; works across Render restarts and does not touch balances."""
+    while True:
+        try:
+            expired = payments.expire_topups_without_receipt()
+            for row in expired:
+                user_id = int(row["user_id"])
+                topup_id = int(row["id"])
+                try:
+                    bot.send_message(
+                        user_id,
+                        (
+                            f"⏰ <b>Пополнение отменено</b>\n\n"
+                            f"Заявка №{topup_id} отменена: прошло 15 минут после нажатия «Я оплатил», "
+                            "но чек не был отправлен.\n\n"
+                            "Если перевод действительно выполнен, обратитесь в поддержку и приложите подтверждение."
+                        ),
+                        reply_markup=topup_receipt_keyboard(),
+                    )
+                except Exception:
+                    logger.exception("Не удалось отправить уведомление об истечении заявки #%s", topup_id)
+        except Exception:
+            logger.exception("Ошибка фоновой проверки срока отправки чеков")
+        time.sleep(20)
+
+
+def start_topup_expiry_worker():
+    global _topup_expiry_thread
+    try:
+        if _topup_expiry_thread and _topup_expiry_thread.is_alive():
+            return
+    except NameError:
+        pass
+    _topup_expiry_thread = threading.Thread(
+        target=_topup_expiry_worker, name="topup-expiry-worker", daemon=True
+    )
+    _topup_expiry_thread.start()
 
 
 # ---------------------------------------------------------
@@ -1227,21 +1283,16 @@ def start_handler(message):
                 )
                 return
 
-            prompt = bot.send_message(
+            bot.send_message(
                 message.chat.id,
                 (
                     f"<b>Заявка №{topup_id}</b>\n"
                     f"Сумма: <b>{uzs(topup['amount_uzs'])}</b>\n\n"
-                    "<b>Отправьте сюда скриншот чека об оплате.</b>\n"
-                    "Можно отправить фотографию или файл чека."
+                    "Если вы уже выполнили перевод, нажмите «Я оплатил». "
+                    "После нажатия будет 15 минут для отправки фотографии или файла чека. "
+                    "Без чека заявка автоматически отменится."
                 ),
-                reply_markup=topup_cancel_keyboard(),
-            )
-
-            bot.register_next_step_handler(
-                prompt,
-                process_topup_receipt,
-                topup_id,
+                reply_markup=topup_payment_keyboard(topup_id),
             )
             return
 
@@ -1491,7 +1542,6 @@ def profile_handler(message):
 def profile_button_handler(message):
     profile_handler(message)
 
-
 # ---------------------------------------------------------
 # MANUAL TOPUPS
 # ---------------------------------------------------------
@@ -1592,17 +1642,10 @@ def process_topup_amount(message):
                 f"Сумма: <b>{uzs(amount)}</b>\n\n"
                 "<b>Реквизиты для оплаты:</b>\n"
                 f"{h(config.TOPUP_REQUISITES)}\n\n"
-                "После перевода отправьте фотографию "
-                "или файл чека.\n\n"
-                "Баланс будет пополнен только после "
-                "проверки платежа администратором."
+                "После перевода нажмите «Я оплатил». Затем у вас будет 15 минут, чтобы отправить фотографию или файл чека.\n\n"
+                "Если чек не поступит за 15 минут, заявка автоматически отменится. Баланс пополняется только после проверки платежа администратором."
             ),
-            reply_markup=home_keyboard(),
-        )
-
-        ask_for_topup_receipt(
-            message,
-            topup_id,
+            reply_markup=topup_payment_keyboard(topup_id),
         )
 
     except ValueError as exc:
@@ -1628,6 +1671,31 @@ def process_topup_amount(message):
             "Не удалось создать заявку. Попробуйте позже.",
             reply_markup=home_keyboard(),
         )
+
+
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data.startswith("topup:paid:"))
+def topup_paid_callback(call):
+    try:
+        topup_id = safe_int(call.data.rsplit(":", 1)[-1])
+        user_id = int(call.from_user.id)
+        if not topup_id:
+            safe_answer(call.id, "Некорректная заявка", True)
+            return
+        topup = payments.start_topup_receipt_window(topup_id, user_id, minutes=15)
+        safe_answer(call.id, "У вас 15 минут для отправки чека")
+        prompt = bot.send_message(
+            call.message.chat.id,
+            f"✅ Заявка №{topup_id}: отметка об оплате принята.\n\n"
+            "Теперь отправьте фотографию или файл чека в течение <b>15 минут</b>. "
+            "Если чек не поступит вовремя, заявка автоматически отменится.",
+            reply_markup=topup_receipt_keyboard(),
+        )
+        bot.register_next_step_handler(prompt, process_topup_receipt, topup_id)
+    except payments.PaymentError as exc:
+        safe_answer(call.id, str(exc), True)
+    except Exception:
+        logger.exception("Ошибка нажатия «Я оплатил»")
+        safe_answer(call.id, "Не удалось начать отправку чека. Обратитесь в поддержку.", True)
 
 
 def process_topup_receipt(message, topup_id):
@@ -2813,8 +2881,8 @@ if config.AUTO_SET_WEBHOOK:
 
 # ============================================================
 # GOLD STAR PATCH: исправление повторного запроса чека
-# Добавить после всех обработчиков, перед if __name__ == "__main__":
-# ============================================================
+# Добавить после всех обработчиков, перед start_topup_expiry_worker()
+
 
 _original_start_handler = None
 
@@ -2898,6 +2966,9 @@ else:
     )
 
 logger.info("Gold Star PATCH: обработчик пополнения подключён")
+
+start_topup_expiry_worker()
+
 
 if __name__ == "__main__":
     app.run(
