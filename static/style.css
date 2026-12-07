@@ -1695,6 +1695,7 @@ body {
   transform: scale(.95);
   background: rgba(255,255,255,.17);
 }
+
 /* Окно преимуществ */
 .benefit-hero-symbol {
   font-size: 52px;
@@ -2083,7 +2084,6 @@ font-size: 29px;
   line-height: 1.4;
   font-weight: 700;
 }
-
 .purchase-sheet input:not([type="hidden"]) {
   display: block;
   width: 100%;
@@ -3386,4 +3386,40 @@ font-size: 29px;
   color: #ffe3e8 !important;
   background: rgba(184, 54, 82, .16) !important;
   box-shadow: 0 0 0 1px rgba(255, 105, 125, .16), inset 0 1px 0 rgba(255,255,255,.05) !important;
+}
+
+
+/* Custom Stars amount is placed below the Stars catalog list */
+.custom-stars-catalog {
+  margin: 16px 0 8px;
+  padding: 14px;
+  border: 1px solid rgba(193, 138, 255, .22);
+  border-radius: 16px;
+  background: rgba(33, 21, 47, .72);
+}
+.custom-stars-catalog label {
+  display: block;
+  margin-bottom: 9px;
+  color: #f4eaff;
+  font-weight: 700;
+}
+.custom-stars-catalog-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+}
+.custom-stars-catalog-row input {
+  min-width: 0;
+  width: 100%;
+}
+.custom-stars-catalog-row .primary-button {
+  min-height: 44px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.custom-stars-hint {
+  margin: 8px 0 0;
+  color: rgba(230, 216, 245, .66);
+  font-size: 12px;
 }
