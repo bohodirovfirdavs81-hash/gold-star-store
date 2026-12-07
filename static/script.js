@@ -1034,8 +1034,8 @@
         <div class="custom-stars-catalog" id="customStarsCatalog">
           <div class="custom-stars-title">Другая сумма Stars</div>
           <label for="customStarsCatalogQuantity">Сумма</label>
-          <input id="customStarsCatalogQuantity" type="number" inputmode="numeric"
-            min="50" max="10000" step="1" placeholder="Например, 75">
+          <input class="custom-stars-amount-input" id="customStarsCatalogQuantity" type="number" inputmode="numeric"
+            min="50" max="10000" step="1" placeholder="Например, 75" aria-label="Количество Stars">
           <p class="custom-stars-hint">От 50 до 10 000 Stars</p>
           <button class="primary-button custom-stars-continue" id="customStarsCatalogContinue" type="button">Продолжить</button>
         </div>
@@ -1190,6 +1190,7 @@ function getTelegramRecipient() {
         ? `${Number(checked.quantity).toLocaleString("ru-RU")} Telegram Stars`
         : `Telegram Premium · ${checked.months} мес.`;
       openModal("Подтверждение заказа", `
+        <div class="order-confirmation-sheet">
         <div style="display:flex;align-items:center;gap:14px;margin:14px 0 18px">
           ${photo}
           <div style="min-width:0">
@@ -1206,8 +1207,11 @@ function getTelegramRecipient() {
           <p>Ваш баланс: <b>${money(balance)} сум</b></p>
           ${balance < mainBalanceRequired ? `<p style="color:#ff8b8b">Не хватает: <b>${money(mainBalanceRequired-balance)} сум</b></p>` : ""}
         </div>
-        ${balance < mainBalanceRequired ? `<button class="primary-button" id="paystarsTopup" type="button">Пополнить баланс</button>` : `<button class="primary-button" id="paystarsConfirm" type="button">Подтвердить и купить</button>`}
-        <button class="paystars-cancel-button" id="paystarsCancel" type="button">Отменить</button>
+        <div class="order-confirmation-actions">
+          ${balance < mainBalanceRequired ? `<button class="primary-button" id="paystarsTopup" type="button">Пополнить баланс</button>` : `<button class="primary-button" id="paystarsConfirm" type="button">Подтвердить и купить</button>`}
+          <button class="paystars-cancel-button" id="paystarsCancel" type="button">Отменить</button>
+        </div>
+        </div>
       `);
       $("#paystarsCancel")?.addEventListener("click", closeModal);
       $("#paystarsTopup")?.addEventListener("click", () => { closeModal(); openTopup(); });
@@ -1282,7 +1286,7 @@ function openProduct(product, initialCustomQuantity = "") {
   const isPayStars = ["stars", "premium"].includes(state.category);
     const price = Number(productPrice(product));
     const unitPrice = isPayStars ? null : (Number.isFinite(price) ? price : null);
-    const visual = getProductVisual(product);
+const visual = getProductVisual(product);
     const initialBalance = getBalance(state.profile || {});
 openModal(t("Карточка товара"), `
       <div class="purchase-sheet" data-product-category="${escapeHTML(state.category)}">
