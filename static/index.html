@@ -3772,7 +3772,19 @@ margin: 10px auto 12px;
   <span class="category-card-description">Telegram Gifts</span>
   <span class="category-card-arrow">↗</span>
   <span class="category-unavailable-overlay">
-    <span>Каталог временно<br>недоступен</span>
+    .category-unavailable-overlay > span {
+  display: block;
+  width: 90%;
+  padding: 6px 5px;
+  border: 2px solid #ff3030;
+  border-radius: 4px;
+  background: rgba(25, 17, 36, .95);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
   </span>
           </button>
 
