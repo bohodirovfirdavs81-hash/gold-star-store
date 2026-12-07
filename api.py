@@ -567,7 +567,7 @@ def paystars_verify():
                 if quantity < 50:
                     return error("Минимальное количество — 50 Stars", 400)
             else:
-                match = re.search(r"(?:^|_)(\\d{1,5})$", sku) or re.search(r"\\b(\\d{1,5})\\b", title)
+                match = re.search(r"(?:^|_)(\d{1,5})$", sku) or re.search(r"\b(\d{1,5})\b", title)
                 if not match:
                     return error("Не удалось определить количество Stars в товаре", 400)
                 quantity = int(match.group(1))
@@ -592,7 +592,7 @@ def paystars_verify():
         quote_usd = paystars.quote(kind, username, quantity=quantity, months=months)
         fx_rate, fx_date = paystars.cbu_usd_rate()
         from decimal import Decimal, ROUND_CEILING
-        markup = Decimal(str(getattr(config, "PAYSTARS_MARKUP_PERCENT", 10)))
+        markup = Decimal(str(getattr(config, "PAYSTARS_MARKUP_PERCENT", 15)))
         price_uzs = int((quote_usd * fx_rate * (Decimal("1") + markup / Decimal("100"))).quantize(Decimal("1"), rounding=ROUND_CEILING))
         if price_uzs <= 0 or price_uzs > 2_000_000_000:
             return error("Рассчитанная цена выходит за допустимые пределы", 422)
@@ -650,7 +650,7 @@ def paystars_confirm():
     if not verification_id or len(verification_id) > 80:
         return error("Проверка получателя не найдена", 400)
     if not getattr(config, "PAYSTARS_PURCHASES_ENABLED", False):
-        return error("Покупки PayStars временно выключены. Сначала завершите проверку интеграции с владельцем аккаунта.", 503)
+        return error("Покупки временно недоступны. Попробуйте позже.", 503)
 
     verification = db.q_one(
         "SELECT * FROM paystars_verifications WHERE id = ? AND user_id = ?",
