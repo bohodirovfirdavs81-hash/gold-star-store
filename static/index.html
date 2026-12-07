@@ -2435,7 +2435,7 @@ cipient-input-row .self-recipient-button {
   margin: 7px 0 8px;
   padding: 0 16px;
   border-radius: 13px;
-  font-size: 13px;
+font-size: 13px;
 }
 .topup-value-row, .topup-card-value-row {
   display: flex;
@@ -3452,6 +3452,14 @@ cipient-input-row .self-recipient-button {
   .topup-total { font-size: 25px !important; }
 }
 
+
+    /* Gold Star: yellow button for custom Stars amount */
+    #customStarsCatalogContinue.custom-stars-continue {
+      background: linear-gradient(110deg, #ffe49a, #efbd4e 55%, #d99b31) !important;
+      color: #25172b !important;
+      border: 1px solid rgba(255, 229, 160, .7) !important;
+      box-shadow: 0 5px 16px rgba(239, 189, 78, .20) !important;
+    }
   </style>
 
   
@@ -3516,141 +3524,7 @@ cipient-input-row .self-recipient-button {
       white-space: nowrap;
       max-width: 190px;
     }
-  
-/* Gold Star final alignment and rounded action layout */
-#modal.modal {
-  align-items: flex-end !important;
-  justify-content: center !important;
-}
-#modal .modal-panel {
-  margin-top: auto !important;
-  border-radius: 28px 28px 0 0 !important;
-  padding-bottom: max(26px, env(safe-area-inset-bottom)) !important;
-}
-
-/* Confirmation: both actions centered, stacked and full width */
-#modal .order-confirmation-sheet {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-}
-#modal .order-confirmation-actions {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 18px auto 0;
-}
-#modal .order-confirmation-actions #paystarsConfirm,
-#modal .order-confirmation-actions #paystarsTopup,
-#modal .order-confirmation-actions #paystarsCancel {
-  box-sizing: border-box !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  min-height: 54px !important;
-  margin: 0 !important;
-  border-radius: 17px !important;
-  text-align: center !important;
-}
-#modal .order-confirmation-actions #paystarsCancel {
-  border: 1.7px solid #d77bff !important;
-  color: #f5e8ff !important;
-  background: rgba(155, 85, 255, .16) !important;
-  box-shadow: 0 0 0 1px rgba(155,85,255,.18), inset 0 1px 0 rgba(255,255,255,.06) !important;
-  font: inherit !important;
-  font-size: 15px !important;
-  font-weight: 800 !important;
-}
-
-/* Username and "Себе" button share one exact center line */
-#modal .purchase-sheet .recipient-input-row {
-  display: flex !important;
-  align-items: center !important;
-  gap: 10px !important;
-  width: 100% !important;
-}
-#modal .purchase-sheet .recipient-input-row #orderRecipient,
-#modal .purchase-sheet .recipient-input-row #sendToSelf {
-  box-sizing: border-box !important;
-  height: 50px !important;
-  min-height: 50px !important;
-  margin: 0 !important;
-  align-self: center !important;
-}
-#modal .purchase-sheet .recipient-input-row #orderRecipient {
-  flex: 1 1 0 !important;
-  min-width: 0 !important;
-}
-#modal .purchase-sheet .recipient-input-row #sendToSelf {
-  flex: 0 0 auto !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  line-height: 1 !important;
-}
-
-/* Custom Stars input: large, rounded and clearly framed */
-#products .custom-stars-catalog {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-  margin: 20px 0 16px !important;
-  padding: 20px !important;
-  border: 1.7px solid rgba(193, 138, 255, .72) !important;
-  border-radius: 24px !important;
-  background: linear-gradient(145deg, rgba(42,25,61,.98), rgba(20,13,31,.98)) !important;
-  box-shadow: 0 8px 26px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.06) !important;
-}
-#products .custom-stars-catalog .custom-stars-title {
-  font-size: 19px !important;
-  line-height: 1.3 !important;
-  font-weight: 800 !important;
-}
-#products .custom-stars-catalog label {
-  margin: 0 !important;
-  font-size: 14px !important;
-  font-weight: 700 !important;
-}
-#products .custom-stars-catalog .custom-stars-amount-input {
-  display: block !important;
-  width: 100% !important;
-  height: 62px !important;
-  min-height: 62px !important;
-  box-sizing: border-box !important;
-  margin: 0 !important;
-  padding: 0 18px !important;
-  border: 1.7px solid rgba(193,138,255,.72) !important;
-  border-radius: 17px !important;
-  background: rgba(9,6,16,.9) !important;
-  color: #fff !important;
-  font-size: 20px !important;
-  font-weight: 700 !important;
-}
-#products .custom-stars-catalog .custom-stars-amount-input::placeholder {
-  color: rgba(225,211,239,.58) !important;
-  font-size: 16px !important;
-  font-weight: 500 !important;
-  opacity: 1 !important;
-}
-#products .custom-stars-catalog .custom-stars-continue {
-  width: 100% !important;
-  min-height: 56px !important;
-  margin: 2px 0 0 !important;
-  border: 1px solid rgba(193,138,255,.55) !important;
-  border-radius: 17px !important;
-  background: #9b55ff !important;
-  color: #fff !important;
-  font-size: 16px !important;
-  font-weight: 800 !important;
-}
-
-</style>
+  </style>
 </head>
 <body>
   <div class="app">
@@ -4017,7 +3891,7 @@ cipient-input-row .self-recipient-button {
   </div>
 
   <!-- ОСНОВНОЙ СКРИПТ -->
-  <script src="/static/script.js?v=28"></script>
+  <script src="/static/script.js?v=26"></script>
   <script>
     (() => {
       "use strict";
