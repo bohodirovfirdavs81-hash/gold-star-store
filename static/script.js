@@ -1103,6 +1103,7 @@
   }
 
   function selectCategory(category) {
+    if (category === "gifts") return;
     if (!CATEGORY_TITLES[category]) return;
 
     state.category = category;
