@@ -1171,13 +1171,13 @@ function getTelegramRecipient() {
     button.textContent = "Проверяем получателя...";
     try {
       const checked = await api("/paystars/verify", {
-        method: "POST",
-        body: JSON.stringify({ product_id: productIdValue, recipient, ...(customQuantity ? { custom_quantity: customQuantity } : {}) })
-      });
-      const price = Number(checked.price_uzs);
-      if (!Number.isSafeInteger(price) || price <= 0) {
-        throw new Error("Не удалось рассчитать цену заказа.");
-      }
+  method: "POST",
+  body: JSON.stringify({ product_id: productIdValue, recipient, ...(customQuantity ? { custom_quantity: customQuantity } : {}) })
+});
+const price = Number(checked.price_uzs);
+if (!Number.isSafeInteger(price) || price <= 0) {
+  throw new Error("Не удалось рассчитать цену заказа.");
+}
       const balance = getBalance(state.profile || {});
       const bonusBalance = Math.max(0, Number(state.profile?.wallet?.bonus_uzs ?? state.profile?.bonus_uzs ?? 0) || 0);
       const bonusEligible = product.bonus_eligible === undefined || Number(product.bonus_eligible) === 1;
