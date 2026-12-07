@@ -21,17 +21,28 @@ def _parse_admin_ids(raw: str) -> set[int]:
 
 
 def _parse_allowed_updates(raw: str) -> list[str]:
+    # Business updates are mandatory for the CardXabar receiver.
+    # Keep user-configured update types, but never let an ALLOWED_UPDATES
+    # override accidentally disable Telegram Business delivery.
+    required_updates = [
+        "business_connection",
+        "business_message",
+        "edited_business_message",
+        "deleted_business_messages",
+    ]
     default_updates = [
         "message",
         "callback_query",
         "pre_checkout_query",
+        *required_updates,
     ]
 
-    if not raw:
-        return default_updates
-
-    items = [item.strip() for item in raw.split(",") if item.strip()]
-    return items or default_updates
+    configured = [item.strip() for item in (raw or "").split(",") if item.strip()]
+    result = configured or default_updates
+    for update_type in required_updates:
+        if update_type not in result:
+            result.append(update_type)
+    return result
 
 
 def _safe_int(env_name: str, default: int, min_val: int) -> int:
@@ -115,6 +126,15 @@ TOPUP_CARD_NUMBER = (
 
 TOPUP_RECIPIENT_NAME = (
     os.getenv("TOPUP_RECIPIENT_NAME", "") or ""
+).strip()
+
+# Telegram Business notification source. The sender username is checked
+# exactly; an optional chat ID adds a second restriction when configured.
+CARDXABAR_BOT_USERNAME = (
+    os.getenv("CARDXABAR_BOT_USERNAME", "cardxabarbot") or "cardxabarbot"
+).strip().lstrip("@").lower()
+CARDXABAR_CHAT_ID = (
+    os.getenv("CARDXABAR_CHAT_ID", "") or ""
 ).strip()
 
 TOPUP_MIN_UZS = _safe_int(
