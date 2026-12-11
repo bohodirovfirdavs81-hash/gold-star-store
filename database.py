@@ -1,12 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Gold Star Store — база данных.
-
-PostgreSQL (Neon) в production, SQLite только локально; вложенные транзакции и безопасные миграции.
-Существующие данные и балансы не удаляются и не обнуляются.
-Демонстрационные товары не создаются.
-"""
-
 import json
 import os
 import re
@@ -30,13 +21,11 @@ SCHEMA_VERSION = "7"
 _SERIAL_TABLES = {
     "categories", "products", "cart_items", "wallet_transactions",
     "topups", "wallet_orders", "legacy_orders", "legacy_order_items",
-    "payments", "admin_audit_log", "xtr_orders",
+    "payments", "admin_audit_log", "xtr_orders", "auto_topups",
 }
 
 
 class _Cursor:
-    """Небольшой SQLite-совместимый адаптер поверх psycopg2."""
-
     def __init__(self, cursor):
         self._cursor = cursor
         self._lastrowid = None
@@ -102,7 +91,7 @@ def _prepare_sql(sql: str, params=()):
     statement = str(sql).strip()
     values = tuple(params or ())
 
-    # SQLite introspection -> PostgreSQL information_schema.
+
     pragma = re.fullmatch(
         r"PRAGMA\s+table_info\s*\(\s*[\"']?([A-Za-z_][A-Za-z0-9_]*)[\"']?\s*\)",
         statement,
@@ -143,7 +132,7 @@ def _prepare_sql(sql: str, params=()):
         flags=re.I,
     ) if re.search(r"\bid\s+INTEGER\s+PRIMARY\s+KEY\s*,?", statement, re.I) else statement
 
-    # Add RETURNING id where application code expects SQLite lastrowid.
+
     insert_match = re.match(
         r'\s*INSERT\s+INTO\s+["`]?([A-Za-z_][A-Za-z0-9_]*)',
         statement,
@@ -157,7 +146,7 @@ def _prepare_sql(sql: str, params=()):
     if wants_id:
         statement = statement.rstrip().rstrip(";") + " RETURNING id"
 
-    # Project SQL uses positional SQLite placeholders exclusively.
+
     statement = statement.replace("?", "%s")
     return statement, values, wants_id
 
@@ -175,7 +164,6 @@ class _Connection:
         return _Cursor(cursor).executemany(sql, params)
 
     def executescript(self, script):
-        # Schema script contains ordinary DDL statements separated by semicolons.
         for statement in script.split(";"):
             if statement.strip():
                 self.execute(statement)
@@ -184,7 +172,6 @@ class _Connection:
         return self.raw.cursor(cursor_factory=DictCursor)
 
     def commit(self):
-        # При autocommit=True явный BEGIN нужно завершать SQL-командой COMMIT.
         if self.raw.autocommit:
             cursor = self.raw.cursor()
             try:
@@ -195,7 +182,6 @@ class _Connection:
             self.raw.commit()
 
     def rollback(self):
-        # Аналогично, для явной транзакции используем SQL ROLLBACK.
         if self.raw.autocommit:
             cursor = self.raw.cursor()
             try:
@@ -229,7 +215,7 @@ def _connect():
         raw.autocommit = True
         return _Connection(raw)
 
-    # На Render запрещён незаметный переход на временную SQLite-базу.
+
     require_database = (
         (os.getenv("GSS_REQUIRE_DATABASE_URL", "") or "").strip().lower()
         in {"true", "1", "yes"}
@@ -250,7 +236,7 @@ def _connect():
     if parent:
         os.makedirs(parent, exist_ok=True)
 
-    # SQLite оставлена только для локальной разработки.
+
     raw = sqlite3.connect(
         path,
         timeout=30.0,
@@ -300,8 +286,6 @@ def close_connection() -> None:
 
 @contextmanager
 def transaction(immediate: bool = True):
-    """Транзакция с поддержкой вложенных SAVEPOINT."""
-
     conn = get_connection()
     depth = getattr(_LOCAL, "transaction_depth", 0)
     savepoint = f"gss_sp_{depth}"
@@ -381,13 +365,6 @@ def _ensure_columns(
 
 
 def _ensure_telegram_id_bigint() -> None:
-    """
-    Переводит Telegram ID на BIGINT в PostgreSQL.
-    Перед изменением типов временно снимает внешние ключи затронутых таблиц
-    и затем восстанавливает их с исходными определениями.
-    SQLite для локальной разработки не требует этой миграции.
-    """
-
     conn = get_connection()
     if not isinstance(conn, _Connection):
         return
@@ -419,7 +396,7 @@ def _ensure_telegram_id_bigint() -> None:
         (affected_tables,),
     )
 
-    # Имена берутся из системного каталога PostgreSQL.
+
     from psycopg2.extensions import quote_ident
 
     for row in constraints:
@@ -487,11 +464,6 @@ def _backfill_timestamps() -> None:
 
 
 def init_db() -> None:
-    """
-    Создаёт отсутствующие таблицы и выполняет добавочные миграции.
-    Существующие данные не удаляются.
-    """
-
     schema = """
     CREATE TABLE IF NOT EXISTS schema_state (
         key TEXT PRIMARY KEY,
@@ -726,7 +698,7 @@ def init_db() -> None:
 
     conn = get_connection()
 
-    # Защита от случайного создания схемы в другой пустой PostgreSQL-базе.
+
     if isinstance(conn, _Connection):
         existing_tables = conn.execute(
             "SELECT table_name FROM information_schema.tables "
@@ -988,12 +960,6 @@ def init_db() -> None:
 
 
 def upsert_user(tg_user: dict[str, Any]) -> None:
-    """
-    Сохраняет пользователя Telegram.
-    Не изменяет баланс существующего пользователя.
-    Для нового пользователя создаёт пустой кошелёк.
-    """
-
     if not isinstance(tg_user, dict):
         raise ValueError("Некорректные данные пользователя")
 
@@ -1070,8 +1036,6 @@ def check_and_record_rate_limit(
     limit: int,
     window_sec: int,
 ) -> bool:
-    """True — запрос разрешён; False — превышен лимит."""
-
     if not key or limit <= 0 or window_sec <= 0:
         return False
 
@@ -1112,8 +1076,6 @@ def mark_init_nonce_used(
     nonce: str,
     user_id: int | None = None,
 ) -> bool:
-    """True — nonce записан впервые; False — nonce уже использовался."""
-
     if not nonce:
         return False
 
@@ -1191,7 +1153,6 @@ def record_admin_action(
         )
 
 
-# Совместимость с другими модулями проекта.
 db = get_connection
 tx = transaction
 
