@@ -1,19 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Gold Star — главный файл проекта.
-
-Стек:
-- Flask
-- pyTelegramBotAPI
-- PostgreSQL (Neon) / SQLite для локальной разработки
-- Telegram Webhook
-- Telegram Mini App
-- Telegram Stars (XTR)
-
-Запуск:
-gunicorn bot:app --workers 1 --threads 8
-"""
-
 import logging
 import secrets
 import threading
@@ -29,6 +13,7 @@ import database as db
 import shop
 import payments
 import admin
+import autopay
 import api
 
 from utils import (
@@ -43,10 +28,6 @@ from utils import (
 )
 
 
-# ---------------------------------------------------------
-# LOGGING
-# ---------------------------------------------------------
-
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -55,16 +36,9 @@ logging.basicConfig(
 logger = logging.getLogger("goldstar.bot")
 
 
-# ---------------------------------------------------------
-# TELEGRAM BOT
-# ---------------------------------------------------------
-
 bot.threaded = False
 
 
-# Add a persistent inline "Main menu" action to outgoing bot messages.
-# Reply keyboards are preserved and receive a text-button equivalent because
-# Telegram does not allow inline and reply keyboards on the same message.
 _original_send_message = bot.send_message
 _original_send_photo = bot.send_photo
 _original_send_document = bot.send_document
@@ -110,8 +84,7 @@ def _with_main_menu_button(reply_markup):
         markup.row(types.KeyboardButton("🏠 Главное меню"))
         return markup
 
-    # ReplyKeyboardRemove must remain intact; the next menu message carries
-    # the inline home action. Telegram cannot combine these markup types.
+
     if isinstance(reply_markup, types.ReplyKeyboardRemove):
         return reply_markup
 
@@ -134,10 +107,6 @@ bot.edit_message_text = _wrap_outgoing_method(_original_edit_message_text)
 bot.edit_message_caption = _wrap_outgoing_method(_original_edit_message_caption)
 
 
-# ---------------------------------------------------------
-# FLASK
-# ---------------------------------------------------------
-
 app = Flask(
     __name__,
     static_folder="static",
@@ -152,10 +121,6 @@ app.config["SECRET_KEY"] = (
 app.register_blueprint(api.api)
 
 
-# ---------------------------------------------------------
-# DATABASE INITIALIZATION AND SAFE ADDITIVE MIGRATIONS
-# ---------------------------------------------------------
-
 db.init_db()
 
 db.execute("""
@@ -168,15 +133,12 @@ CREATE TABLE IF NOT EXISTS user_preferences (
 
 
 def _ensure_table_column(table: str, column: str, definition: str) -> None:
-    """Добавляет колонку, если её ещё нет. Поддерживает SQLite и PostgreSQL."""
     rows = db.fetchall(f"PRAGMA table_info({table})")
     existing = {str(row["name"]) for row in rows}
     if column not in existing:
         db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
-# Журнал Telegram updates. Таблица уже создаётся в database.py;
-# CREATE IF NOT EXISTS и additive checks оставлены для старых схем.
 db.execute("""
 CREATE TABLE IF NOT EXISTS inbox_updates (
     update_id BIGINT PRIMARY KEY,
@@ -191,7 +153,7 @@ CREATE TABLE IF NOT EXISTS inbox_updates (
 _ensure_table_column("inbox_updates", "attempts", "INTEGER NOT NULL DEFAULT 0")
 _ensure_table_column("inbox_updates", "processing_started_at", "TEXT")
 
-# Реферальная система: один пригласивший на одного приглашённого.
+
 db.execute("""
 CREATE TABLE IF NOT EXISTS referrals (
     invitee_id BIGINT PRIMARY KEY,
@@ -203,8 +165,7 @@ CREATE TABLE IF NOT EXISTS referrals (
 )
 """)
 
-# Старые PostgreSQL-колонки могли быть INTEGER. Переводим только тип,
-# не меняя значения записей и не удаляя историю.
+
 if isinstance(db.get_connection(), db._Connection):
     db.execute("""
     ALTER TABLE inbox_updates
@@ -222,16 +183,13 @@ if isinstance(db.get_connection(), db._Connection):
     USING inviter_id::BIGINT
     """)
 
+autopay.init()
+
 logger.info("База данных и безопасные миграции проверены")
 
-# Каталог добавляется только после инициализации схемы и миграций.
-# Скрипт идемпотентный: не создаёт дубликаты и не трогает финансовые данные.
-import catalog_startup  # noqa: E402,F401
 
+import catalog_startup
 
-# ---------------------------------------------------------
-# HELPERS
-# ---------------------------------------------------------
 
 CHANNEL_USERNAME = "@GoldStarUz_News"
 CHANNEL_URL = "https://t.me/GoldStarUz_News"
@@ -338,7 +296,6 @@ def tr(user_id, key):
 
 
 def main_keyboard(user_id=None):
-    """Главная клавиатура; язык берётся из сохранённых настроек пользователя."""
     language = get_preferred_language(user_id) if user_id else "ru"
     labels = LANGUAGE_TEXT.get(language, LANGUAGE_TEXT["ru"])
     markup = types.InlineKeyboardMarkup(row_width=2)
@@ -540,7 +497,6 @@ def topup_receipt_keyboard():
 
 
 def _topup_expiry_worker():
-    """Poll persisted deadlines; works across Render restarts and does not touch balances."""
     while True:
         try:
             expired = payments.expire_topups_without_receipt()
@@ -578,15 +534,7 @@ def start_topup_expiry_worker():
     _topup_expiry_thread.start()
 
 
-# ---------------------------------------------------------
-# REFERRAL SYSTEM
-# ---------------------------------------------------------
-
 def register_referral(invitee_id, inviter_id):
-    """
-    Регистрирует приглашённого пользователя.
-    Повторная привязка к другому пригласившему невозможна.
-    """
     invitee_id = safe_int(invitee_id)
     inviter_id = safe_int(inviter_id)
 
@@ -639,12 +587,6 @@ def award_referral_bonus(
     amount,
     description,
 ):
-    """
-    Однократно начисляет бонус пригласившему
-    в бонусный баланс.
-
-    Все изменения выполняются в одной транзакции.
-    """
     columns = {
         "subscription": "subscription_rewarded",
         "first_topup": "first_topup_rewarded",
@@ -677,9 +619,7 @@ def award_referral_bonus(
 
         inviter_id = int(referral["inviter_id"])
 
-        # Сначала резервируем начисление.
-        # Если дальнейшая операция завершится ошибкой,
-        # транзакция откатится целиком.
+
         cursor = db.execute(
             f"""
             UPDATE referrals
@@ -793,10 +733,6 @@ def award_referral_bonus(
 
 
 def check_referral_subscription(user_id):
-    """
-    Проверяет подписку на обязательный канал.
-    Бот должен быть администратором канала.
-    """
     try:
         member = bot.get_chat_member(
             chat_id=CHANNEL_USERNAME,
@@ -856,10 +792,6 @@ def referral_welcome_keyboard():
         ),
     )
 
-
-# ---------------------------------------------------------
-# HELP SECTION
-# ---------------------------------------------------------
 
 HELP_TOPICS = {
     "buy": {
@@ -1015,10 +947,6 @@ def send_help_menu(chat_id):
     )
 
 
-# ---------------------------------------------------------
-# MAIN MENU CALLBACKS
-# ---------------------------------------------------------
-
 @bot.callback_query_handler(
     func=lambda c: bool(c.data)
     and c.data.startswith("menu:")
@@ -1108,23 +1036,7 @@ def main_menu_callback(call):
 
         if action == "topup":
             db.upsert_user(get_user_info(call.from_user))
-
-            prompt = bot.send_message(
-                chat_id,
-                (
-                    f"<b>{tr(user_id, 'topup_title')}</b>\n\n"
-                    f"{tr(user_id, 'minimum')} {uzs(config.TOPUP_MIN_UZS)}\n"
-                    f"{tr(user_id, 'maximum')} {uzs(config.TOPUP_MAX_UZS)}\n\n"
-                    f"{tr(user_id, 'enter_amount')}"
-                ),
-                reply_markup=topup_cancel_keyboard(),
-            )
-
-            bot.register_next_step_handler(
-                prompt,
-                process_topup_amount,
-            )
-
+            send_topup_choice(chat_id, user_id)
             safe_answer(call.id)
             return
 
@@ -1213,10 +1125,6 @@ def language_callback(call):
         safe_answer(call.id, "Не удалось сохранить язык", True)
 
 
-# ---------------------------------------------------------
-# REFERRAL SUBSCRIPTION VERIFICATION
-# ---------------------------------------------------------
-
 @bot.callback_query_handler(
     func=lambda c: bool(c.data)
     and c.data == "ref:verify"
@@ -1224,10 +1132,6 @@ def language_callback(call):
 def referral_verify_callback(call):
     verify_subscription_for_callback(call)
 
-
-# ---------------------------------------------------------
-# USER COMMANDS
-# ---------------------------------------------------------
 
 @bot.message_handler(commands=["start"])
 def start_handler(message):
@@ -1249,7 +1153,7 @@ def start_handler(message):
         parts = (message.text or "").split(maxsplit=1)
         payload = parts[1].strip() if len(parts) == 2 else ""
 
-        # Переход из Mini App к отправке чека пополнения.
+
         if payload.startswith("topup_"):
             if not user_has_required_subscription(user_id):
                 send_subscription_required(message.chat.id)
@@ -1296,7 +1200,7 @@ def start_handler(message):
             )
             return
 
-        # Существующая реферальная логика.
+
         referral_registered = False
 
         if not existing_user and payload.startswith("ref_"):
@@ -1541,9 +1445,7 @@ def profile_handler(message):
 )
 def profile_button_handler(message):
     profile_handler(message)
-# ---------------------------------------------------------
-# MANUAL TOPUPS
-# ---------------------------------------------------------
+
 
 @bot.message_handler(commands=["topup"])
 @bot.message_handler(
@@ -1559,21 +1461,7 @@ def topup_start_handler(message):
             get_user_info(message.from_user)
         )
 
-        prompt = bot.send_message(
-            message.chat.id,
-            (
-                "<b>💳 Пополнение кошелька</b>\n\n"
-                f"Минимальная сумма: {uzs(config.TOPUP_MIN_UZS)}\n"
-                f"Максимальная сумма: {uzs(config.TOPUP_MAX_UZS)}\n\n"
-                "Отправьте сумму пополнения числом."
-            ),
-            reply_markup=topup_cancel_keyboard(),
-        )
-
-        bot.register_next_step_handler(
-            prompt,
-            process_topup_amount,
-        )
+        send_topup_choice(message.chat.id, message.from_user.id)
 
     except Exception:
         logger.exception("Ошибка начала пополнения")
@@ -1749,8 +1637,7 @@ def process_topup_receipt(message, topup_id):
                 topup_id,
             )
             return
-
-        topup = payments.attach_topup_receipt(
+topup = payments.attach_topup_receipt(
             topup_id=topup_id,
             user_id=message.from_user.id,
             file_id=file_id,
@@ -1863,9 +1750,375 @@ def cancel_handler(message):
     )
 
 
-# ---------------------------------------------------------
-# ADMIN PANEL
-# ---------------------------------------------------------
+AUTO_TEXT = {
+    "ru": {
+        "choose": "<b>💳 Пополнение кошелька</b>\n\nВыберите способ пополнения:\n\n⚡ <b>Автоматически</b> — баланс зачисляется сам сразу после перевода.\n🧾 <b>С чеком</b> — отправляете чек, администратор проверяет вручную.",
+        "auto_btn": "⚡ Автопополнение",
+        "manual_btn": "🧾 Пополнение с чеком",
+        "enter": "<b>⚡ Автопополнение</b>\n\nМинимум: {min}\nМаксимум: {max}\n\nОтправьте сумму числом. После создания заявки у вас будет <b>{minutes} мин</b> на перевод точной суммы.",
+        "invoice": "<b>⚡ Автопополнение №{id}</b>\n\n💰 Сумма: <code>{plain}</code> сум\n💳 Карта {type}: <code>{card}</code>\n{holder}\n⏳ Переведите <b>точную сумму</b> до <b>{until}</b> ({minutes} мин).\n\nБаланс пополнится автоматически сразу после поступления денег.",
+        "holder": "👤 Получатель: <b>{name}</b>\n",
+        "busy": "⛔ Сумма <b>{amount}</b> сейчас занята другим пользователем.\n\nОтправьте другую сумму или выберите вариант ниже:",
+        "active": "У вас уже есть активная заявка на автопополнение:",
+        "paid": "✅ <b>Баланс пополнен автоматически!</b>\n\nЗаявка: №{id}\nЗачислено: <b>{amount}</b>\nТекущий баланс: <b>{balance}</b>",
+        "paid_short": "<b>✅ Автопополнение №{id} оплачено</b>\n\nЗачислено: <b>{amount}</b>",
+        "expired": "<b>⏰ Заявка №{id} закрыта</b>\n\nВремя на оплату истекло, сумма освобождена.\nЕсли вы уже перевели деньги — напишите в поддержку.",
+        "cancelled": "<b>Заявка №{id} отменена</b>\n\nСумма освобождена.",
+        "off": "Автопополнение временно недоступно. Используйте пополнение с чеком.",
+        "cancel_btn": "❌ Отменить заявку",
+        "created": "✅ Заявка создана",
+        "bad_amount": "Отправьте сумму числом от {min} до {max}.",
+    },
+    "uz": {
+        "choose": "<b>💳 Hamyonni to‘ldirish</b>\n\nTo‘ldirish usulini tanlang:\n\n⚡ <b>Avtomatik</b> — pul o‘tkazilishi bilan balans o‘zi to‘ldiriladi.\n🧾 <b>Chek bilan</b> — chek yuborasiz, administrator qo‘lda tekshiradi.",
+        "auto_btn": "⚡ Avto to‘ldirish",
+        "manual_btn": "🧾 Chek bilan to‘ldirish",
+        "enter": "<b>⚡ Avto to‘ldirish</b>\n\nMinimal: {min}\nMaksimal: {max}\n\nSummani raqam bilan yuboring. Ariza yaratilgach aniq summani o‘tkazish uchun <b>{minutes} daqiqa</b> vaqtingiz bo‘ladi.",
+        "invoice": "<b>⚡ Avto to‘ldirish №{id}</b>\n\n💰 Summa: <code>{plain}</code> so‘m\n💳 {type} karta: <code>{card}</code>\n{holder}\n⏳ <b>Aniq summani</b> <b>{until}</b> gacha o‘tkazing ({minutes} daqiqa).\n\nPul tushishi bilan balans avtomatik to‘ldiriladi.",
+        "holder": "👤 Qabul qiluvchi: <b>{name}</b>\n",
+        "busy": "⛔ <b>{amount}</b> summasi hozir boshqa foydalanuvchi tomonidan band.\n\nBoshqa summa yuboring yoki quyidagilardan birini tanlang:",
+        "active": "Sizda faol avto to‘ldirish arizasi bor:",
+        "paid": "✅ <b>Balans avtomatik to‘ldirildi!</b>\n\nAriza: №{id}\nTushdi: <b>{amount}</b>\nJoriy balans: <b>{balance}</b>",
+        "paid_short": "<b>✅ Avto to‘ldirish №{id} to‘landi</b>\n\nTushdi: <b>{amount}</b>",
+        "expired": "<b>⏰ №{id} ariza yopildi</b>\n\nTo‘lov vaqti tugadi, summa bo‘shatildi.\nAgar pulni o‘tkazgan bo‘lsangiz — yordamga yozing.",
+        "cancelled": "<b>№{id} ariza bekor qilindi</b>\n\nSumma bo‘shatildi.",
+        "off": "Avto to‘ldirish vaqtincha ishlamayapti. Chek bilan to‘ldirishdan foydalaning.",
+        "cancel_btn": "❌ Arizani bekor qilish",
+        "created": "✅ Ariza yaratildi",
+        "bad_amount": "Summani {min} dan {max} gacha raqam bilan yuboring.",
+    },
+    "en": {
+        "choose": "<b>💳 Wallet top-up</b>\n\nChoose a top-up method:\n\n⚡ <b>Automatic</b> — the balance is credited right after the transfer.\n🧾 <b>With receipt</b> — send a receipt, an administrator checks it manually.",
+        "auto_btn": "⚡ Auto top-up",
+        "manual_btn": "🧾 Top up with receipt",
+        "enter": "<b>⚡ Auto top-up</b>\n\nMinimum: {min}\nMaximum: {max}\n\nSend the amount as a number. Once the request is created you will have <b>{minutes} min</b> to transfer the exact amount.",
+        "invoice": "<b>⚡ Auto top-up #{id}</b>\n\n💰 Amount: <code>{plain}</code> UZS\n💳 {type} card: <code>{card}</code>\n{holder}\n⏳ Transfer the <b>exact amount</b> before <b>{until}</b> ({minutes} min).\n\nThe balance is credited automatically as soon as the money arrives.",
+        "holder": "👤 Recipient: <b>{name}</b>\n",
+        "busy": "⛔ The amount <b>{amount}</b> is currently reserved by another user.\n\nSend another amount or pick one below:",
+        "active": "You already have an active auto top-up:",
+        "paid": "✅ <b>Balance topped up automatically!</b>\n\nRequest: #{id}\nCredited: <b>{amount}</b>\nCurrent balance: <b>{balance}</b>",
+        "paid_short": "<b>✅ Auto top-up #{id} paid</b>\n\nCredited: <b>{amount}</b>",
+        "expired": "<b>⏰ Request #{id} closed</b>\n\nThe payment time is over and the amount was released.\nIf you already transferred money, contact support.",
+        "cancelled": "<b>Request #{id} cancelled</b>\n\nThe amount was released.",
+        "off": "Auto top-up is temporarily unavailable. Use the receipt top-up.",
+        "cancel_btn": "❌ Cancel request",
+        "created": "✅ Request created",
+        "bad_amount": "Send an amount from {min} to {max} as a number.",
+    },
+}
+
+TASHKENT = timezone(timedelta(hours=5))
+
+
+def at(user_id, key, **values):
+    language = get_preferred_language(user_id)
+    table = AUTO_TEXT.get(language, AUTO_TEXT["ru"])
+    return table.get(key, AUTO_TEXT["ru"][key]).format(**values)
+
+
+def send_topup_choice(chat_id, user_id):
+    rows = []
+    if autopay.card():
+        rows.append([btn(at(user_id, "auto_btn"), "atop:auto")])
+    rows.append([btn(at(user_id, "manual_btn"), "atop:manual")])
+    rows.append([types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")])
+    bot.send_message(chat_id, at(user_id, "choose"), reply_markup=kb(rows))
+
+
+def start_manual_topup(chat_id, user_id):
+    prompt = bot.send_message(
+        chat_id,
+        (
+            f"<b>{tr(user_id, 'topup_title')}</b>\n\n"
+            f"{tr(user_id, 'minimum')} {uzs(config.TOPUP_MIN_UZS)}\n"
+            f"{tr(user_id, 'maximum')} {uzs(config.TOPUP_MAX_UZS)}\n\n"
+            f"{tr(user_id, 'enter_amount')}"
+        ),
+        reply_markup=topup_cancel_keyboard(),
+    )
+    bot.register_next_step_handler(prompt, process_topup_amount)
+
+
+def start_auto_topup(chat_id, user_id):
+    if not autopay.card():
+        bot.send_message(chat_id, at(user_id, "off"), reply_markup=home_keyboard())
+        return
+    current = autopay.active(user_id)
+    if current:
+        bot.send_message(chat_id, at(user_id, "active"), reply_markup=types.ReplyKeyboardRemove())
+        send_auto_invoice(chat_id, user_id, current)
+        return
+    prompt = bot.send_message(
+        chat_id,
+        at(
+            user_id,
+            "enter",
+            min=uzs(config.TOPUP_MIN_UZS),
+            max=uzs(config.TOPUP_MAX_UZS),
+            minutes=autopay.WINDOW_SEC // 60,
+        ),
+        reply_markup=topup_cancel_keyboard(),
+    )
+    bot.register_next_step_handler(prompt, process_auto_amount)
+
+
+def auto_invoice_text(user_id, topup):
+    expires = datetime.fromisoformat(str(topup["expires_at"])).astimezone(TASHKENT)
+    holder = topup.get("card_holder") or ""
+    return at(
+        user_id,
+        "invoice",
+        id=topup["id"],
+        plain=int(topup["amount_uzs"]),
+        type=topup["card_type"],
+        card=autopay.group_card(topup["card_number"]),
+        holder=at(user_id, "holder", name=h(holder)) if holder else "",
+        until=expires.strftime("%H:%M:%S"),
+        minutes=autopay.WINDOW_SEC // 60,
+    )
+
+
+def auto_invoice_keyboard(user_id, topup_id):
+    return kb([
+        [btn(at(user_id, "cancel_btn"), f"atop:cancel:{int(topup_id)}")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")],
+    ])
+
+
+def send_auto_invoice(chat_id, user_id, topup):
+    sent = bot.send_message(
+        chat_id,
+        auto_invoice_text(user_id, topup),
+        reply_markup=auto_invoice_keyboard(user_id, topup["id"]),
+    )
+    autopay.bind_message(topup["id"], chat_id, sent.message_id)
+
+
+def issue_auto_topup(chat_id, user, amount):
+    user_id = int(user.id)
+    db.upsert_user(get_user_info(user))
+    try:
+        topup = autopay.create(user_id, amount, "bot", chat_id)
+    except autopay.AmountBusy as busy:
+        rows = [[btn(f"⚡ {uzs(value)}", f"atop:amt:{value}") for value in busy.suggestions]] if busy.suggestions else []
+        prompt = bot.send_message(
+            chat_id,
+            at(user_id, "busy", amount=uzs(amount)),
+            reply_markup=kb(rows) if rows else topup_cancel_keyboard(),
+        )
+        bot.register_next_step_handler(prompt, process_auto_amount)
+        return
+    except autopay.ActiveExists as exists:
+        bot.send_message(chat_id, at(user_id, "active"), reply_markup=types.ReplyKeyboardRemove())
+        send_auto_invoice(chat_id, user_id, exists.topup)
+        return
+    bot.send_message(chat_id, at(user_id, "created"), reply_markup=types.ReplyKeyboardRemove())
+    send_auto_invoice(chat_id, user_id, topup)
+
+
+def process_auto_amount(message):
+    chat_id = message.chat.id
+    user_id = message.from_user.id
+    text_value = (message.text or "").strip()
+    if text_value == "🏠 Главное меню":
+        bot.clear_step_handler_by_chat_id(chat_id)
+        bot.send_message(chat_id, "Выберите нужный раздел:", reply_markup=main_keyboard(user_id))
+        return
+    if text_value in ("❌ Отменить", "/cancel"):
+        cancel_handler(message)
+        return
+    digits = text_value.replace(" ", "").replace(",", "").replace(".", "")
+    amount = safe_int(digits) if digits.isdigit() else 0
+    if not config.TOPUP_MIN_UZS <= amount <= config.TOPUP_MAX_UZS:
+        prompt = bot.send_message(
+            chat_id,
+            at(user_id, "bad_amount", min=uzs(config.TOPUP_MIN_UZS), max=uzs(config.TOPUP_MAX_UZS)),
+            reply_markup=topup_cancel_keyboard(),
+        )
+        bot.register_next_step_handler(prompt, process_auto_amount)
+        return
+    try:
+        issue_auto_topup(chat_id, message.from_user, amount)
+    except autopay.AutoPayError as exc:
+        bot.send_message(chat_id, h(exc), reply_markup=types.ReplyKeyboardRemove())
+    except Exception:
+        logger.exception("Ошибка создания автопополнения в боте")
+        bot.send_message(chat_id, "Не удалось создать заявку. Попробуйте позже.", reply_markup=types.ReplyKeyboardRemove())
+
+
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data.startswith("atop:"))
+def auto_topup_callback(call):
+    try:
+        parts = call.data.split(":")
+        action = parts[1]
+        user_id = call.from_user.id
+        chat_id = call.message.chat.id
+        if action == "auto":
+            bot.clear_step_handler_by_chat_id(chat_id)
+            safe_answer(call.id)
+            start_auto_topup(chat_id, user_id)
+        elif action == "manual":
+            bot.clear_step_handler_by_chat_id(chat_id)
+            safe_answer(call.id)
+            start_manual_topup(chat_id, user_id)
+        elif action == "amt":
+            bot.clear_step_handler_by_chat_id(chat_id)
+            safe_answer(call.id)
+            issue_auto_topup(chat_id, call.from_user, safe_int(parts[2]))
+        elif action == "cancel":
+            topup = autopay.cancel(safe_int(parts[2]), user_id)
+            key = {"paid": "paid_short", "expired": "expired"}.get(topup["status"], "cancelled")
+            show(call, at(user_id, key, id=topup["id"], amount=uzs(topup["amount_uzs"])), home_keyboard())
+            safe_answer(call.id)
+        else:
+            safe_answer(call.id, "Неизвестное действие", True)
+    except autopay.AutoPayError as exc:
+        safe_answer(call.id, str(exc), True)
+    except Exception:
+        logger.exception("Ошибка callback автопополнения")
+        safe_answer(call.id, "Не удалось выполнить действие", True)
+
+
+def _close_auto_message(topup, key):
+    user_id = int(topup["user_id"])
+    text = at(user_id, key, id=topup["id"], amount=uzs(topup["amount_uzs"]))
+    if topup.get("chat_id") and topup.get("message_id"):
+        try:
+            bot.edit_message_text(
+                text=text,
+                chat_id=int(topup["chat_id"]),
+                message_id=int(topup["message_id"]),
+                reply_markup=home_keyboard(),
+            )
+            return True
+        except Exception:
+            logger.exception("Не удалось обновить сообщение автопополнения #%s", topup["id"])
+    return False
+
+
+def _autopay_worker():
+    while True:
+        try:
+            for topup in autopay.sweep():
+                if topup.get("channel") == "bot":
+                    _close_auto_message(topup, "expired")
+        except Exception:
+            logger.exception("Ошибка фоновой проверки автопополнений")
+        time.sleep(5)
+
+
+def start_autopay_worker():
+    global _autopay_thread
+    try:
+        if _autopay_thread and _autopay_thread.is_alive():
+            return
+    except NameError:
+        pass
+    _autopay_thread = threading.Thread(target=_autopay_worker, name="autopay-worker", daemon=True)
+    _autopay_thread.start()
+
+
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data.startswith("autoadm:"))
+def auto_admin_callback(call):
+    if not is_admin(call.from_user.id):
+        safe_answer(call.id, "Доступ запрещён", True)
+        return
+    try:
+        parts = call.data.split(":")
+        action = parts[1]
+        if action == "home":
+            show(call, auto_admin_text(), auto_admin_keyboard())
+            safe_answer(call.id)
+        elif action == "set":
+            card_type = parts[2]
+            bot.clear_step_handler_by_chat_id(call.message.chat.id)
+            prompt = bot.send_message(
+                call.message.chat.id,
+                f"<b>Подключение {h(card_type)}</b>\n\nОтправьте номер карты (16 цифр).",
+                reply_markup=topup_cancel_keyboard(),
+            )
+            bot.register_next_step_handler(prompt, auto_admin_card_number, card_type)
+            safe_answer(call.id)
+        elif action == "off":
+            autopay.disable_card(call.from_user.id)
+            show(call, auto_admin_text(), auto_admin_keyboard())
+            safe_answer(call.id, "Автопополнение выключено")
+        else:
+            safe_answer(call.id, "Неизвестное действие", True)
+    except Exception:
+        logger.exception("Ошибка настройки автопополнения")
+        safe_answer(call.id, "Не удалось выполнить действие", True)
+
+
+def auto_admin_text():
+    target = autopay.card()
+    numbers = autopay.stats()
+    if target:
+        status = (
+            f"Статус: <b>включено</b>\n"
+            f"Карта: <b>{target['type']}</b> <code>{target['pretty']}</code>\n"
+            f"Получатель: {h(target['holder'] or '—')}\n"
+            f"Источник уведомлений: @{target['bot']}\n"
+        )
+    else:
+        status = "Статус: <b>выключено</b>\nКарта не подключена.\n"
+    return (
+        "<b>⚡ Автопополнение</b>\n\n"
+        f"{status}\n"
+        f"Окно оплаты: {autopay.WINDOW_SEC // 60} мин\n"
+        f"Ожидают оплаты: {numbers['pending']}\n"
+        f"Оплачено заявок: {numbers['paid']}\n"
+        f"Зачислено: {uzs(numbers['paid_uzs'])}\n\n"
+        f"UZCARD → @{config.AUTO_UZCARD_BOT}\n"
+        f"HUMO → @{config.AUTO_HUMO_BOT}\n\n"
+        f"Подключите @{h(config.BOT_USERNAME)} в Telegram Business аккаунта владельца карты."
+    )
+
+
+def auto_admin_keyboard():
+    return kb([
+        [btn("Подключить UZCARD", "autoadm:set:UZCARD"), btn("Подключить HUMO", "autoadm:set:HUMO")],
+        [btn("Выключить автопополнение", "autoadm:off")],
+        [btn("Обновить", "autoadm:home")],
+        [btn("Назад", "admin:home")],
+    ])
+
+
+def _admin_step_cancelled(message):
+    text_value = (message.text or "").strip()
+    if text_value in ("❌ Отменить", "/cancel", "🏠 Главное меню"):
+        cancel_handler(message)
+        return True
+    return False
+
+
+def auto_admin_card_number(message, card_type):
+    if not is_admin(message.from_user.id) or _admin_step_cancelled(message):
+        return
+    number = "".join(ch for ch in (message.text or "") if ch.isdigit())
+    if not 16 <= len(number) <= 19:
+        prompt = bot.send_message(message.chat.id, "Номер карты должен содержать 16 цифр. Отправьте ещё раз.", reply_markup=topup_cancel_keyboard())
+        bot.register_next_step_handler(prompt, auto_admin_card_number, card_type)
+        return
+    detected = autopay.detect_type(number)
+    if detected and detected != card_type:
+        prompt = bot.send_message(message.chat.id, f"Этот номер относится к {detected}. Отправьте номер карты {h(card_type)}.", reply_markup=topup_cancel_keyboard())
+        bot.register_next_step_handler(prompt, auto_admin_card_number, card_type)
+        return
+    prompt = bot.send_message(message.chat.id, "Отправьте имя получателя так, как его увидит пользователь (например, M.Z).", reply_markup=topup_cancel_keyboard())
+    bot.register_next_step_handler(prompt, auto_admin_card_holder, card_type, number)
+
+
+def auto_admin_card_holder(message, card_type, number):
+    if not is_admin(message.from_user.id) or _admin_step_cancelled(message):
+        return
+    try:
+        autopay.set_card(message.from_user.id, card_type, number, message.text or "")
+        bot.send_message(message.chat.id, "✅ Карта подключена.", reply_markup=types.ReplyKeyboardRemove())
+        bot.send_message(message.chat.id, auto_admin_text(), reply_markup=auto_admin_keyboard())
+    except autopay.AutoPayError as exc:
+        bot.send_message(message.chat.id, h(exc), reply_markup=types.ReplyKeyboardRemove())
+
 
 @bot.message_handler(commands=["admin"])
 def admin_handler(message):
@@ -1899,6 +2152,7 @@ def admin_handler(message):
         )
 
         markup = kb([
+            [btn("⚡ Автопополнение", "autoadm:home")],
             [btn("Ожидающие пополнения", "admin:topups")],
             [btn("Последние заказы", "admin:orders")],
             [btn("Последние пользователи", "admin:users")],
@@ -2159,6 +2413,7 @@ def admin_callback(call):
                 call,
                 text,
                 kb([
+                    [btn("⚡ Автопополнение", "autoadm:home")],
                     [btn("Пополнения", "admin:topups")],
                     [btn("Заказы", "admin:orders")],
                     [btn("Пользователи", "admin:users")],
@@ -2175,10 +2430,6 @@ def admin_callback(call):
         logger.exception("Ошибка callback администратора")
         safe_answer(call.id, "Не удалось выполнить действие", True)
 
-
-# ---------------------------------------------------------
-# TOPUP ADMIN CALLBACKS
-# ---------------------------------------------------------
 
 @bot.callback_query_handler(
     func=lambda c: bool(c.data)
@@ -2200,8 +2451,7 @@ def topup_admin_callback(call):
                 "Подтверждено администратором",
             )
 
-            # Реферальные +500 начисляются только после
-            # успешного подтверждения первого пополнения.
+
             try:
                 award_referral_bonus(
                     result["user_id"],
@@ -2266,10 +2516,6 @@ def topup_admin_callback(call):
         safe_answer(call.id, "Не удалось обработать заявку", True)
 
 
-# ---------------------------------------------------------
-# PREMIUM AND GIFTS
-# ---------------------------------------------------------
-
 def request_admin(message, request_type):
     try:
         db.upsert_user(
@@ -2315,10 +2561,6 @@ def premium_handler(message):
 def gift_handler(message):
     request_admin(message, "Telegram Gifts")
 
-
-# ---------------------------------------------------------
-# TELEGRAM STARS
-# ---------------------------------------------------------
 
 @bot.message_handler(commands=["stars"])
 def stars_handler(message):
@@ -2513,85 +2755,92 @@ def successful_payment_handler(message):
         )
 
 
-# ---------------------------------------------------------
-# TELEGRAM BUSINESS / CARDXABAR RECEIVER
-# ---------------------------------------------------------
-
-def _is_cardxabar_business_message(message):
-    """Accept only messages from the configured CardXabar bot.
-
-    This receiver is deliberately notification-only: it never changes wallet
-    balances and never trusts a notification as proof of a bank settlement.
-    """
-    sender = getattr(message, "from_user", None)
-    username = str(getattr(sender, "username", "") or "").strip().lstrip("@").lower()
-    if not username or username != config.CARDXABAR_BOT_USERNAME:
-        return False
-
-    # Business messages must carry a connection ID. This prevents ordinary
-    # messages from being mistaken for Business-account notifications.
-    if not getattr(message, "business_connection_id", None):
-        return False
-
-    # Optional second allow-list restriction. Leave unset until the exact
-    # CardXabar chat ID has been verified from a real test update.
-    if config.CARDXABAR_CHAT_ID:
-        chat = getattr(message, "chat", None)
-        if str(getattr(chat, "id", "")) != config.CARDXABAR_CHAT_ID:
+def _business_owner_allowed(connection_id):
+    info = autopay.connection_owner(connection_id)
+    if info is None:
+        try:
+            connection = bot.get_business_connection(connection_id)
+            autopay.remember_connection(connection_id, connection.user.id, connection.is_enabled)
+            info = {"owner_id": int(connection.user.id), "enabled": bool(connection.is_enabled)}
+        except Exception:
+            logger.exception("Не удалось получить данные Telegram Business подключения")
             return False
+    return info["enabled"] and info["owner_id"] in config.BUSINESS_OWNER_IDS
 
-    return True
+
+def _is_autopay_source(message):
+    sender = getattr(message, "from_user", None)
+    if not sender or not getattr(message, "business_connection_id", None):
+        return False
+    return bool(autopay.source_type(getattr(sender, "username", "")))
 
 
 @bot.business_connection_handler(func=lambda connection: True)
 def business_connection_status_handler(connection):
-    """Report only the connection state; never log connection identifiers."""
+    owner_id = int(connection.user.id)
     enabled = bool(getattr(connection, "is_enabled", False))
-    status = "активно" if enabled else "отключено"
-    logger.info("Telegram Business connection state changed: %s", status)
+    autopay.remember_connection(connection.id, owner_id, enabled)
+    allowed = owner_id in config.BUSINESS_OWNER_IDS
     notify_admins(
-        "<b>Gold Star — Telegram Business</b>\n\n"
-        f"Подключение бизнес-аккаунта: <b>{status}</b>.\n"
-        "Получение уведомлений CardXabar будет проверено отдельно."
+        "<b>⚡ Gold Star — Telegram Business</b>\n\n"
+        f"Аккаунт: <code>{owner_id}</code>\n"
+        f"Подключение: <b>{'активно' if enabled else 'отключено'}</b>\n"
+        f"Доступ к автопополнению: <b>{'разрешён' if allowed else 'запрещён — аккаунт не в BUSINESS_OWNER_IDS/ADMIN_IDS'}</b>"
     )
 
 
-@bot.business_message_handler(
-    func=_is_cardxabar_business_message,
-    content_types=["text", "photo", "document"],
-)
-def cardxabar_business_message_handler(message):
-    """Receive CardXabar notifications for a controlled connectivity test.
+@bot.business_message_handler(func=_is_autopay_source, content_types=["text"])
+def autopay_business_handler(message):
+    if not _business_owner_allowed(message.business_connection_id):
+        logger.warning("Уведомление от постороннего Business-аккаунта пропущено")
+        return
+    source = autopay.source_type(message.from_user.username)
+    parsed = autopay.parse(message.text)
+    if not parsed:
+        return
+    event_key = f"{message.business_connection_id}:{message.chat.id}:{message.message_id}"
+    outcome = autopay.settle(source, parsed["amount"], parsed["last4"], event_key)
+    if outcome["result"] == "matched":
+        topup = outcome["topup"]
+        user_id = int(topup["user_id"])
+        if topup.get("channel") == "bot":
+            _close_auto_message(topup, "paid_short")
+        notify(
+            user_id,
+            at(
+                user_id,
+                "paid",
+                id=topup["id"],
+                amount=uzs(topup["amount_uzs"]),
+                balance=uzs(topup["balance_after"]),
+            ),
+        )
+        try:
+            award_referral_bonus(
+                user_id,
+                "first_topup",
+                500,
+                "Бонус за первое пополнение приглашённого пользователя",
+            )
+        except Exception:
+            logger.exception("Не удалось начислить реферальный бонус за автопополнение")
+        notify_admins(
+            "<b>⚡ Автопополнение зачислено</b>\n\n"
+            f"Заявка: №{topup['id']}\n"
+            f"Пользователь: <code>{user_id}</code>\n"
+            f"Сумма: <b>{uzs(topup['amount_uzs'])}</b>\n"
+            f"Карта: {h(source)} *{h(parsed['last4'] or topup['card_last4'])}"
+        )
+    elif outcome["result"] == "unmatched":
+        notify_admins(
+            "<b>⚠️ Поступление без заявки</b>\n\n"
+            f"Сумма: <b>{uzs(parsed['amount'])}</b>\n"
+            f"Карта: {h(source)} *{h(parsed['last4'] or '????')}\n\n"
+            "Подходящая активная заявка не найдена. Проверьте платёж и при необходимости пополните баланс вручную."
+        )
 
-    No notification body, amount, card digits, or remaining balance is stored
-    or forwarded. Automatic wallet crediting is intentionally not enabled.
-    """
-    content_type = str(getattr(message, "content_type", "unknown") or "unknown")
-    chat = getattr(message, "chat", None)
-    chat_id = getattr(chat, "id", None)
-    logger.info(
-        "CardXabar Business notification received: content_type=%s chat_id_present=%s",
-        content_type,
-        bool(chat_id),
-    )
-    notify_admins(
-        "<b>Gold Star — тест CardXabar</b>\n\n"
-        "Получено сообщение от настроенного @CardXabarBot через Telegram Business.\n"
-        f"Тип сообщения: <code>{h(content_type)}</code>.\n"
-        "Кошелёк не пополнен: сейчас проверяется только доставка уведомлений."
-    )
-
-
-# ---------------------------------------------------------
-# TELEGRAM WEBHOOK
-# ---------------------------------------------------------
 
 def _subscription_guard_update(update):
-    """Блокирует обычные действия пользователей без подписки.
-
-    Администраторы, /start, /cancel, проверка подписки и уже успешные
-    платежи продолжают обрабатываться.
-    """
     message = getattr(update, "message", None)
     callback = getattr(update, "callback_query", None)
     payment_message = message and getattr(message, "successful_payment", None)
@@ -2716,17 +2965,13 @@ def telegram_webhook():
             update_type,
         )
 
-        # Не записываем текст личных сообщений в журнал приложения.
-        # Это снижает риск утечки пользовательских данных в логах Render.
 
         now = utc_now()
         stale_before = (
             datetime.now(timezone.utc) - timedelta(minutes=5)
         ).isoformat(timespec="seconds")
 
-        # INSERT + UPDATE выполняются в одной транзакции. Повторный update
-        # со статусом failed можно обработать повторно; уже обработанный
-        # update никогда не запускается второй раз.
+
         with db.transaction():
             db.execute(
                 """
@@ -2787,8 +3032,7 @@ def telegram_webhook():
                     "duplicate": True,
                 }), 200
 
-            # Не подтверждаем Telegram update, пока другой запрос ещё
-            # обрабатывает его. Telegram сможет повторить доставку позже.
+
             logger.warning(
                 "Обновление уже обрабатывается: id=%s, status=%s",
                 update_id,
@@ -2849,10 +3093,6 @@ def telegram_webhook():
         return jsonify({"ok": False}), 500
 
 
-# ---------------------------------------------------------
-# MINI APP AND HEALTH
-# ---------------------------------------------------------
-
 @app.get("/")
 def index():
     try:
@@ -2892,10 +3132,6 @@ def internal_error(error):
         "error": "Internal server error",
     }), 500
 
-
-# ---------------------------------------------------------
-# WEBHOOK CONFIGURATION
-# ---------------------------------------------------------
 
 def configure_webhook():
     if not config.AUTO_SET_WEBHOOK:
@@ -2947,15 +3183,6 @@ if config.AUTO_SET_WEBHOOK:
     configure_webhook()
 
 
-# ---------------------------------------------------------
-# LOCAL START
-# ---------------------------------------------------------
-
-# ============================================================
-# GOLD STAR PATCH: исправление повторного запроса чека
-# Добавить после всех обработчиков, перед start_topup_expiry_worker()
-
-
 _original_start_handler = None
 
 for _handler in bot.message_handlers:
@@ -2975,8 +3202,7 @@ def _goldstar_fixed_start_handler(message):
         parts = (message.text or "").split(maxsplit=1)
         payload = parts[1].strip() if len(parts) == 2 else ""
 
-        # Обычный /start и реферальные ссылки обрабатываются
-        # первоначальным обработчиком без изменений.
+
         if not payload.startswith("topup_"):
             return _original_start_handler(message)
 
@@ -3015,7 +3241,7 @@ def _goldstar_fixed_start_handler(message):
             )
             return
 
-        # One clear receipt request; the next-step handler is registered once.
+
         ask_for_topup_receipt(message, topup_id)
 
     except Exception:
@@ -3027,7 +3253,6 @@ def _goldstar_fixed_start_handler(message):
         )
 
 
-# Заменяем зарегистрированный обработчик, не создавая второй.
 for _handler in bot.message_handlers:
     if _handler.get("function") is _original_start_handler:
         _handler["function"] = _goldstar_fixed_start_handler
@@ -3040,6 +3265,7 @@ else:
 logger.info("Gold Star PATCH: обработчик пополнения подключён")
 
 start_topup_expiry_worker()
+start_autopay_worker()
 
 
 if __name__ == "__main__":
@@ -3048,4 +3274,4 @@ if __name__ == "__main__":
         port=8080,
         debug=False,
         threaded=True,
-)
+                )
