@@ -80,7 +80,7 @@ button {
   background: rgba(90,38,155,.12);
 }
 
-/* HEADER */
+
 
 .header {
   display: flex;
@@ -159,7 +159,7 @@ button {
   font-weight: 800;
 }
 
-/* HERO BANNER */
+
 
 .hero-banner {
   position: relative;
@@ -347,7 +347,7 @@ button {
   font-size: 12px;
 }
 
-/* BALANCE */
+
 
 .balance-card {
   position: relative;
@@ -463,7 +463,7 @@ button {
   margin-right: 5px;
 }
 
-/* ADVANTAGES */
+
 
 .advantages {
   display: grid;
@@ -493,7 +493,7 @@ button {
   font-size: 13px;
 }
 
-/* RATING PREVIEW */
+
 
 .rating-preview {
   display: flex;
@@ -547,7 +547,7 @@ button {
   color: #b7a5ca;
 }
 
-/* CATALOG INTRO */
+
 
 .catalog-intro,
 .products-heading {
@@ -581,7 +581,7 @@ button {
   text-shadow: 0 0 15px rgba(244,198,94,.4);
 }
 
-/* CATEGORY SHOWCASE */
+
 
 .category-showcase {
   display: grid;
@@ -711,7 +711,7 @@ button {
   font-size: 16px;
 }
 
-/* CATEGORY TABS */
+
 
 .category-tabs {
   display: grid;
@@ -740,7 +740,7 @@ button {
 }
 
 
-/* Акценты категорий и пакетов */
+
 .category-gifts {
   box-shadow: 0 12px 30px rgba(190, 82, 255, .20),
               0 5px 16px rgba(0, 0, 0, .30),
@@ -795,7 +795,7 @@ button {
   background: rgba(255,255,255,.10);
 }
 
-/* PRODUCTS */
+
 
 .products-heading {
   margin-bottom: 12px;
@@ -879,7 +879,7 @@ button {
   font-size: 12px;
 }
 
-/* INVITE PREVIEW */
+
 
 .invite-preview {
   position: relative;
@@ -960,7 +960,7 @@ button {
   text-shadow: 0 0 12px var(--gold);
 }
 
-/* OTHER PAGES */
+
 
 .content-section {
   margin-top: 20px;
@@ -1039,7 +1039,7 @@ button {
   margin-top: 10px;
 }
 
-/* RATING PRIZES */
+
 
 .rating-prizes {
   display: grid;
@@ -1073,7 +1073,7 @@ button {
   color: #b6a8c7;
 }
 
-/* PROFILE */
+
 
 .profile-card {
   display: flex;
@@ -1169,7 +1169,7 @@ button {
   font-size: 19px;
 }
 
-/* HISTORY */
+
 
 .history-list {
   margin-top: 13px;
@@ -1193,7 +1193,7 @@ button {
   font-size: 10px;
 }
 
-/* BOTTOM NAV */
+
 
 .bottom-nav {
   position: fixed;
@@ -1237,7 +1237,7 @@ button {
   text-shadow: 0 0 15px rgba(244,198,94,.28);
 }
 
-/* MODALS */
+
 
 .modal {
   position: fixed;
@@ -1348,7 +1348,7 @@ font-weight: 800;
   display: none;
 }
 
-/* BENEFITS */
+
 
 .benefit-sheet {
   padding-top: 5px;
@@ -1444,7 +1444,7 @@ font-weight: 800;
   margin-top: 8px;
 }
 
-/* TOAST */
+
 
 .toast {
   position: fixed;
@@ -1470,7 +1470,7 @@ font-weight: 800;
   opacity: 1;
 }
 
-/* GENERAL */
+
 
 .hidden {
   display: none !important;
@@ -1521,12 +1521,9 @@ button:focus-visible {
   }
 }
 
-/* ==========================================
-   GOLD STAR STORE — UI REFINEMENT
-   Typography, modal close button and spacing
-========================================== */
 
-/* Общая типографика */
+
+
 body {
   font-size: 15px;
 }
@@ -1576,7 +1573,7 @@ body {
   font-size: 14px;
 }
 
-/* Преимущества */
+
 .advantage {
   font-size: 10px;
 }
@@ -1585,7 +1582,7 @@ body {
   font-size: 15px;
 }
 
-/* Рейтинг */
+
 .rating-title,
 .rating-bonus {
   font-size: 13px;
@@ -1595,7 +1592,7 @@ body {
   font-size: 11px;
 }
 
-/* Заголовки разделов */
+
 .catalog-intro h2,
 .products-heading h2,
 .section-heading h2,
@@ -1603,7 +1600,7 @@ body {
   font-size: 19px;
 }
 
-/* Категории */
+
 .category-card-title {
   font-size: 16px;
 }
@@ -1616,7 +1613,7 @@ body {
   font-size: 12px;
 }
 
-/* Товары */
+
 .product-quantity {
   font-size: 27px;
 }
@@ -1633,7 +1630,7 @@ body {
   font-size: 11px;
 }
 
-/* Приглашения */
+
 .invite-preview h3 {
   font-size: 18px;
 }
@@ -1647,7 +1644,7 @@ body {
   font-size: 11px;
 }
 
-/* Остальные страницы */
+
 .section-description,
 .info-card p,
 .bonus-hero p {
@@ -1672,7 +1669,7 @@ body {
   font-size: 10px;
 }
 
-/* Заметная кнопка закрытия модального окна */
+
 .modal-close {
   position: absolute;
   top: 10px;
@@ -1696,7 +1693,7 @@ body {
   background: rgba(255,255,255,.17);
 }
 
-/* Окно преимуществ */
+
 .benefit-hero-symbol {
   font-size: 52px;
 }
@@ -1717,12 +1714,12 @@ body {
   font-size: 11px;
 }
 
-/* Уведомления */
+
 .toast {
   font-size: 12px;
 }
 
-/* Маленькие экраны */
+
 @media (max-width: 360px) {
   .hero-content h1 {
     font-size: 24px;
@@ -1771,12 +1768,9 @@ body {
   cursor: pointer;
 }
 
-/* ==========================================
-   GOLD STAR — CATALOG PRODUCT LAYOUT
-   Compact Stars, 3-column Gifts, Premium rows
-========================================== */
 
-/* Telegram Stars: compact horizontal rows */
+
+
 #products.products-category-stars {
   display: flex;
   flex-direction: column;
@@ -1841,7 +1835,7 @@ body {
   white-space: nowrap;
 }
 
-/* Popular badge sits directly beside 250 Stars */
+
 #products .product-popular-label {
   position: static;
   display: inline-flex;
@@ -1856,7 +1850,7 @@ body {
   white-space: nowrap;
 }
 
-/* Gifts: compact three-column product grid */
+
 #products.products-category-gifts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1922,7 +1916,7 @@ body {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }
 }
-/* Premium: horizontal product rows */
+
 #products.products-category-premium {
   display: flex;
   flex-direction: column;
@@ -1965,7 +1959,7 @@ body {
   font-weight: 800;
 }
 
-/* Best-value badge sits beside Premium 12 title */
+
 #products .premium-best-label {
   position: static;
   display: inline-flex;
@@ -2027,7 +2021,7 @@ font-size: 29px;
   }
 }
 
-/* Old decorative star marks are intentionally not used in product rows */
+
 #products .product-star-marks,
 #products .stars-product-marks,
 #products .gold-star-shape,
@@ -2035,10 +2029,7 @@ font-size: 29px;
   display: none !important;
 }
 
-/* ==========================================
-   GOLD STAR — PURCHASE MODAL CONTROLS
-   Fix native grey button appearance in Telegram WebView
-========================================== */
+
 
 .modal-panel:has(.purchase-sheet) {
   padding: 27px 18px 34px;
@@ -2198,7 +2189,7 @@ font-size: 29px;
   line-height: 1.65;
 }
 
-/* Обновлённая история операций */
+
 .history-item {
   display: block;
   padding: 14px;
@@ -2307,7 +2298,7 @@ font-size: 29px;
 }
 
 
-/* Gold Star updates: details status, Telegram profile photo and payment sheet */
+
 .history-detail-status-row {
   display:flex; align-items:center; justify-content:space-between; gap:12px;
   padding:13px 0; border-bottom:1px solid rgba(255,255,255,.09);
@@ -2373,7 +2364,7 @@ font-size: 29px;
 }
 .topup-receipt-button, .topup-close-button { width:100%; }
 
-/* Gold Star product detail and top-up refinements */
+
 .purchase-visual {
   display: grid;
   place-items: center;
@@ -2458,7 +2449,7 @@ font-size: 29px;
   .topup-card-value-row { align-items: flex-start; flex-direction: column; }
 }
 
-/* Full-height purchase receipt and raised payment-requisites sheets */
+
 .modal:has(.purchase-success),
 .modal:has(.topup-payment-sheet) {
   align-items: flex-start;
@@ -2490,7 +2481,7 @@ font-size: 29px;
 .topup-payment-intro { padding: 0 2px 5px; }
 .topup-requisites-card { padding: 13px; }
 
-/* Gold Star — refined product, payment and purchase receipt modals */
+
 .purchase-sheet .purchase-visual {
   margin-top: 10px;
   margin-bottom: 10px;
@@ -2562,13 +2553,13 @@ font-size: 29px;
 }
 
 
-/* В окне созданной заявки оставляем действия внутри самой формы. */
+
 .modal-panel:has(.topup-payment-sheet) .modal-close {
   display: none !important;
 }
 
 
-/* Gold Star secure admin panel */
+
 .admin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0}
 .admin-tabs button,.admin-refresh,.admin-product-edit button{border:1px solid rgba(193,138,255,.25);border-radius:10px;padding:10px 8px;color:#f4eaff;background:#241832;font:inherit;font-size:11px;font-weight:800}
 .admin-tabs button:active,.admin-refresh:active{background:#39234f}
@@ -2597,7 +2588,7 @@ font-size: 29px;
 .admin-refresh{width:100%;margin-top:12px;min-height:42px}
 
 
-/* Оригинальные анимации Telegram Gifts */
+
 .gift-product-art[data-gift-animation] {
   width: 100%;
   height: 86px;
@@ -2629,7 +2620,7 @@ font-size: 29px;
     }
 
 
-/* GOLD STAR — iOS-inspired floating Liquid Glass navigation */
+
 .bottom-nav {
   position: fixed;
   z-index: 20;
@@ -2783,7 +2774,7 @@ font-size: 29px;
   }
 }
 
-/* GOLD STAR — compact glass category cards and smaller floating navigation */
+
 .category-showcase {
   gap: 9px;
   margin-bottom: 18px;
@@ -2861,7 +2852,7 @@ font-size: 29px;
   opacity: .8;
 }
 
-/* Smaller Liquid Glass bottom navigation */
+
 .bottom-nav {
   min-height: 62px;
   padding: 5px 6px;
@@ -2934,7 +2925,7 @@ font-size: 29px;
 }
 
 
-/* GOLD STAR — final compact navigation, animated square buttons and catalog heading */
+
 .bottom-nav {
   min-height: 56px;
   padding: 3px 5px;
@@ -3041,7 +3032,7 @@ font-size: 29px;
 }
 
 
-/* GOLD STAR — final alignment, sticker sizing, clean advantages and unified navigation */
+
 .tgs-sticker {
   display: grid !important;
   place-items: center !important;
@@ -3070,7 +3061,7 @@ font-size: 29px;
   flex-basis: 46px !important;
 }
 
-/* Center catalog cards and their inner content consistently. */
+
 .category-card {
   text-align: center;
 }
@@ -3112,7 +3103,7 @@ font-size: 29px;
   text-align: center;
 }
 
-/* Remove the rectangular frame around the advantages section and its items. */
+
 .advantages,
 .advantage {
   border: 0 !important;
@@ -3123,7 +3114,7 @@ font-size: 29px;
   background: transparent !important;
 }
 
-/* One unified rounded bottom navigation panel; no separate square buttons. */
+
 .bottom-nav {
   display: grid !important;
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
@@ -3188,7 +3179,7 @@ font-size: 29px;
 }
 
 
-/* Gold Star final polish: smaller bank-card digits and Telegram-like Liquid Glass tab motion. */
+
 .topup-requisites-card .topup-card-number {
   font-size: clamp(16px, 4.25vw, 20px) !important;
   letter-spacing: .65px !important;
@@ -3258,7 +3249,7 @@ font-size: 29px;
   .bottom-nav::after, .bottom-nav .nav-item { transition: none !important; }
 }
 
-/* Gold Star requested layout refinements — 2026-12 */
+
 .language-profile-button {
   justify-content: flex-start !important;
   min-height: 52px;
@@ -3270,7 +3261,7 @@ font-size: 29px;
 }
 .header-actions { gap: 8px; }
 
-/* Product sticker in Stars, Gifts and Premium detail sheets stays exactly centered. */
+
 .purchase-sheet .purchase-visual {
   display: grid !important;
   place-items: center !important;
@@ -3299,7 +3290,7 @@ font-size: 29px;
   margin-inline: auto !important;
 }
 
-/* Payment request sheet is anchored lower instead of opening at the top. */
+
 .modal:has(.topup-payment-sheet) {
   align-items: flex-end !important;
   justify-content: center !important;
@@ -3319,7 +3310,7 @@ font-size: 29px;
 }
 .modal-panel:has(.topup-payment-sheet) .topup-requisites-card { margin-top: 4px !important; }
 
-/* Clearly framed transfer amount and real copy controls. */
+
 .topup-value-row { align-items: center !important; gap: 9px !important; }
 .topup-total {
   display: inline-flex !important;
@@ -3366,7 +3357,7 @@ font-size: 29px;
   .topup-total { font-size: 25px !important; }
 }
 
-/* Admin panel: interactive users, top-up review and receipt preview */
+
 .admin-user-row{cursor:pointer;transition:background .15s ease}
 .admin-user-row:active{background:rgba(155,85,255,.16)}
 .admin-action-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;width:100%}
@@ -3379,7 +3370,7 @@ font-size: 29px;
 .admin-receipt-preview{margin-top:12px;padding:10px;border:1px solid rgba(193,138,255,.2);border-radius:12px;background:#171020;color:#b9abc9;font-size:11px;text-align:center;overflow:hidden}
 .admin-receipt-preview img{max-height:55vh;object-fit:contain;background:#09060f}
 
-/* Gold Star: clearly outlined cancel action in PayStars confirmation */
+
 .paystars-cancel-button {
   border: 1.5px solid rgba(255, 105, 125, .9) !important;
   color: #ffe3e8 !important;
@@ -3388,7 +3379,7 @@ font-size: 29px;
 }
 
 
-/* Custom Stars amount is placed below the Stars catalog list */
+
 .custom-stars-catalog {
   margin: 16px 0 8px;
   padding: 14px;
@@ -3423,7 +3414,7 @@ font-size: 29px;
   font-size: 12px;
 }
 
-/* Gold Star modal layout refinements */
+
 #modal.modal {
   align-items: flex-end;
   justify-content: center;
@@ -3464,7 +3455,7 @@ font-size: 29px;
   line-height: 1;
 }
 
-/* Large rounded custom Stars amount card */
+
 .custom-stars-catalog {
   display: flex;
   flex-direction: column;
@@ -3523,7 +3514,7 @@ font-size: 29px;
   font-weight: 800;
 }
 
-/* Full-size outlined Cancel button in order confirmation */
+
 #paystarsCancel.paystars-cancel-button {
   display: flex !important;
   align-items: center;
@@ -3542,7 +3533,7 @@ font-size: 29px;
   font-weight: 800;
 }
 
-/* Final compact Stars amount block and aligned recipient controls */
+
 #customStarsCatalog.custom-stars-catalog {
   box-sizing: border-box;
   width: 100%;
@@ -3602,7 +3593,7 @@ font-size: 29px;
   font-weight: 800;
 }
 
-/* Keep the "Себе" button exactly aligned with the username field */
+
 .purchase-sheet .recipient-input-row {
   display: flex;
   align-items: center !important;
