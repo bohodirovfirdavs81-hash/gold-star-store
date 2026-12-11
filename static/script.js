@@ -28,6 +28,8 @@
     language: "ru"
   };
 
+  const autoState = { session: 0, timer: 0, poll: 0, deadline: 0, total: 240, id: null, config: null };
+
   const LANGUAGES = {
     ru: { name: "Русский", flag: "🇷🇺", short: "RU" },
     uz: { name: "O‘zbekcha", flag: "🇺🇿", short: "UZ" },
@@ -276,6 +278,82 @@
     }
   };
 
+  Object.assign(TRANSLATIONS.uz, {
+    "Автопополнение": "Avto to‘ldirish",
+    "Автопополнение временно недоступно.": "Avto to‘ldirish vaqtincha ishlamayapti.",
+    "Баланс зачисляется автоматически сразу после перевода": "Pul o‘tkazilishi bilan balans avtomatik to‘ldiriladi",
+    "Баланс пополнен": "Balans to‘ldirildi",
+    "Временно недоступно": "Vaqtincha mavjud emas",
+    "Время истекло": "Vaqt tugadi",
+    "Время на оплату закончилось, сумма освобождена. Если вы уже перевели деньги — напишите в поддержку.": "To‘lov vaqti tugadi, summa bo‘shatildi. Agar pulni o‘tkazgan bo‘lsangiz — yordamga yozing.",
+    "Заявка отменена": "Ariza bekor qilindi",
+    "Заявка отменена, сумма освобождена.": "Ariza bekor qilindi, summa bo‘shatildi.",
+    "Максимум": "Maksimal",
+    "Минимум": "Minimal",
+    "На перевод точной суммы даётся": "Aniq summani o‘tkazish uchun vaqt",
+    "Например, 50 000": "Masalan, 50 000",
+    "Новое автопополнение": "Yangi avto to‘ldirish",
+    "Номер карты": "Karta raqami",
+    "Ожидаем перевод": "To‘lov kutilmoqda",
+    "Отлично": "Ajoyib",
+    "Отмена...": "Bekor qilinmoqda...",
+    "Отменить заявку": "Arizani bekor qilish",
+    "Отправьте чек — администратор проверит вручную": "Chek yuboring — administrator qo‘lda tekshiradi",
+    "Переведите точную сумму — баланс пополнится автоматически.": "Aniq summani o‘tkazing — balans avtomatik to‘ldiriladi.",
+    "Пополнение с чеком": "Chek bilan to‘ldirish",
+    "Скопировать": "Nusxalash",
+    "Создать автопополнение": "Avto to‘ldirishni boshlash",
+    "Сумма пополнения": "To‘ldirish summasi",
+    "Текущий баланс": "Joriy balans",
+    "Точная сумма": "Aniq summa",
+    "Эту сумму уже оплачивает другой пользователь. Введите другую сумму или выберите вариант:": "Bu summani hozir boshqa foydalanuvchi to‘layapti. Boshqa summa kiriting yoki variantni tanlang:",
+    "мин": "daqiqa",
+    "сейчас занята": "hozir band",
+    "успешно зачислено.": "muvaffaqiyatli tushdi.",
+    "Сумма скопирована.": "Summa nusxalandi.",
+    "Номер карты скопирован.": "Karta raqami nusxalandi.",
+    "Не удалось создать заявку.": "Ariza yaratib bo‘lmadi.",
+    "Не удалось отменить заявку.": "Arizani bekor qilib bo‘lmadi."
+  });
+
+  Object.assign(TRANSLATIONS.en, {
+    "Автопополнение": "Auto top-up",
+    "Автопополнение временно недоступно.": "Auto top-up is temporarily unavailable.",
+    "Баланс зачисляется автоматически сразу после перевода": "Balance is credited automatically right after the transfer",
+    "Баланс пополнен": "Balance topped up",
+    "Временно недоступно": "Temporarily unavailable",
+    "Время истекло": "Time is up",
+    "Время на оплату закончилось, сумма освобождена. Если вы уже перевели деньги — напишите в поддержку.": "The payment time is over and the amount was released. If you already transferred money, contact support.",
+    "Заявка отменена": "Request cancelled",
+    "Заявка отменена, сумма освобождена.": "The request was cancelled and the amount released.",
+    "Максимум": "Maximum",
+    "Минимум": "Minimum",
+    "На перевод точной суммы даётся": "Time to transfer the exact amount",
+    "Например, 50 000": "For example, 50 000",
+    "Новое автопополнение": "New auto top-up",
+    "Номер карты": "Card number",
+    "Ожидаем перевод": "Waiting for transfer",
+    "Отлично": "Great",
+    "Отмена...": "Cancelling...",
+    "Отменить заявку": "Cancel request",
+    "Отправьте чек — администратор проверит вручную": "Send a receipt — an administrator checks it manually",
+    "Переведите точную сумму — баланс пополнится автоматически.": "Transfer the exact amount — the balance will be credited automatically.",
+    "Пополнение с чеком": "Top up with receipt",
+    "Скопировать": "Copy",
+    "Создать автопополнение": "Start auto top-up",
+    "Сумма пополнения": "Top-up amount",
+    "Текущий баланс": "Current balance",
+    "Точная сумма": "Exact amount",
+    "Эту сумму уже оплачивает другой пользователь. Введите другую сумму или выберите вариант:": "Another user is already paying this amount. Enter a different amount or pick an option:",
+    "мин": "min",
+    "сейчас занята": "is currently reserved",
+    "успешно зачислено.": "was credited successfully.",
+    "Сумма скопирована.": "Amount copied.",
+    "Номер карты скопирован.": "Card number copied.",
+    "Не удалось создать заявку.": "Could not create the request.",
+    "Не удалось отменить заявку.": "Could not cancel the request."
+  });
+
   function t(text) {
     const value = String(text ?? "");
     return TRANSLATIONS[state.language]?.[value] || value;
@@ -430,7 +508,6 @@
       return cached.value;
     }
     if (method !== "GET") {
-      // После любой записи история перечитывается с сервера, а не из кэша.
       readCache.delete("GET:/history");
       for (const key of readCache.keys()) {
         if (key.startsWith("GET:/products")) readCache.delete(key);
@@ -464,9 +541,12 @@
     }
 
     if (!response.ok || payload.ok === false) {
-      throw new Error(
+      const failure = new Error(
         payload.error || payload.message || `Ошибка сервера (${response.status})`
       );
+      failure.status = response.status;
+      failure.payload = payload;
+      throw failure;
     }
 
     const result = payload.data ?? payload;
@@ -532,7 +612,6 @@
       user.telegram_username ||
       "";
 
-    // Keep the shop header synchronized with the real Telegram profile.
     const headerName = $("#headerUserName");
     const headerAvatar = $("#headerAvatar");
     const headerNameValue = [
@@ -670,6 +749,7 @@
   }
 
   function openModal(title, html) {
+    stopAutoSession();
     const modal = $("#modal");
     const content = $("#modalContent");
     if (!modal || !content) return;
@@ -680,6 +760,7 @@
   }
 
   function closeModal() {
+    stopAutoSession();
     $("#modal")?.classList.add("hidden");
     document.body.style.overflow = "";
   }
@@ -1471,8 +1552,7 @@ const animationPath = productDetailAnimationPath(product);
           null;
 
         let orderDetails = result;
-
-        if (orderId != null) {
+if (orderId != null) {
           try {
             orderDetails = await api(
               "/orders/" + encodeURIComponent(orderId)
@@ -1613,7 +1693,7 @@ const animationPath = productDetailAnimationPath(product);
 
   <p>Gold Star в Telegram</p>
 
-  <a href="https://t.me/GoldStar_uz_bot" target="_blank" rel="noopener">
+  <a href="https://t.me/gold_star_shop_uz_bot" target="_blank" rel="noopener">
     Открыть бот
   </a>
 </div>
@@ -1638,7 +1718,454 @@ const animationPath = productDetailAnimationPath(product);
       }
     });
   }
+  function stopAutoSession() {
+    autoState.session += 1;
+    clearInterval(autoState.timer);
+    clearTimeout(autoState.poll);
+    autoState.timer = 0;
+    autoState.poll = 0;
+    autoState.id = null;
+  }
+
+  function hapticTap() {
+    try { tg?.HapticFeedback?.impactOccurred("light"); } catch (_) {}
+  }
+
+  function hapticNotice(kind) {
+    try { tg?.HapticFeedback?.notificationOccurred(kind); } catch (_) {}
+  }
+
+  async function copyText(value, message) {
+    const text = String(value ?? "");
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (_) {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      area.remove();
+    }
+    hapticTap();
+    toast(message);
+  }
+
+  function autoLimits() {
+    const cfg = autoState.config || {};
+    const profileCfg = state.profile?.topup_config || {};
+    return {
+      min: Number(cfg.minimum ?? profileCfg.minimum ?? 1000),
+      max: Number(cfg.maximum ?? profileCfg.maximum ?? 10000000),
+      minutes: Math.max(1, Math.round(Number(cfg.window_sec || 240) / 60)),
+      type: String(cfg.card_type || "UZCARD").toUpperCase()
+    };
+  }
+
+  function digitsOf(value) {
+    return String(value ?? "").replace(/\D/g, "");
+  }
+
+  function clockText(seconds) {
+    const safe = Math.max(0, Math.floor(seconds));
+    return String(Math.floor(safe / 60)).padStart(2, "0") + ":" + String(safe % 60).padStart(2, "0");
+  }
+
+  function bindCardTilt(stage) {
+    const card = stage?.querySelector(".atp-card3d");
+    if (!stage || !card || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    let point = null;
+    const apply = () => {
+      frame = 0;
+      if (!point) return;
+      const box = stage.getBoundingClientRect();
+      const x = (point.x - box.left) / box.width - 0.5;
+      const y = (point.y - box.top) / box.height - 0.5;
+      card.style.setProperty("--ry", (x * 22).toFixed(2) + "deg");
+      card.style.setProperty("--rx", (-y * 18).toFixed(2) + "deg");
+      card.style.setProperty("--gx", ((x + 0.5) * 100).toFixed(1) + "%");
+    };
+    const move = event => {
+      point = { x: event.clientX, y: event.clientY };
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    const reset = () => {
+      point = null;
+      card.style.setProperty("--rx", "0deg");
+      card.style.setProperty("--ry", "0deg");
+    };
+    stage.addEventListener("pointermove", move, { passive: true });
+    stage.addEventListener("pointerdown", move, { passive: true });
+    stage.addEventListener("pointerleave", reset, { passive: true });
+    stage.addEventListener("pointerup", reset, { passive: true });
+    stage.addEventListener("pointercancel", reset, { passive: true });
+  }
+
+  function cardFace(type, body) {
+    const kind = type === "HUMO" ? "humo" : "uzcard";
+    return `
+      <div class="atp-stage" id="atpStage">
+        <div class="atp-float">
+          <div class="atp-card3d atp-card-${kind}">
+            <div class="atp-card-top">
+              <span class="atp-chip"></span>
+              <span class="atp-wave"><i></i><i></i><i></i></span>
+              <span class="atp-card-brand">${escapeHTML(type)}</span>
+            </div>
+            ${body}
+            <span class="atp-shine"></span>
+          </div>
+        </div>
+        <span class="atp-floor"></span>
+      </div>`;
+  }
+
   function openTopup() {
+    openModal(t("Пополнение баланса"), `
+      <div class="atp-choice">
+        <button class="atp-tile atp-tile-auto" id="atpChooseAuto" type="button">
+          <span class="atp-tile-glow"></span>
+          <span class="atp-tile-icon"><span class="atp-bolt">⚡</span></span>
+          <span class="atp-tile-body">
+            <b>${escapeHTML(t("Автопополнение"))}</b>
+            <small id="atpAutoNote">${escapeHTML(t("Баланс зачисляется автоматически сразу после перевода"))}</small>
+          </span>
+          <span class="atp-badge">${escapeHTML(autoLimits().minutes + " " + t("мин"))}</span>
+        </button>
+        <button class="atp-tile atp-tile-manual" id="atpChooseManual" type="button">
+          <span class="atp-tile-icon atp-icon-manual">🧾</span>
+          <span class="atp-tile-body">
+            <b>${escapeHTML(t("Пополнение с чеком"))}</b>
+            <small>${escapeHTML(t("Отправьте чек — администратор проверит вручную"))}</small>
+          </span>
+          <span class="atp-arrow">›</span>
+        </button>
+      </div>
+    `);
+
+    const session = autoState.session;
+    const autoTile = $("#atpChooseAuto");
+    autoTile?.addEventListener("click", () => {
+      if (autoTile.classList.contains("is-off")) {
+        toast("Автопополнение временно недоступно.");
+        return;
+      }
+      hapticTap();
+      openAutoTopup();
+    });
+    $("#atpChooseManual")?.addEventListener("click", () => {
+      hapticTap();
+      openManualTopup();
+    });
+
+    api("/auto-topups/config").then(cfg => {
+      if (session !== autoState.session) return;
+      autoState.config = cfg;
+      if (cfg.active) {
+        renderAutoInvoice(cfg.active);
+        return;
+      }
+      if (!cfg.enabled && autoTile) {
+        autoTile.classList.add("is-off");
+        const note = $("#atpAutoNote");
+        if (note) note.textContent = t("Временно недоступно");
+      }
+    }).catch(() => {});
+  }
+
+  function openAutoTopup(prefill = "") {
+    const { min, max, minutes, type } = autoLimits();
+    const chips = [10000, 20000, 50000, 100000]
+      .filter(value => value >= min && value <= max)
+      .map(value => `<button class="topup-quick-button" type="button" data-atp-amount="${value}">${money(value)}</button>`)
+      .join("");
+
+    openModal(t("Автопополнение"), `
+      <div class="atp-sheet">
+        ${cardFace(type, `
+          <div class="atp-card-label">${escapeHTML(t("Сумма пополнения"))}</div>
+          <div class="atp-card-amount"><span id="atpPreview">0</span> <small>${escapeHTML(t("сум"))}</small></div>
+          <div class="atp-card-bottom"><span>GOLD STAR</span><span>AUTO ⚡</span></div>
+        `)}
+        <div class="topup-quick-amounts atp-chips">${chips}</div>
+        <input class="atp-input" id="atpAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="${escapeHTML(t("Например, 50 000"))}">
+        <div class="atp-busy hidden" id="atpBusy"></div>
+        <p class="section-description atp-limits">${escapeHTML(t("Минимум"))} ${money(min)} · ${escapeHTML(t("Максимум"))} ${money(max)} ${escapeHTML(t("сум"))}</p>
+        <button class="primary-button atp-go" id="atpCreate" type="button"><span>⚡</span>${escapeHTML(t("Создать автопополнение"))}</button>
+        <div class="atp-hint">⏳ ${escapeHTML(t("На перевод точной суммы даётся"))} <b>${minutes} ${escapeHTML(t("мин"))}</b></div>
+      </div>
+    `);
+
+    bindCardTilt($("#atpStage"));
+    const input = $("#atpAmount");
+    const preview = $("#atpPreview");
+    const createButton = $("#atpCreate");
+
+    const sync = () => {
+      const amount = Number(digitsOf(input.value));
+      const formatted = amount ? money(amount) : "";
+      if (input.value !== formatted) input.value = formatted;
+      if (preview) preview.textContent = amount ? money(amount) : "0";
+      $$("[data-atp-amount]").forEach(chip => chip.classList.toggle("active", Number(chip.dataset.atpAmount) === amount));
+      return amount;
+    };
+
+    input?.addEventListener("input", () => {
+      sync();
+      $("#atpBusy")?.classList.add("hidden");
+    });
+
+    $$("[data-atp-amount]").forEach(chip => chip.addEventListener("click", () => {
+      hapticTap();
+      input.value = chip.dataset.atpAmount;
+      sync();
+      $("#atpBusy")?.classList.add("hidden");
+    }));
+
+    const submit = async () => {
+      const amount = sync();
+      if (!amount || amount < min || amount > max) {
+        input.classList.remove("atp-shake");
+        void input.offsetWidth;
+        input.classList.add("atp-shake");
+        hapticNotice("error");
+        toast("Проверьте сумму пополнения.");
+        return;
+      }
+      createButton.disabled = true;
+      createButton.classList.add("is-loading");
+      try {
+        const data = await api("/auto-topups", {
+          method: "POST",
+          body: JSON.stringify({ amount_uzs: amount })
+        });
+        hapticNotice("success");
+        renderAutoInvoice(data);
+      } catch (error) {
+        createButton.disabled = false;
+        createButton.classList.remove("is-loading");
+        const payload = error.payload || {};
+        if (payload.code === "active_exists" && payload.data) {
+          renderAutoInvoice(payload.data);
+          return;
+        }
+        if (payload.code === "amount_busy") {
+          showAmountBusy(amount, payload.suggestions || [], submit);
+          return;
+        }
+        hapticNotice("error");
+        toast(error.message || "Не удалось создать заявку.");
+      }
+    };
+
+    createButton?.addEventListener("click", submit);
+    input?.addEventListener("keydown", event => {
+      if (event.key === "Enter") submit();
+    });
+
+    if (prefill) {
+      input.value = String(prefill);
+      sync();
+    }
+  }
+
+  function showAmountBusy(amount, suggestions, submit) {
+    const box = $("#atpBusy");
+    const input = $("#atpAmount");
+    if (!box || !input) return;
+    hapticNotice("warning");
+    box.innerHTML = `
+      <div class="atp-busy-head"><span>⛔</span><b>${money(amount)} ${escapeHTML(t("сум"))}</b> ${escapeHTML(t("сейчас занята"))}</div>
+      <small>${escapeHTML(t("Эту сумму уже оплачивает другой пользователь. Введите другую сумму или выберите вариант:"))}</small>
+      ${suggestions.length ? `<div class="atp-suggest">${suggestions.map(value => `<button type="button" data-atp-suggest="${value}">${money(value)}</button>`).join("")}</div>` : ""}
+    `;
+    box.classList.remove("hidden", "atp-pop");
+    void box.offsetWidth;
+    box.classList.add("atp-pop");
+    input.classList.remove("atp-shake");
+    void input.offsetWidth;
+    input.classList.add("atp-shake");
+    input.focus({ preventScroll: true });
+    box.querySelectorAll("[data-atp-suggest]").forEach(button => button.addEventListener("click", () => {
+      hapticTap();
+      input.value = button.dataset.atpSuggest;
+      input.dispatchEvent(new Event("input"));
+      submit();
+    }));
+  }
+
+  function renderAutoInvoice(data) {
+    const type = String(data.card_type || "UZCARD").toUpperCase();
+    const number = String(data.card_number || "");
+    const holder = String(data.card_holder || "");
+    const amount = Number(data.amount_uzs || 0);
+    const circle = 2 * Math.PI * 28;
+
+    openModal(t("Автопополнение") + " #" + data.id, `
+      <div class="atp-sheet atp-invoice">
+        ${cardFace(type, `
+          <div class="atp-card-number">${escapeHTML(number)}</div>
+          <div class="atp-card-bottom"><span>${escapeHTML(holder || "GOLD STAR")}</span><span>${money(amount)} ${escapeHTML(t("сум"))}</span></div>
+        `)}
+        <div class="atp-pay-grid">
+          <div class="atp-pay-row">
+            <div><small>${escapeHTML(t("Точная сумма"))}</small><b>${money(amount)} <span>${escapeHTML(t("сум"))}</span></b></div>
+            <button class="topup-copy-amount" id="atpCopyAmount" type="button">${escapeHTML(t("Скопировать"))}</button>
+          </div>
+          <div class="atp-pay-row">
+            <div><small>${escapeHTML(type)} · ${escapeHTML(t("Номер карты"))}</small><b class="atp-mono">${escapeHTML(number)}</b></div>
+            <button class="topup-copy-button" id="atpCopyCard" type="button">${escapeHTML(t("Скопировать"))}</button>
+          </div>
+        </div>
+        <div class="atp-timer" id="atpTimer">
+          <div class="atp-ring">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <defs><linearGradient id="atpGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe49a"/><stop offset="1" stop-color="#d99b31"/></linearGradient></defs>
+              <circle class="trk" cx="32" cy="32" r="28"/>
+              <circle class="bar" id="atpRingBar" cx="32" cy="32" r="28" stroke-dasharray="${circle.toFixed(2)}" stroke-dashoffset="0"/>
+            </svg>
+            <span class="atp-clock" id="atpClock">--:--</span>
+          </div>
+          <div class="atp-status">
+            <b><span class="atp-dots"><i></i><i></i><i></i></span>${escapeHTML(t("Ожидаем перевод"))}</b>
+            <small>${escapeHTML(t("Переведите точную сумму — баланс пополнится автоматически."))}</small>
+          </div>
+        </div>
+        <button class="topup-cancel-button" id="atpCancel" type="button">${escapeHTML(t("Отменить заявку"))}</button>
+      </div>
+    `);
+
+    const session = autoState.session;
+    autoState.id = data.id;
+    autoState.total = Math.max(1, Number(data.window_sec || 240));
+    autoState.deadline = Date.now() + Number(data.seconds_left || 0) * 1000;
+
+    bindCardTilt($("#atpStage"));
+    $("#atpCopyAmount")?.addEventListener("click", () => copyText(amount, "Сумма скопирована."));
+    $("#atpCopyCard")?.addEventListener("click", () => copyText(digitsOf(number), "Номер карты скопирован."));
+
+    const bar = $("#atpRingBar");
+    const clock = $("#atpClock");
+    const timerBox = $("#atpTimer");
+    const tick = () => {
+      if (session !== autoState.session) return;
+      const left = Math.max(0, Math.ceil((autoState.deadline - Date.now()) / 1000));
+      if (clock) clock.textContent = clockText(left);
+      if (bar) bar.style.strokeDashoffset = (circle * (1 - left / autoState.total)).toFixed(2);
+      timerBox?.classList.toggle("is-urgent", left <= 30);
+      if (left <= 0) {
+        clearInterval(autoState.timer);
+        autoState.timer = 0;
+        clearTimeout(autoState.poll);
+        pollAuto(session);
+      }
+    };
+    tick();
+    autoState.timer = setInterval(tick, 1000);
+    autoState.poll = setTimeout(() => pollAuto(session), 2500);
+
+    const cancelButton = $("#atpCancel");
+    cancelButton?.addEventListener("click", async () => {
+      cancelButton.disabled = true;
+      cancelButton.textContent = t("Отмена...");
+      try {
+        const result = await api("/auto-topups/" + encodeURIComponent(data.id) + "/cancel", { method: "POST" });
+        hapticNotice("warning");
+        if (result.status === "paid") {
+          renderAutoPaid(result);
+        } else {
+          renderAutoClosed(result, result.status === "expired" ? "expired" : "cancelled");
+        }
+      } catch (error) {
+        cancelButton.disabled = false;
+        cancelButton.textContent = t("Отменить заявку");
+        toast(error.message || "Не удалось отменить заявку.");
+      }
+    });
+  }
+
+  async function pollAuto(session) {
+    if (session !== autoState.session || !autoState.id) return;
+    if (document.visibilityState === "hidden") {
+      autoState.poll = setTimeout(() => pollAuto(session), 2500);
+      return;
+    }
+    try {
+      const data = await api("/auto-topups/" + encodeURIComponent(autoState.id));
+      if (session !== autoState.session) return;
+      if (data.status === "paid") {
+        renderAutoPaid(data);
+        return;
+      }
+      if (data.status === "expired" || data.status === "cancelled") {
+        renderAutoClosed(data, data.status);
+        return;
+      }
+      autoState.deadline = Date.now() + Number(data.seconds_left || 0) * 1000;
+    } catch (_) {}
+    if (session === autoState.session) {
+      clearTimeout(autoState.poll);
+      autoState.poll = setTimeout(() => pollAuto(session), 2500);
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && autoState.id) {
+      clearTimeout(autoState.poll);
+      pollAuto(autoState.session);
+    }
+  });
+
+  function renderAutoPaid(data) {
+    const amount = Number(data.amount_uzs || 0);
+    const pieces = Array.from({ length: 18 }, (_, index) => {
+      const angle = (index / 18) * Math.PI * 2;
+      const distance = 90 + (index % 4) * 18;
+      return `<i style="--x:${(Math.cos(angle) * distance).toFixed(0)}px;--y:${(Math.sin(angle) * distance - 30).toFixed(0)}px;--r:${index * 47}deg;--d:${(index % 5) * 0.04}s"></i>`;
+    }).join("");
+
+    openModal(t("Баланс пополнен"), `
+      <div class="atp-result atp-success">
+        <div class="atp-coin-stage">
+          <span class="atp-burst"></span>
+          <span class="atp-burst atp-burst-late"></span>
+          <div class="atp-confetti">${pieces}</div>
+          <div class="atp-coin"><span>✓</span></div>
+        </div>
+        <div class="atp-result-amount">+${money(amount)} <span>${escapeHTML(t("сум"))}</span></div>
+        <p>${escapeHTML(t("Автопополнение"))} #${escapeHTML(data.id)} ${escapeHTML(t("успешно зачислено."))}</p>
+        ${data.balance_uzs != null ? `<div class="atp-balance-pill">${escapeHTML(t("Текущий баланс"))}: <b>${money(data.balance_uzs)} ${escapeHTML(t("сум"))}</b></div>` : ""}
+        <button class="primary-button" id="atpDone" type="button">${escapeHTML(t("Отлично"))}</button>
+      </div>
+    `);
+    hapticNotice("success");
+    readCache.delete("GET:/history");
+    loadProfile().catch(() => {});
+    $("#atpDone")?.addEventListener("click", closeModal);
+  }
+
+  function renderAutoClosed(data, kind) {
+    const expired = kind === "expired";
+    openModal(expired ? t("Время истекло") : t("Заявка отменена"), `
+      <div class="atp-result atp-closed">
+        <div class="atp-closed-icon ${expired ? "is-expired" : ""}"><span>${expired ? "⌛" : "✕"}</span></div>
+        <p>${escapeHTML(expired
+          ? t("Время на оплату закончилось, сумма освобождена. Если вы уже перевели деньги — напишите в поддержку.")
+          : t("Заявка отменена, сумма освобождена."))}</p>
+        <button class="primary-button" id="atpAgain" type="button"><span>⚡</span>${escapeHTML(t("Новое автопополнение"))}</button>
+        <button class="topup-cancel-button" id="atpManual" type="button">${escapeHTML(t("Пополнение с чеком"))}</button>
+      </div>
+    `);
+    if (expired) hapticNotice("warning");
+    $("#atpAgain")?.addEventListener("click", () => openAutoTopup(data.amount_uzs || ""));
+    $("#atpManual")?.addEventListener("click", openManualTopup);
+  }
+
+  function openManualTopup() {
     const topupConfig = state.profile?.topup_config || {};
 
     const min = Number(
@@ -1746,8 +2273,6 @@ const animationPath = productDetailAnimationPath(product);
           ? requisites
           : JSON.stringify(requisites, null, 2);
         const rawCardNumber = String(result.card_number || "").trim();
-        // Показываем только банковскую карту. Не выводим legacy-реквизиты целиком:
-        // там могут находиться старые способы оплаты (Click и другие).
         const cardSource = rawCardNumber || requisitesText;
         const cardMatch = cardSource.match(/(?:\d[\s-]*){16,19}/);
         const extractedCardDigits = cardMatch
@@ -1807,7 +2332,7 @@ const animationPath = productDetailAnimationPath(product);
             ${
               safeBotUrl
                 ? `<button class="primary-button topup-receipt-button" id="sendTopupReceipt" type="button">Я оплатил — отправить чек</button>`
-                : `<p class="topup-receipt-instruction">Откройте @GoldStar_uz_bot и отправьте чек по заявке #${escapeHTML(topupId)}.</p>`
+                : `<p class="topup-receipt-instruction">Откройте @gold_star_shop_uz_bot и отправьте чек по заявке #${escapeHTML(topupId)}.</p>`
             }
             <button class="topup-cancel-button" id="cancelTopup" type="button">Отменить операцию</button>
           </div>
@@ -1844,12 +2369,10 @@ const animationPath = productDetailAnimationPath(product);
 
         $("#sendTopupReceipt")?.addEventListener("click", () => {
           if (!safeBotUrl) {
-            toast("Не удалось открыть чат с ботом. Откройте @GoldStar_uz_bot вручную.");
+            toast("Не удалось открыть чат с ботом. Откройте @gold_star_shop_uz_bot вручную.");
             return;
           }
 
-          // The deep link starts the bot with topup_<id>. Telegram switches
-          // from the Mini App to the bot chat; the bot then asks for the receipt.
           if (tg?.openTelegramLink) {
             tg.openTelegramLink(safeBotUrl);
             window.setTimeout(() => {
@@ -2436,8 +2959,6 @@ function bindEvents() {
       button.addEventListener("click", () => activateNavButton(button));
     });
 
-    // Telegram-like glass tab: while a finger is held and dragged across
-    // the bottom bar, the active page and the glass highlight follow it.
     if (bottomNav) {
       let pointerDown = false;
       let dragChangedTab = false;
