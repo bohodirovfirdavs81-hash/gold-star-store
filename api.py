@@ -1,8 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Gold Star API для Telegram Mini App.
-"""
-
 import base64
 import hashlib
 import hmac
@@ -23,6 +18,7 @@ import database as db
 import shop
 import payments
 import admin
+import autopay
 import paystars
 
 
@@ -30,10 +26,6 @@ logger = logging.getLogger(__name__)
 
 api = Blueprint("api", __name__, url_prefix="/api")
 
-
-# --------------------------------------------------
-# ОТВЕТЫ API
-# --------------------------------------------------
 
 def success(data=None, message="OK", status=200):
     return jsonify({
@@ -49,10 +41,6 @@ def error(message, status=400):
         "error": str(message),
     }), status
 
-
-# --------------------------------------------------
-# TELEGRAM INIT DATA
-# --------------------------------------------------
 
 def validate_init_data(init_data: str) -> dict:
     if not init_data or not isinstance(init_data, str):
@@ -182,10 +170,6 @@ def validate_init_data(init_data: str) -> dict:
         "query_id": data.get("query_id"),
     }
 
-
-# --------------------------------------------------
-# АВТОРИЗАЦИЯ
-# --------------------------------------------------
 
 REQUIRED_CHANNEL = "@GoldStarUz_News"
 
@@ -340,11 +324,6 @@ def _dict_or_empty(value):
 
 
 def _get_order_transaction(order_id: int, user_id: int):
-    """
-    Возвращает настоящую транзакцию списания по заказу.
-    Никакие суммы и остатки здесь не рассчитываются.
-    """
-
     row = db.q_one(
         """
         SELECT *
@@ -366,10 +345,6 @@ def _get_order_transaction(order_id: int, user_id: int):
 
 
 def _order_with_receipt(order):
-    """
-    Добавляет к заказу данные реального списания.
-    """
-
     result = dict(order)
 
     transaction = _get_order_transaction(
@@ -404,17 +379,7 @@ def _order_with_receipt(order):
     return result
 
 
-# --------------------------------------------------
-# РЕКВИЗИТЫ ПОПОЛНЕНИЯ
-# --------------------------------------------------
-
 def _topup_card_data() -> dict:
-    """
-    Возвращает реквизиты из переменных окружения.
-
-    Старый TOPUP_REQUISITES сохраняется для совместимости.
-    """
-
     card_type = str(
         getattr(config, "TOPUP_CARD_TYPE", "UZCARD") or "UZCARD"
     ).strip().upper()
@@ -446,8 +411,8 @@ def _topup_bot_url(topup_id: int) -> str:
         getattr(
             config,
             "BOT_USERNAME",
-            "GoldStar_uz_bot",
-        ) or "GoldStar_uz_bot"
+            "gold_star_shop_uz_bot",
+        ) or "gold_star_shop_uz_bot"
     ).strip().lstrip("@")
 
     return (
@@ -457,12 +422,6 @@ def _topup_bot_url(topup_id: int) -> str:
 
 
 def _notify_admins_about_topup(topup_id: int):
-    """
-    Использует существующую функцию admin.send_topup_to_admins.
-
-    Ошибка уведомления не отменяет заявку и не меняет баланс.
-    """
-
     sender = getattr(
         admin,
         "send_topup_to_admins",
@@ -484,10 +443,6 @@ def _notify_admins_about_topup(topup_id: int):
         )
 
 
-# --------------------------------------------------
-# HEALTH
-# --------------------------------------------------
-
 @api.get("/health")
 def health():
     return success({
@@ -496,17 +451,8 @@ def health():
     })
 
 
-# --------------------------------------------------
-# ПУБЛИЧНАЯ КОНФИГУРАЦИЯ
-# --------------------------------------------------
-
 @api.get("/public-config")
 def public_config():
-    """
-    Публичные настройки, которые нужны Mini App
-    для формирования правильной ссылки приглашения.
-    """
-
     return success({
         "brand": getattr(
             config,
@@ -517,16 +463,12 @@ def public_config():
             getattr(
                 config,
                 "BOT_USERNAME",
-                "GoldStar_uz_bot",
-            ) or "GoldStar_uz_bot"
+                "gold_star_shop_uz_bot",
+            ) or "gold_star_shop_uz_bot"
         ).strip().lstrip("@"),
         "support_username": "GoldStar_help",
     })
 
-
-# --------------------------------------------------
-# PAYSTARS: ПРОВЕРКА, ПОКУПКА И СИНХРОНИЗАЦИЯ
-# --------------------------------------------------
 
 @api.post("/paystars/verify")
 @require_telegram_user
@@ -713,7 +655,7 @@ def paystars_confirm():
         except shop.ShopError as exc:
             return error(str(exc), 400)
 
-    # Если внешний запрос уже был отправлен, повторяем строго с тем же payload и ключом.
+
     if order.get("paystars_order_id"):
         return success({
             "order_id": int(order["id"]), "status": order.get("status") or "processing",
@@ -886,10 +828,6 @@ def paystars_sync_order(order_id):
         return success({"order_id": order_id, "status": "processing", "retry_after_seconds": 5})
 
 
-# --------------------------------------------------
-# ПРОФИЛЬ
-# --------------------------------------------------
-
 @api.get("/me")
 @require_telegram_user
 def me():
@@ -971,20 +909,9 @@ def me():
     })
 
 
-# --------------------------------------------------
-# ПРОВЕРКА ПОЛУЧАТЕЛЯ
-# --------------------------------------------------
-
 @api.get("/recipients/<username>")
 @require_telegram_user
 def recipient_details(username):
-    """
-    Совместимый старый маршрут.
-
-    Проверка получателя больше не должна блокировать
-    оформление покупок в Mini App.
-    """
-
     username = str(username or "").strip()
     username = username.lstrip("@")
 
@@ -1035,10 +962,6 @@ def recipient_details(username):
     })
 
 
-# --------------------------------------------------
-# КАТЕГОРИИ
-# --------------------------------------------------
-
 @api.get("/categories")
 @require_telegram_user
 def categories():
@@ -1048,10 +971,6 @@ def categories():
         dict(row) for row in rows
     ])
 
-
-# --------------------------------------------------
-# ТОВАРЫ
-# --------------------------------------------------
 
 @api.get("/products")
 @require_telegram_user
@@ -1110,10 +1029,6 @@ def product_details(product_id):
 
     return success(product_data)
 
-
-# --------------------------------------------------
-# ИСТОРИЯ
-# --------------------------------------------------
 
 @api.get("/history")
 @require_telegram_user
@@ -1188,10 +1103,6 @@ def order_details(order_id):
     )
 
 
-# --------------------------------------------------
-# ОФОРМЛЕНИЕ ЗАКАЗА
-# --------------------------------------------------
-
 @api.post("/orders")
 @require_telegram_user
 def create_order():
@@ -1203,8 +1114,7 @@ def create_order():
             "product_id",
         )
 
-        # В Mini App один выбранный товар = один заказ.
-        # Количество из браузера не принимается.
+
         quantity = 1
 
         recipient = str(
@@ -1257,10 +1167,6 @@ def create_order():
             500,
         )
 
-
-# --------------------------------------------------
-# ПОПОЛНЕНИЯ
-# --------------------------------------------------
 
 @api.get("/topups")
 @require_telegram_user
@@ -1350,8 +1256,7 @@ def create_topup():
             "Заявка будет проверена администратором."
         )
 
-        # Уведомляем администраторов о заявке.
-        # Ошибка отправки уведомления не отменяет заявку.
+
         _notify_admins_about_topup(topup_id)
 
         return success(
@@ -1383,10 +1288,6 @@ def create_topup():
         )
 
 
-# --------------------------------------------------
-# ДЕТАЛИ ПОПОЛНЕНИЯ
-# --------------------------------------------------
-
 @api.get("/topups/<int:topup_id>")
 @require_telegram_user
 def topup_details(topup_id):
@@ -1411,21 +1312,9 @@ def topup_details(topup_id):
     return success(result)
 
 
-# --------------------------------------------------
-# ОТМЕНА СОБСТВЕННОЙ ЗАЯВКИ НА ПОПОЛНЕНИЕ
-# --------------------------------------------------
-
 @api.post("/topups/<int:topup_id>/cancel")
 @require_telegram_user
 def cancel_topup(topup_id):
-    """
-    Пользователь может отменить только собственную
-    заявку со статусом pending.
-
-    Запись не удаляется.
-    Баланс и бонусный баланс не меняются.
-    """
-
     try:
         result = payments.cancel_user_topup(
             topup_id=topup_id,
@@ -1452,13 +1341,77 @@ def cancel_topup(topup_id):
         )
 
 
+@api.get("/auto-topups/config")
+@require_telegram_user
+def auto_topup_config():
+    target = autopay.card()
+    return success({
+        "enabled": bool(target),
+        "card_type": target["type"] if target else "",
+        "window_sec": autopay.WINDOW_SEC,
+        "minimum": int(config.TOPUP_MIN_UZS),
+        "maximum": int(config.TOPUP_MAX_UZS),
+        "active": autopay.public(autopay.active(_user_id())),
+    })
 
-# --------------------------------------------------
-# АДМИН-ПАНЕЛЬ MINI APP
-# --------------------------------------------------
+
+@api.post("/auto-topups")
+@require_telegram_user
+def auto_topup_create():
+    user_id = _user_id()
+    if not db.check_and_record_rate_limit(f"auto-topup:{user_id}", 8, 60):
+        return error("Слишком много попыток. Подождите минуту.", 429)
+    try:
+        amount = _positive_int(_body().get("amount_uzs"), "amount")
+        topup = autopay.create(user_id, amount, "app")
+        return success(autopay.public(topup), "Автопополнение создано", 201)
+    except autopay.AmountBusy as busy:
+        return jsonify({
+            "ok": False,
+            "code": "amount_busy",
+            "error": str(busy),
+            "suggestions": busy.suggestions,
+        }), 409
+    except autopay.ActiveExists as exists:
+        return jsonify({
+            "ok": False,
+            "code": "active_exists",
+            "error": str(exists),
+            "data": autopay.public(exists.topup),
+        }), 409
+    except (autopay.AutoPayError, ValueError) as exc:
+        return error(str(exc), 400)
+    except Exception:
+        logger.exception("Ошибка создания автопополнения")
+        return error("Не удалось создать автопополнение. Попробуйте позже.", 500)
+
+
+@api.get("/auto-topups/<int:topup_id>")
+@require_telegram_user
+def auto_topup_details(topup_id):
+    topup = autopay.get(topup_id, _user_id())
+    if not topup:
+        return error("Заявка не найдена", 404)
+    data = autopay.public(topup)
+    if topup["status"] == "paid":
+        wallet = db.get_wallet(_user_id())
+        data["balance_uzs"] = int(wallet["balance_uzs"]) if wallet else 0
+    return success(data)
+
+
+@api.post("/auto-topups/<int:topup_id>/cancel")
+@require_telegram_user
+def auto_topup_cancel(topup_id):
+    try:
+        return success(autopay.public(autopay.cancel(topup_id, _user_id())), "Заявка отменена")
+    except autopay.AutoPayError as exc:
+        return error(str(exc), 400)
+    except Exception:
+        logger.exception("Ошибка отмены автопополнения #%s", topup_id)
+        return error("Не удалось отменить заявку. Попробуйте позже.", 500)
+
 
 def _admin_api_guard(action: str):
-    """Проверяет права на сервере; скрытие кнопки во frontend не считается защитой."""
     uid = _user_id()
     if uid not in config.ADMIN_IDS:
         try:
@@ -1768,10 +1721,6 @@ def admin_opened():
     _admin_log(uid, "open_admin_panel", "admin_panel", "", {"source": "mini_app"})
     return success({"opened": True})
 
-
-# --------------------------------------------------
-# ОШИБКИ
-# --------------------------------------------------
 
 @api.errorhandler(404)
 def not_found(_exc):
