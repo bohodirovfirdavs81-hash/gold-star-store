@@ -1,22 +1,42 @@
 services:
   - type: web
-    name: gold-star-store
+    name: gold-star-store-bot
     runtime: python
 
     buildCommand: pip install -r requirements.txt && python build_parts.py
-
     startCommand: gunicorn bot:app --workers 1 --threads 8
-
     healthCheckPath: /health
-
     plan: free
 
     envVars:
+      # Existing Gold Star production database: keep the current value in Render.
       - key: GSS_REQUIRE_DATABASE_URL
         value: "true"
-
       - key: DATABASE_URL
         sync: false
-
       - key: DATABASE_INIT_ALLOWED
+        sync: false
+
+      # Existing Telegram bot and admin settings.
+      - key: BOT_TOKEN
+        sync: false
+      - key: BOT_USERNAME
+        value: GoldStar_uz_bot
+      - key: ADMIN_IDS
+        sync: false
+      - key: BUSINESS_OWNER_IDS
+        sync: false
+
+      # Automatic top-up stays disabled until transaction verification is secured.
+      - key: AUTO_TOPUP_ENABLED
+        value: "false"
+      - key: AUTO_TOPUP_WINDOW_SEC
+        value: "240"
+      - key: AUTO_TOPUP_GRACE_SEC
+        value: "120"
+      - key: AUTO_UZCARD_BOT
+        value: cardxabarbot
+      - key: AUTO_HUMO_BOT
+        value: humocardbot
+      - key: AUTO_LOG_CHANNEL_ID
         sync: false
