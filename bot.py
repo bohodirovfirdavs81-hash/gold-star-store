@@ -1637,7 +1637,8 @@ def process_topup_receipt(message, topup_id):
                 topup_id,
             )
             return
-topup = payments.attach_topup_receipt(
+
+        topup = payments.attach_topup_receipt(
             topup_id=topup_id,
             user_id=message.from_user.id,
             file_id=file_id,
