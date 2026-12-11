@@ -1,6 +1,9 @@
 import html
 import logging
 import os
+import queue
+import threading
+import time
 from datetime import datetime, timezone
 from typing import Any
 
@@ -24,13 +27,49 @@ bot = telebot.TeleBot(
 )
 
 
+_journal_queue: "queue.Queue[str]" = queue.Queue(maxsize=1000)
+_journal_lock = threading.Lock()
+_journal_thread: threading.Thread | None = None
+
+
+def _journal_worker() -> None:
+    while True:
+        text = _journal_queue.get()
+        for attempt in range(3):
+            try:
+                bot.send_message(
+                    config.AUTO_LOG_CHANNEL_ID,
+                    text,
+                    disable_web_page_preview=True,
+                )
+                break
+            except Exception as exc:
+                params = (getattr(exc, "result_json", None) or {}).get("parameters") or {}
+                if attempt == 2:
+                    logger.warning("Лог-канал недоступен: %s", exc)
+                time.sleep(max(int(params.get("retry_after", 0) or 0), 1 + attempt))
+        time.sleep(0.05)
+
+
+def autolog(text: str) -> None:
+    global _journal_thread
+    if not config.AUTO_LOG_CHANNEL_ID:
+        return
+    with _journal_lock:
+        if _journal_thread is None or not _journal_thread.is_alive():
+            _journal_thread = threading.Thread(target=_journal_worker, name="autopay-journal", daemon=True)
+            _journal_thread.start()
+    try:
+        _journal_queue.put_nowait(text)
+    except queue.Full:
+        logger.warning("Очередь лог-канала переполнена")
+
+
 def h(value: Any) -> str:
-    """Безопасное HTML-экранирование текста."""
     return html.escape(str(value or ""), quote=True)
 
 
 def uzs(value: Any) -> str:
-    """Форматирование суммы в узбекских сумах."""
     try:
         amount = int(value or 0)
     except (TypeError, ValueError):
@@ -40,7 +79,6 @@ def uzs(value: Any) -> str:
 
 
 def fmt_dt(value: Any) -> str:
-    """Форматирование даты и времени."""
     if not value:
         return "не указано"
 
@@ -64,7 +102,6 @@ def btn(text: str, callback_data: str) -> types.InlineKeyboardButton:
 
 
 def kb(rows: list) -> types.InlineKeyboardMarkup:
-    """Создание inline-клавиатуры."""
     markup = types.InlineKeyboardMarkup()
 
     for row in rows:
@@ -77,7 +114,6 @@ def kb(rows: list) -> types.InlineKeyboardMarkup:
 
 
 def show(call, text: str, reply_markup=None) -> None:
-    """Обновление сообщения по callback."""
     try:
         if getattr(call.message, "content_type", "") == "photo":
             bot.edit_message_caption(
@@ -114,7 +150,6 @@ def safe_answer(
 
 
 def notify(user_id: int, text: str) -> bool:
-    """Отправка уведомления пользователю."""
     try:
         bot.send_message(
             int(user_id),
@@ -128,7 +163,6 @@ def notify(user_id: int, text: str) -> bool:
 
 
 def normalize_recipient(value: Any) -> str:
-    """Нормализация получателя заказа."""
     if value is None:
         return ""
 
