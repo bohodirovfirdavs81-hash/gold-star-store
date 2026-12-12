@@ -1,5 +1,6 @@
 import logging
 import re
+import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
@@ -80,8 +81,10 @@ def _journal(title, topup=None, lines=()):
         if topup:
             body.append(f"Ariza: <b>#{int(topup['id'])}</b> · {h(topup.get('channel') or 'app')}")
             body.append(f"Foydalanuvchi: {_who(topup['user_id'])}")
-            body.append(f"Summa: <b>{_money(topup['amount_uzs'])}</b>")
-            body.append(f"Karta: {h(topup['card_type'])} *{h(topup['card_last4'])}")
+            body.append(f"На баланс: <b>{_money(topup['amount_uzs'])}</b>")
+            transfer_amount = topup.get("transfer_amount_uzs") or topup["amount_uzs"]
+            body.append(f"К переводу: <b>{_money(transfer_amount)}</b>")
+            body.append(f"Карта: {h(topup['card_type'])} *{h(topup['card_last4'])}")
         body.extend(lines)
         body.append(f"🕓 {datetime.now(TASHKENT).strftime('%d.%m.%Y %H:%M:%S')}")
         autolog("\n".join(body))
@@ -143,10 +146,27 @@ def init():
         )
         """
     )
+    # Additive migration: preserve every existing request and backfill its
+    # transfer amount with the original amount. Existing balances/history are
+    # not touched.
+    if "transfer_amount_uzs" not in db._columns("auto_topups"):
+        db.execute("ALTER TABLE auto_topups ADD COLUMN transfer_amount_uzs INTEGER")
+    db.execute(
+        "UPDATE auto_topups SET transfer_amount_uzs = amount_uzs "
+        "WHERE transfer_amount_uzs IS NULL"
+    )
+
     db.execute(
         """
         CREATE UNIQUE INDEX IF NOT EXISTS uq_auto_topups_pending_amount
         ON auto_topups(amount_uzs)
+        WHERE status = 'pending'
+        """
+    )
+    db.execute(
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_auto_topups_pending_transfer
+        ON auto_topups(transfer_amount_uzs)
         WHERE status = 'pending'
         """
     )
@@ -160,6 +180,12 @@ def init():
         """
         CREATE INDEX IF NOT EXISTS idx_auto_topups_match
         ON auto_topups(amount_uzs, card_type, status, expires_at)
+        """
+    )
+    db.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_auto_topups_transfer_match
+        ON auto_topups(transfer_amount_uzs, card_type, status, expires_at)
         """
     )
     db.execute(
@@ -276,6 +302,30 @@ def _amount_taken(amount):
     ) is not None
 
 
+def _transfer_amount_taken(amount, now):
+    grace_iso = _iso(now - timedelta(seconds=GRACE_SEC))
+    return db.fetchone(
+        """
+        SELECT id FROM auto_topups
+        WHERE transfer_amount_uzs = ?
+          AND (status = 'pending' OR (status = 'expired' AND expires_at > ?))
+        LIMIT 1
+        """,
+        (int(amount), grace_iso),
+    ) is not None
+
+
+def _make_transfer_amount(amount, now):
+    # A small random suffix distinguishes otherwise identical bank transfers.
+    # Check the grace window too, so a late bank notification cannot match a
+    # newly-created request with the same transfer amount.
+    for _ in range(200):
+        candidate = int(amount) + secrets.randbelow(99) + 1
+        if not _transfer_amount_taken(candidate, now):
+            return candidate
+    raise AutoPayError("Не удалось подобрать уникальную сумму. Попробуйте ещё раз.")
+
+
 def suggestions(amount, limit=3):
     result = []
     for step in (100, 200, 300, 500, 700, 1000, 1500, 2000, -100, -200, -300, -500):
@@ -297,6 +347,11 @@ def public(topup):
     return {
         "id": int(topup["id"]),
         "amount_uzs": int(topup["amount_uzs"]),
+        "transfer_amount_uzs": int(
+            topup["transfer_amount_uzs"]
+            if topup.get("transfer_amount_uzs") is not None
+            else topup["amount_uzs"]
+        ),
         "card_type": topup["card_type"],
         "card_number": group_card(topup["card_number"]),
         "card_holder": topup["card_holder"],
@@ -353,17 +408,20 @@ def create(user_id, amount, channel="app", chat_id=None):
                 raise ActiveExists(_row(mine))
             if _amount_taken(amount):
                 raise AmountBusy(amount, [])
+            transfer_amount = _make_transfer_amount(amount, now)
             cursor = db.execute(
                 """
                 INSERT INTO auto_topups (
-                    user_id, amount_uzs, card_type, card_number, card_last4,
+                    user_id, amount_uzs, transfer_amount_uzs,
+                    card_type, card_number, card_last4,
                     card_holder, status, channel, chat_id, created_at, expires_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
                 """,
                 (
                     user_id,
                     amount,
+                    transfer_amount,
                     target["type"],
                     target["number"],
                     target["last4"],
@@ -497,7 +555,7 @@ def _find(amount, card_type, last4, now):
     row = db.fetchone(
         f"""
         SELECT * FROM auto_topups
-        WHERE status = 'pending' AND amount_uzs = ? AND card_type = ?
+        WHERE status = 'pending' AND transfer_amount_uzs = ? AND card_type = ?
           AND expires_at > ?{card_rule}
         ORDER BY id LIMIT 1
         """,
@@ -508,7 +566,7 @@ def _find(amount, card_type, last4, now):
     return db.fetchone(
         f"""
         SELECT * FROM auto_topups
-        WHERE status IN ('pending', 'expired') AND amount_uzs = ? AND card_type = ?
+        WHERE status IN ('pending', 'expired') AND transfer_amount_uzs = ? AND card_type = ?
           AND expires_at <= ? AND expires_at > ?{card_rule}
         ORDER BY expires_at DESC LIMIT 1
         """,
