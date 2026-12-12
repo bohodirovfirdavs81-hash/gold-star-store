@@ -305,7 +305,9 @@
     "Создать автопополнение": "Avto to‘ldirishni boshlash",
     "Сумма пополнения": "To‘ldirish summasi",
     "Текущий баланс": "Joriy balans",
-    "Точная сумма": "Aniq summa",
+    "Точная сумма": "O‘tkaziladigan summa",
+    "К зачислению": "Hisobga tushadi",
+    "После проверки чека баланс будет пополнен.": "Chek tekshirilgandan so‘ng balans to‘ldiriladi.",
     "Эту сумму уже оплачивает другой пользователь. Введите другую сумму или выберите вариант:": "Bu summani hozir boshqa foydalanuvchi to‘layapti. Boshqa summa kiriting yoki variantni tanlang:",
     "мин": "daqiqa",
     "сейчас занята": "hozir band",
@@ -343,7 +345,9 @@
     "Создать автопополнение": "Start auto top-up",
     "Сумма пополнения": "Top-up amount",
     "Текущий баланс": "Current balance",
-    "Точная сумма": "Exact amount",
+    "Точная сумма": "Transfer amount",
+    "К зачислению": "Amount to be credited",
+    "После проверки чека баланс будет пополнен.": "Your balance will be topped up after the receipt is verified.",
     "Эту сумму уже оплачивает другой пользователь. Введите другую сумму или выберите вариант:": "Another user is already paying this amount. Enter a different amount or pick an option:",
     "мин": "min",
     "сейчас занята": "is currently reserved",
@@ -1550,8 +1554,7 @@ const animationPath = productDetailAnimationPath(product);
           result?.order?.id ??
           result?.order?.order_id ??
           null;
-
-        let orderDetails = result;
+let orderDetails = result;
 if (orderId != null) {
           try {
             orderDetails = await api(
@@ -2003,17 +2006,19 @@ if (orderId != null) {
     const number = String(data.card_number || "");
     const holder = String(data.card_holder || "");
     const amount = Number(data.amount_uzs || 0);
+    const transferAmount = Number(data.transfer_amount_uzs || amount);
     const circle = 2 * Math.PI * 28;
 
     openModal(t("Автопополнение") + " #" + data.id, `
       <div class="atp-sheet atp-invoice">
         ${cardFace(type, `
           <div class="atp-card-number">${escapeHTML(number)}</div>
-          <div class="atp-card-bottom"><span>${escapeHTML(holder || "GOLD STAR")}</span><span>${money(amount)} ${escapeHTML(t("сум"))}</span></div>
+          <div class="atp-card-bottom"><span>${escapeHTML(holder || "GOLD STAR")}</span><span>${money(transferAmount)} ${escapeHTML(t("сум"))}</span></div>
         `)}
         <div class="atp-pay-grid">
           <div class="atp-pay-row">
-            <div><small>${escapeHTML(t("Точная сумма"))}</small><b>${money(amount)} <span>${escapeHTML(t("сум"))}</span></b></div>
+            <div><small>${escapeHTML(t("Точная сумма"))}</small><b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b></div>
+            <div><small>${escapeHTML(t("К зачислению"))}</small><b>${money(amount)} <span>${escapeHTML(t("сум"))}</span></b></div>
             <button class="topup-copy-amount" id="atpCopyAmount" type="button">${escapeHTML(t("Скопировать"))}</button>
           </div>
           <div class="atp-pay-row">
@@ -2032,7 +2037,7 @@ if (orderId != null) {
           </div>
           <div class="atp-status">
             <b><span class="atp-dots"><i></i><i></i><i></i></span>${escapeHTML(t("Ожидаем перевод"))}</b>
-            <small>${escapeHTML(t("Переведите точную сумму — баланс пополнится автоматически."))}</small>
+            <small>${escapeHTML(t("После проверки чека баланс будет пополнен."))}</small>
           </div>
         </div>
         <button class="topup-cancel-button" id="atpCancel" type="button">${escapeHTML(t("Отменить заявку"))}</button>
@@ -2045,7 +2050,7 @@ if (orderId != null) {
     autoState.deadline = Date.now() + Number(data.seconds_left || 0) * 1000;
 
     bindCardTilt($("#atpStage"));
-    $("#atpCopyAmount")?.addEventListener("click", () => copyText(amount, "Сумма скопирована."));
+    $("#atpCopyAmount")?.addEventListener("click", () => copyText(transferAmount, "Сумма скопирована."));
     $("#atpCopyCard")?.addEventListener("click", () => copyText(digitsOf(number), "Номер карты скопирован."));
 
     const bar = $("#atpRingBar");
