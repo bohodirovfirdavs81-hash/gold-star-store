@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import psycopg2
+from psycopg2.extensions import quote_ident
 from psycopg2.extras import DictCursor
 
 import config
@@ -19,9 +20,19 @@ SCHEMA_VERSION = "7"
 
 
 _SERIAL_TABLES = {
-    "categories", "products", "cart_items", "wallet_transactions",
-    "topups", "wallet_orders", "legacy_orders", "legacy_order_items",
-    "payments", "admin_audit_log", "xtr_orders", "auto_topups",
+    "categories",
+    "products",
+    "cart_items",
+    "wallet_transactions",
+    "topups",
+    "wallet_orders",
+    "legacy_orders",
+    "legacy_order_items",
+    "payments",
+    "admin_audit_log",
+    "rate_limit_events",
+    "xtr_orders",
+    "auto_topups",
 }
 
 
@@ -91,7 +102,6 @@ def _prepare_sql(sql: str, params=()):
     statement = str(sql).strip()
     values = tuple(params or ())
 
-
     pragma = re.fullmatch(
         r"PRAGMA\s+table_info\s*\(\s*[\"']?([A-Za-z_][A-Za-z0-9_]*)[\"']?\s*\)",
         statement,
@@ -125,13 +135,13 @@ def _prepare_sql(sql: str, params=()):
         flags=re.I,
     )
     statement = re.sub(r"\bAUTOINCREMENT\b", "", statement, flags=re.I)
-    statement = re.sub(
-        r"\bid\s+INTEGER\s+PRIMARY\s+KEY\s*,?",
-        "id SERIAL PRIMARY KEY,",
-        statement,
-        flags=re.I,
-    ) if re.search(r"\bid\s+INTEGER\s+PRIMARY\s+KEY\s*,?", statement, re.I) else statement
-
+    if re.search(r"\bid\s+INTEGER\s+PRIMARY\s+KEY\s*,?", statement, re.I):
+        statement = re.sub(
+            r"\bid\s+INTEGER\s+PRIMARY\s+KEY\s*,?",
+            "id SERIAL PRIMARY KEY,",
+            statement,
+            flags=re.I,
+        )
 
     insert_match = re.match(
         r'\s*INSERT\s+INTO\s+["`]?([A-Za-z_][A-Za-z0-9_]*)',
@@ -145,7 +155,6 @@ def _prepare_sql(sql: str, params=()):
     )
     if wants_id:
         statement = statement.rstrip().rstrip(";") + " RETURNING id"
-
 
     statement = statement.replace("?", "%s")
     return statement, values, wants_id
@@ -165,8 +174,12 @@ class _Connection:
 
     def executescript(self, script):
         for statement in script.split(";"):
-            if statement.strip():
-                self.execute(statement)
+            cleaned = "\n".join(
+                line for line in statement.splitlines()
+                if line.strip() and not line.strip().startswith("--")
+            ).strip()
+            if cleaned:
+                self.execute(cleaned)
 
     def cursor(self):
         return self.raw.cursor(cursor_factory=DictCursor)
@@ -215,12 +228,10 @@ def _connect():
         raw.autocommit = True
         return _Connection(raw)
 
-
     require_database = (
         (os.getenv("GSS_REQUIRE_DATABASE_URL", "") or "").strip().lower()
         in {"true", "1", "yes"}
-        or
-        (os.getenv("RENDER", "") or "").strip().lower()
+        or (os.getenv("RENDER", "") or "").strip().lower()
         in {"true", "1", "yes"}
     )
 
@@ -235,7 +246,6 @@ def _connect():
     parent = os.path.dirname(path)
     if parent:
         os.makedirs(parent, exist_ok=True)
-
 
     raw = sqlite3.connect(
         path,
@@ -395,9 +405,6 @@ def _ensure_telegram_id_bigint() -> None:
         """,
         (affected_tables,),
     )
-
-
-    from psycopg2.extensions import quote_ident
 
     for row in constraints:
         table = quote_ident(row["table_name"], conn.raw)
@@ -570,6 +577,7 @@ def init_db() -> None:
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         confirmed_at TEXT,
+        receipt_deadline_at TEXT,
         FOREIGN KEY(user_id) REFERENCES users(telegram_id) ON DELETE RESTRICT
     );
 
@@ -686,7 +694,7 @@ def init_db() -> None:
     );
 
     CREATE TABLE IF NOT EXISTS inbox_updates (
-        update_id INTEGER PRIMARY KEY,
+        update_id BIGINT PRIMARY KEY,
         status TEXT NOT NULL DEFAULT 'received',
         received_at TEXT NOT NULL,
         processed_at TEXT,
@@ -697,7 +705,6 @@ def init_db() -> None:
     """
 
     conn = get_connection()
-
 
     if isinstance(conn, _Connection):
         existing_tables = conn.execute(
