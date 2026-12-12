@@ -84,7 +84,6 @@ def _with_main_menu_button(reply_markup):
         markup.row(types.KeyboardButton("🏠 Главное меню"))
         return markup
 
-
     if isinstance(reply_markup, types.ReplyKeyboardRemove):
         return reply_markup
 
@@ -165,7 +164,6 @@ CREATE TABLE IF NOT EXISTS referrals (
 )
 """)
 
-
 if isinstance(db.get_connection(), db._Connection):
     db.execute("""
     ALTER TABLE inbox_updates
@@ -188,7 +186,7 @@ autopay.init()
 logger.info("База данных и безопасные миграции проверены")
 
 
-import catalog_startup
+import catalog_startup  # noqa: E402,F401
 
 
 CHANNEL_USERNAME = "@GoldStarUz_News"
@@ -204,7 +202,6 @@ def user_name(user):
         )
         if value
     )
-
     return name or "Пользователь"
 
 
@@ -322,6 +319,8 @@ def language_keyboard():
 
 
 def get_preferred_language(user_id):
+    if not user_id:
+        return "ru"
     row = db.fetchone(
         "SELECT language_code FROM user_preferences WHERE user_id = ?",
         (int(user_id),),
@@ -619,7 +618,6 @@ def award_referral_bonus(
 
         inviter_id = int(referral["inviter_id"])
 
-
         cursor = db.execute(
             f"""
             UPDATE referrals
@@ -761,6 +759,7 @@ def check_referral_subscription(user_id):
             "Не удалось проверить подписку через Telegram API"
         ) from exc
 
+
 def referral_link(user_id):
     me = bot.get_me()
     username = getattr(me, "username", None)
@@ -869,11 +868,8 @@ HELP_TOPICS = {
         "title": "Как изменить язык?",
         "text": (
             "<b>🌐 Как изменить язык?</b>\n\n"
-            "Переключение интерфейса между узбекским, русским "
-            "и английским языками ещё не подключено в этой версии "
-            "бота. Сейчас основные сообщения отображаются на русском.\n\n"
-            "Выбор языка будет добавлен отдельно, чтобы настройка "
-            "сохранялась для следующих запусков бота."
+            "Выберите язык интерфейса в разделе «🌐 Язык» в главном меню — "
+            "настройка сохраняется для вашего аккаунта."
         ),
     },
 }
@@ -1076,10 +1072,10 @@ def main_menu_callback(call):
             show(
                 call,
                 (
-                    "<b>🎁 Бонусы и приглашения</b>\\n\\n"
-                    "Ваша персональная ссылка:\\n"
-                    f"<code>{h(link)}</code>\\n\\n"
-                    "• <b>+250 сум</b> — после подтверждения подписки другом.\\n"
+                    "<b>🎁 Бонусы и приглашения</b>\n\n"
+                    "Ваша персональная ссылка:\n"
+                    f"<code>{h(link)}</code>\n\n"
+                    "• <b>+250 сум</b> — после подтверждения подписки другом.\n"
                     "• <b>+500 сум</b> — после первого успешного пополнения приглашённым другом."
                 ),
                 markup,
@@ -1153,7 +1149,6 @@ def start_handler(message):
         parts = (message.text or "").split(maxsplit=1)
         payload = parts[1].strip() if len(parts) == 2 else ""
 
-
         if payload.startswith("topup_"):
             if not user_has_required_subscription(user_id):
                 send_subscription_required(message.chat.id)
@@ -1187,19 +1182,8 @@ def start_handler(message):
                 )
                 return
 
-            bot.send_message(
-                message.chat.id,
-                (
-                    f"<b>Заявка №{topup_id}</b>\n"
-                    f"Сумма: <b>{uzs(topup['amount_uzs'])}</b>\n\n"
-                    "Если вы уже выполнили перевод, нажмите «Я оплатил». "
-                    "После нажатия будет 15 минут для отправки фотографии или файла чека. "
-                    "Без чека заявка автоматически отменится."
-                ),
-                reply_markup=topup_payment_keyboard(topup_id),
-            )
+            ask_for_topup_receipt(message, topup_id)
             return
-
 
         referral_registered = False
 
@@ -1270,20 +1254,22 @@ def start_handler(message):
                 "Не удалось отправить сообщение об ошибке /start"
             )
 
+
 @bot.message_handler(
     func=lambda m: bool(m.text)
     and m.text.strip() == "🏠 Главное меню"
 )
 def main_menu_text_handler(message):
     try:
+        user_id = message.from_user.id
         bot.clear_step_handler_by_chat_id(message.chat.id)
-        if not user_has_required_subscription(message.from_user.id):
+        if not user_has_required_subscription(user_id):
             send_subscription_required(message.chat.id)
             return
         bot.send_message(
             message.chat.id,
             "Выберите нужный раздел:",
-            reply_markup=main_keyboard(),
+            reply_markup=main_keyboard(user_id),
         )
     except Exception:
         logger.exception("Ошибка возврата в главное меню")
@@ -1323,9 +1309,10 @@ def help_callback(call):
             safe_answer(call.id, "Сообщение недоступно", True)
             return
 
+        user_id = call.from_user.id
         action = call.data.split(":", 1)[1]
 
-        if not user_has_required_subscription(call.from_user.id):
+        if not user_has_required_subscription(user_id):
             safe_answer(call.id, "Сначала подпишитесь на обязательный канал", True)
             send_subscription_required(call.message.chat.id)
             return
@@ -1367,7 +1354,7 @@ def help_callback(call):
                     f"{tr(user_id, 'home_title')}\n\n"
                     f"{tr(user_id, 'home_choose')}"
                 ),
-                main_keyboard(),
+                main_keyboard(user_id),
             )
             safe_answer(call.id)
             return
@@ -1470,16 +1457,18 @@ def topup_start_handler(message):
             message.chat.id,
             "Не удалось начать пополнение.",
             reply_markup=home_keyboard(),
-)
+        )
+
 
 def process_topup_amount(message):
     text_value = (message.text or "").strip()
+    user_id = message.from_user.id
     if text_value == "🏠 Главное меню":
         bot.clear_step_handler_by_chat_id(message.chat.id)
         bot.send_message(
             message.chat.id,
             "Выберите нужный раздел:",
-            reply_markup=main_keyboard(),
+            reply_markup=main_keyboard(user_id),
         )
         return
     if text_value in ("❌ Отменить", "/cancel"):
@@ -1515,7 +1504,7 @@ def process_topup_amount(message):
         )
 
         topup = payments.create_topup(
-            user_id=message.from_user.id,
+            user_id=user_id,
             amount_uzs=amount,
             idempotency_key=secrets.token_urlsafe(24),
         )
@@ -1568,7 +1557,7 @@ def topup_paid_callback(call):
         if not topup_id:
             safe_answer(call.id, "Некорректная заявка", True)
             return
-        topup = payments.start_topup_receipt_window(topup_id, user_id, minutes=15)
+        payments.start_topup_receipt_window(topup_id, user_id, minutes=15)
         safe_answer(call.id, "У вас 15 минут для отправки чека")
         prompt = bot.send_message(
             call.message.chat.id,
@@ -1587,19 +1576,20 @@ def topup_paid_callback(call):
 
 def process_topup_receipt(message, topup_id):
     text_value = (message.text or "").strip()
+    user_id = message.from_user.id
     if text_value == "🏠 Главное меню":
         bot.clear_step_handler_by_chat_id(message.chat.id)
         bot.send_message(
             message.chat.id,
             "Заявка остаётся ожидающей проверки. Выберите нужный раздел:",
-            reply_markup=main_keyboard(),
+            reply_markup=main_keyboard(user_id),
         )
         return
     if text_value in ("❌ Отменить", "/cancel"):
         try:
             payments.cancel_user_topup(
                 topup_id=topup_id,
-                user_id=message.from_user.id,
+                user_id=user_id,
             )
             bot.send_message(
                 message.chat.id,
@@ -1640,15 +1630,15 @@ def process_topup_receipt(message, topup_id):
 
         topup = payments.attach_topup_receipt(
             topup_id=topup_id,
-            user_id=message.from_user.id,
+            user_id=user_id,
             file_id=file_id,
-note=message.caption or "",
+            note=message.caption or "",
         )
 
         text = (
             "<b>Получен чек пополнения</b>\n\n"
             f"Заявка: #{topup_id}\n"
-            f"Пользователь: {message.from_user.id}\n"
+            f"Пользователь: {user_id}\n"
             f"Сумма: {uzs(topup['amount_uzs'])}\n\n"
             "Проверьте фактическое поступление денег."
         )
@@ -1707,7 +1697,7 @@ note=message.caption or "",
         bot.send_message(
             message.chat.id,
             "Главное меню:",
-            reply_markup=main_keyboard(),
+            reply_markup=main_keyboard(user_id),
         )
 
     except ValueError as exc:
@@ -1732,6 +1722,7 @@ note=message.caption or "",
 
 @bot.message_handler(commands=["cancel"])
 def cancel_handler(message):
+    user_id = message.from_user.id if message.from_user else None
     try:
         bot.clear_step_handler_by_chat_id(
             message.chat.id
@@ -1747,7 +1738,7 @@ def cancel_handler(message):
     bot.send_message(
         message.chat.id,
         "Главное меню:",
-        reply_markup=main_keyboard(),
+        reply_markup=main_keyboard(user_id),
     )
 
 
@@ -2453,7 +2444,6 @@ def topup_admin_callback(call):
                 "Подтверждено администратором",
             )
 
-
             try:
                 award_referral_bonus(
                     result["user_id"],
@@ -2976,12 +2966,10 @@ def telegram_webhook():
             update_type,
         )
 
-
-        now = utc_now()
+        now_ts = utc_now()
         stale_before = (
             datetime.now(timezone.utc) - timedelta(minutes=5)
         ).isoformat(timespec="seconds")
-
 
         with db.transaction():
             db.execute(
@@ -2994,7 +2982,7 @@ def telegram_webhook():
                 )
                 VALUES (?, 'received', ?, 0)
                 """,
-                (update_id, now),
+                (update_id, now_ts),
             )
 
             claim = db.execute(
@@ -3012,7 +3000,7 @@ def telegram_webhook():
                       OR julianday(processing_started_at) <= julianday(?)
                   )
                 """,
-                (now, update_id, stale_before),
+                (now_ts, update_id, stale_before),
             )
 
             claimed = claim.rowcount == 1
@@ -3042,7 +3030,6 @@ def telegram_webhook():
                     "ok": True,
                     "duplicate": True,
                 }), 200
-
 
             logger.warning(
                 "Обновление уже обрабатывается: id=%s, status=%s",
@@ -3193,88 +3180,6 @@ def configure_webhook():
 if config.AUTO_SET_WEBHOOK:
     configure_webhook()
 
-
-_original_start_handler = None
-
-for _handler in bot.message_handlers:
-    if getattr(_handler.get("function"), "__name__", "") == "start_handler":
-        _original_start_handler = _handler["function"]
-        break
-
-if _original_start_handler is None:
-    raise RuntimeError(
-        "Gold Star PATCH: не найден зарегистрированный start_handler"
-    )
-
-
-def _goldstar_fixed_start_handler(message):
-    try:
-        user_id = message.from_user.id
-        parts = (message.text or "").split(maxsplit=1)
-        payload = parts[1].strip() if len(parts) == 2 else ""
-
-
-        if not payload.startswith("topup_"):
-            return _original_start_handler(message)
-
-        db.get_user(user_id)
-        db.upsert_user(get_user_info(message.from_user))
-
-        if not user_has_required_subscription(user_id):
-            send_subscription_required(message.chat.id)
-            return
-
-        topup_id = safe_int(payload[6:])
-
-        if not topup_id or topup_id <= 0:
-            bot.send_message(
-                message.chat.id,
-                "Некорректная ссылка на заявку.",
-                reply_markup=home_keyboard(),
-            )
-            return
-
-        topup = payments.get_topup(topup_id)
-
-        if not topup or int(topup["user_id"]) != user_id:
-            bot.send_message(
-                message.chat.id,
-                "Заявка не найдена.",
-                reply_markup=home_keyboard(),
-            )
-            return
-
-        if str(topup["status"]).lower() != "pending":
-            bot.send_message(
-                message.chat.id,
-                "Эта заявка уже обработана или отменена.",
-                reply_markup=home_keyboard(),
-            )
-            return
-
-
-        ask_for_topup_receipt(message, topup_id)
-
-    except Exception:
-        logger.exception("Ошибка исправленного обработчика /start")
-        bot.send_message(
-            message.chat.id,
-            "Произошла ошибка. Попробуйте открыть заявку ещё раз.",
-            reply_markup=home_keyboard(),
-        )
-
-
-for _handler in bot.message_handlers:
-    if _handler.get("function") is _original_start_handler:
-        _handler["function"] = _goldstar_fixed_start_handler
-        break
-else:
-    raise RuntimeError(
-        "Gold Star PATCH: не удалось заменить start_handler"
-    )
-
-logger.info("Gold Star PATCH: обработчик пополнения подключён")
-
 start_topup_expiry_worker()
 start_autopay_worker()
 
@@ -3285,4 +3190,4 @@ if __name__ == "__main__":
         port=8080,
         debug=False,
         threaded=True,
-                )
+)
