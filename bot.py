@@ -1642,7 +1642,7 @@ def process_topup_receipt(message, topup_id):
             topup_id=topup_id,
             user_id=message.from_user.id,
             file_id=file_id,
-            note=message.caption or "",
+note=message.caption or "",
         )
 
         text = (
@@ -1753,11 +1753,11 @@ def cancel_handler(message):
 
 AUTO_TEXT = {
     "ru": {
-        "choose": "<b>💳 Пополнение кошелька</b>\n\nВыберите способ пополнения:\n\n⚡ <b>Автоматически</b> — баланс зачисляется сам сразу после перевода.\n🧾 <b>С чеком</b> — отправляете чек, администратор проверяет вручную.",
+        "choose": "<b>💳 Пополнение кошелька</b>\n\nВыберите способ пополнения:\n\n⚡ <b>По реквизитам</b> — заявка с уникальной суммой перевода; поступление проверяется отдельно.\n🧾 <b>С чеком</b> — отправляете чек, администратор проверяет вручную.",
         "auto_btn": "⚡ Автопополнение",
         "manual_btn": "🧾 Пополнение с чеком",
         "enter": "<b>⚡ Автопополнение</b>\n\nМинимум: {min}\nМаксимум: {max}\n\nОтправьте сумму числом. После создания заявки у вас будет <b>{minutes} мин</b> на перевод точной суммы.",
-        "invoice": "<b>⚡ Автопополнение №{id}</b>\n\n💰 Сумма: <code>{plain}</code> сум\n💳 Карта {type}: <code>{card}</code>\n{holder}\n⏳ Переведите <b>точную сумму</b> до <b>{until}</b> ({minutes} мин).\n\nБаланс пополнится автоматически сразу после поступления денег.",
+        "invoice": "<b>💳 Заявка на пополнение №{id}</b>\n\n💸 Перевести: <code>{transfer}</code> сум\n💰 На баланс поступит: <code>{plain}</code> сум\n💳 Карта {type}: <code>{card}</code>\n{holder}\n⏳ Переведите точную сумму до <b>{until}</b> ({minutes} мин).\n\nПосле перевода отправьте чек в поддержку. Баланс будет пополнен после проверки платежа.",
         "holder": "👤 Получатель: <b>{name}</b>\n",
         "busy": "⛔ Сумма <b>{amount}</b> сейчас занята другим пользователем.\n\nОтправьте другую сумму или выберите вариант ниже:",
         "active": "У вас уже есть активная заявка на автопополнение:",
@@ -1771,11 +1771,11 @@ AUTO_TEXT = {
         "bad_amount": "Отправьте сумму числом от {min} до {max}.",
     },
     "uz": {
-        "choose": "<b>💳 Hamyonni to‘ldirish</b>\n\nTo‘ldirish usulini tanlang:\n\n⚡ <b>Avtomatik</b> — pul o‘tkazilishi bilan balans o‘zi to‘ldiriladi.\n🧾 <b>Chek bilan</b> — chek yuborasiz, administrator qo‘lda tekshiradi.",
+        "choose": "<b>💳 Hamyonni to‘ldirish</b>\n\nTo‘ldirish usulini tanlang:\n\n⚡ <b>Rekvizitlar orqali</b> — noyob summa bilan ariza yaratiladi, to‘lov alohida tekshiriladi.\n🧾 <b>Chek bilan</b> — chek yuborasiz, administrator qo‘lda tekshiradi.",
         "auto_btn": "⚡ Avto to‘ldirish",
         "manual_btn": "🧾 Chek bilan to‘ldirish",
         "enter": "<b>⚡ Avto to‘ldirish</b>\n\nMinimal: {min}\nMaksimal: {max}\n\nSummani raqam bilan yuboring. Ariza yaratilgach aniq summani o‘tkazish uchun <b>{minutes} daqiqa</b> vaqtingiz bo‘ladi.",
-        "invoice": "<b>⚡ Avto to‘ldirish №{id}</b>\n\n💰 Summa: <code>{plain}</code> so‘m\n💳 {type} karta: <code>{card}</code>\n{holder}\n⏳ <b>Aniq summani</b> <b>{until}</b> gacha o‘tkazing ({minutes} daqiqa).\n\nPul tushishi bilan balans avtomatik to‘ldiriladi.",
+        "invoice": "<b>💳 To‘ldirish arizasi №{id}</b>\n\n💸 O‘tkazish: <code>{transfer}</code> so‘m\n💰 Balansga tushadi: <code>{plain}</code> so‘m\n💳 {type} karta: <code>{card}</code>\n{holder}\n⏳ Aniq summani <b>{until}</b> gacha o‘tkazing ({minutes} daqiqa).\n\nTo‘lovdan keyin chekni yordam xizmatiga yuboring. Balans to‘lov tekshirilgandan so‘ng to‘ldiriladi.",
         "holder": "👤 Qabul qiluvchi: <b>{name}</b>\n",
         "busy": "⛔ <b>{amount}</b> summasi hozir boshqa foydalanuvchi tomonidan band.\n\nBoshqa summa yuboring yoki quyidagilardan birini tanlang:",
         "active": "Sizda faol avto to‘ldirish arizasi bor:",
@@ -1789,11 +1789,11 @@ AUTO_TEXT = {
         "bad_amount": "Summani {min} dan {max} gacha raqam bilan yuboring.",
     },
     "en": {
-        "choose": "<b>💳 Wallet top-up</b>\n\nChoose a top-up method:\n\n⚡ <b>Automatic</b> — the balance is credited right after the transfer.\n🧾 <b>With receipt</b> — send a receipt, an administrator checks it manually.",
+        "choose": "<b>💳 Wallet top-up</b>\n\nChoose a top-up method:\n\n⚡ <b>Bank transfer</b> — a request with a unique transfer amount; payment is checked separately.\n🧾 <b>With receipt</b> — send a receipt, an administrator checks it manually.",
         "auto_btn": "⚡ Auto top-up",
         "manual_btn": "🧾 Top up with receipt",
         "enter": "<b>⚡ Auto top-up</b>\n\nMinimum: {min}\nMaximum: {max}\n\nSend the amount as a number. Once the request is created you will have <b>{minutes} min</b> to transfer the exact amount.",
-        "invoice": "<b>⚡ Auto top-up #{id}</b>\n\n💰 Amount: <code>{plain}</code> UZS\n💳 {type} card: <code>{card}</code>\n{holder}\n⏳ Transfer the <b>exact amount</b> before <b>{until}</b> ({minutes} min).\n\nThe balance is credited automatically as soon as the money arrives.",
+        "invoice": "<b>💳 Top-up request #{id}</b>\n\n💸 Transfer: <code>{transfer}</code> UZS\n💰 Amount credited: <code>{plain}</code> UZS\n💳 {type} card: <code>{card}</code>\n{holder}\n⏳ Transfer the exact amount before <b>{until}</b> ({minutes} min).\n\nAfter transferring, send the receipt to support. The balance is credited after payment verification.",
         "holder": "👤 Recipient: <b>{name}</b>\n",
         "busy": "⛔ The amount <b>{amount}</b> is currently reserved by another user.\n\nSend another amount or pick one below:",
         "active": "You already have an active auto top-up:",
@@ -1871,6 +1871,7 @@ def auto_invoice_text(user_id, topup):
         "invoice",
         id=topup["id"],
         plain=int(topup["amount_uzs"]),
+        transfer=int(topup.get("transfer_amount_uzs") or topup["amount_uzs"]),
         type=topup["card_type"],
         card=autopay.group_card(topup["card_number"]),
         holder=at(user_id, "holder", name=h(holder)) if holder else "",
@@ -2831,6 +2832,15 @@ def autopay_business_handler(message):
             f"Пользователь: <code>{user_id}</code>\n"
             f"Сумма: <b>{uzs(topup['amount_uzs'])}</b>\n"
             f"Карта: {h(source)} *{h(parsed['last4'] or topup['card_last4'])}"
+        )
+    elif outcome["result"] == "manual_review":
+        notify_admins(
+            "<b>🟠 Поступление ожидает ручной проверки</b>\n\n"
+            f"Сумма: <b>{uzs(parsed['amount'])}</b>\n"
+            f"Источник: {h(source)}\n"
+            f"Карта: *{h(parsed['last4'] or '????')}\n"
+            f"Событие: <code>{h(event_key)}</code>\n\n"
+            "Уведомление зарегистрировано, но баланс автоматически не изменён. Сверьте платёж с банковской операцией и заявкой."
         )
     elif outcome["result"] == "unmatched":
         notify_admins(
