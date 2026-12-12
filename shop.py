@@ -2,8 +2,7 @@
 """
 Gold Star Store — каталог, корзина и заказы.
 
-SQLite:
-- безопасные транзакции;
+Безопасные транзакции:
 - защита от повторных заказов;
 - списание баланса и бонусов;
 - ограничение бонусной оплаты до 50%;
@@ -15,6 +14,7 @@ SQLite:
 """
 
 import hashlib
+import time
 import uuid
 from typing import Any
 
@@ -265,7 +265,7 @@ def get_product(product_id: int) -> dict[str, Any] | None:
     Возвращает обычный dict.
 
     Важно: payments.py и bot.py используют .get(),
-    поэтому sqlite3.Row здесь возвращать нельзя.
+    поэтому Row здесь возвращать нельзя.
     """
 
     product_id = _safe_int(
@@ -780,7 +780,7 @@ def create_paystars_wallet_order(
         ).fetchone()
         if not verification or verification["status"] != "pending":
             raise ShopError("Проверка уже использована или не найдена")
-        if float(verification["expires_at"] or 0) < __import__("time").time():
+        if float(verification["expires_at"] or 0) < time.time():
             raise ShopError("Проверка получателя истекла. Проверьте username заново")
         if str(verification["idempotency_key"]) != idempotency_key:
             raise ShopError("Ключ заказа не совпадает с проверкой")
@@ -884,13 +884,17 @@ def refund_paystars_wallet_order_once(order_id: int, reason: str = "") -> dict[s
             raise ShopError("Заказ нельзя вернуть в текущем статусе")
 
         uid = int(order["user_id"])
+        pid = int(order["product_id"])
+        quantity = int(order["qty"] or 1)
         wallet = conn.execute("SELECT * FROM wallets WHERE user_id = ?", (uid,)).fetchone()
         if not wallet:
             raise ShopError("Кошелёк пользователя не найден")
+        cur_balance = int(wallet["balance_uzs"] or 0)
+        cur_bonus = int(wallet["bonus_uzs"] or 0)
         balance_refund = int(order["balance_used_uzs"] or 0)
         bonus_refund = int(order["bonus_used_uzs"] or 0)
-        new_balance = int(wallet["balance_uzs"] or 0) + balance_refund
-        new_bonus = int(wallet["bonus_uzs"] or 0) + bonus_refund
+        new_balance = cur_balance + balance_refund
+        new_bonus = cur_bonus + bonus_refund
         updated = conn.execute(
             """UPDATE wallet_orders SET status = 'refunded', updated_at = ?, admin_comment = ?
                WHERE id = ? AND status IN ('paid', 'processing')""",
@@ -899,11 +903,17 @@ def refund_paystars_wallet_order_once(order_id: int, reason: str = "") -> dict[s
         if updated.rowcount != 1:
             raise ShopError("Заказ уже обработан")
         wallet_update = conn.execute(
-            "UPDATE wallets SET balance_uzs = ?, bonus_uzs = ?, updated_at = ? WHERE user_id = ?",
-            (new_balance, new_bonus, timestamp, uid),
+            """UPDATE wallets SET balance_uzs = ?, bonus_uzs = ?, updated_at = ?
+               WHERE user_id = ? AND balance_uzs = ? AND bonus_uzs = ?""",
+            (new_balance, new_bonus, timestamp, uid, cur_balance, cur_bonus),
         )
         if wallet_update.rowcount != 1:
             raise ShopError("Не удалось выполнить возврат кошелька")
+        conn.execute(
+            """UPDATE products SET stock = stock + ?, updated_at = ?
+               WHERE id = ? AND stock IS NOT NULL""",
+            (quantity, timestamp, pid),
+        )
         _insert(conn, "wallet_transactions", {
             "user_id": uid,
             "transaction_type": "refund",
@@ -1047,15 +1057,10 @@ def refund_wallet_order_once(
         if not wallet:
             raise ShopError("Кошелёк пользователя не найден")
 
-        new_balance = (
-            int(wallet["balance_uzs"])
-            + balance_refund
-        )
-
-        new_bonus = (
-            int(wallet["bonus_uzs"])
-            + bonus_refund
-        )
+        cur_balance = int(wallet["balance_uzs"] or 0)
+        cur_bonus = int(wallet["bonus_uzs"] or 0)
+        new_balance = cur_balance + balance_refund
+        new_bonus = cur_bonus + bonus_refund
 
         updated = conn.execute(
             """
@@ -1083,19 +1088,22 @@ def refund_wallet_order_once(
                 bonus_uzs = ?,
                 updated_at = ?
             WHERE user_id = ?
+              AND balance_uzs = ?
+              AND bonus_uzs = ?
             """,
             (
                 new_balance,
                 new_bonus,
                 timestamp,
                 uid,
+                cur_balance,
+                cur_bonus,
             ),
         )
 
         if wallet_update.rowcount != 1:
             raise ShopError("Не удалось выполнить возврат кошелька")
 
-        # Возвращаем товар на склад.
         conn.execute(
             """
             UPDATE products
