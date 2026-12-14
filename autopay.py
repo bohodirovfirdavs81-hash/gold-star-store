@@ -16,16 +16,12 @@ logger = logging.getLogger("goldstar.autopay")
 WINDOW_SEC = config.AUTO_TOPUP_WINDOW_SEC
 GRACE_SEC = config.AUTO_TOPUP_GRACE_SEC
 CARD_TYPES = ("UZCARD", "HUMO")
-SOURCE_BOTS = {
-    config.AUTO_UZCARD_BOT: "UZCARD",
-    config.AUTO_HUMO_BOT: "HUMO",
-}
 INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg2.IntegrityError)
 TASHKENT = timezone(timedelta(hours=5))
 
-AMOUNT_PLUS = re.compile(r"➕\s*([0-9][0-9\s  .,']*)")
+AMOUNT_PLUS = re.compile(r"➕\s*([0-9][0-9\s\u00a0\u202f.,']*)")
 CREDIT_WORD = re.compile(
-    r"пополнение|зачисление|поступление|to['‘’`ʻ]?ldirish|kirim|tushum|popolnenie",
+    r"пополнение|зачисление|поступление|перевод|perevod|to['‘’`ʻ]?ldirish|kirim|tushum|popolnenie",
     re.IGNORECASE,
 )
 MONEY = re.compile(
@@ -35,6 +31,9 @@ MONEY = re.compile(
 CARD_LINE = re.compile(r"💳[^\n]*")
 CARD_MASK = re.compile(r"[*•xX]{1,}\s*(\d{4})\b")
 DIGITS4 = re.compile(r"(\d{4})(?!\d)")
+REASON_LINE = re.compile(r"📍[ \t]*([^\n]+)")
+TIME_LINE = re.compile(r"🕓[ \t]*(\d{2}\.\d{2}\.\d{2,4}\s+\d{2}:\d{2}(?::\d{2})?)")
+BALANCE_LINE = re.compile(r"💵[ \t]*([0-9][0-9\s\u00a0\u202f.,']*)")
 
 
 class AutoPayError(Exception):
@@ -52,6 +51,30 @@ class ActiveExists(AutoPayError):
     def __init__(self, topup):
         super().__init__("У вас уже есть активное автопополнение.")
         self.topup = topup
+
+
+def _norm_bot(value):
+    return str(value or "").strip().lstrip("@").lower()
+
+
+def _source_bots_map():
+    mapping = {}
+    uz_bot = _norm_bot(getattr(config, "AUTO_UZCARD_BOT", ""))
+    hu_bot = _norm_bot(getattr(config, "AUTO_HUMO_BOT", ""))
+    if uz_bot:
+        mapping[uz_bot] = "UZCARD"
+    if hu_bot:
+        mapping[hu_bot] = "HUMO"
+    return mapping
+
+
+def _bot_for_source(source):
+    src = str(source or "").strip().upper()
+    if src == "UZCARD":
+        return getattr(config, "AUTO_UZCARD_BOT", "") or "CardXabarBot"
+    if src == "HUMO":
+        return getattr(config, "AUTO_HUMO_BOT", "") or "HUMO"
+    return src
 
 
 def _money(value):
@@ -146,9 +169,6 @@ def init():
         )
         """
     )
-    # Additive migration: preserve every existing request and backfill its
-    # transfer amount with the original amount. Existing balances/history are
-    # not touched.
     if "transfer_amount_uzs" not in db._columns("auto_topups"):
         db.execute("ALTER TABLE auto_topups ADD COLUMN transfer_amount_uzs INTEGER")
     db.execute(
@@ -220,13 +240,15 @@ def card():
     enabled = (db.get_setting("auto_enabled") or ("1" if config.AUTO_TOPUP_ENABLED else "0")) == "1"
     if not enabled or card_type not in CARD_TYPES or len(number) < 16:
         return None
+    bots = _source_bots_map()
+    bot_name = next((name for name, kind in bots.items() if kind == card_type), _bot_for_source(card_type))
     return {
         "type": card_type,
         "number": number,
         "pretty": group_card(number),
         "last4": number[-4:],
         "holder": holder,
-        "bot": next(name for name, kind in SOURCE_BOTS.items() if kind == card_type),
+        "bot": bot_name,
     }
 
 
@@ -249,7 +271,7 @@ def set_card(admin_id, card_type, number, holder):
     _journal("💳 Avto to‘ldirish kartasi ulandi", lines=(
         f"Karta: {card_type} *{number[-4:]}",
         f"Egasi: {h(holder or '—')}",
-        f"Kutilayotgan bot: @{config.AUTO_UZCARD_BOT if card_type == 'UZCARD' else config.AUTO_HUMO_BOT}",
+        f"Kutilayotgan bot: @{h(_bot_for_source(card_type))}",
         f"Admin: <code>{int(admin_id)}</code>",
     ))
     return card()
@@ -316,9 +338,6 @@ def _transfer_amount_taken(amount, now):
 
 
 def _make_transfer_amount(amount, now):
-    # A small random suffix distinguishes otherwise identical bank transfers.
-    # Check the grace window too, so a late bank notification cannot match a
-    # newly-created request with the same transfer amount.
     for _ in range(200):
         candidate = int(amount) + secrets.randbelow(99) + 1
         if not _transfer_amount_taken(candidate, now):
@@ -488,14 +507,32 @@ def cancel(topup_id, user_id):
 
 
 def source_type(username):
-    return SOURCE_BOTS.get(str(username or "").strip().lstrip("@").lower(), "")
+    return _source_bots_map().get(_norm_bot(username), "")
 
 
 def _clean_amount(raw):
-    text = re.sub(r"[\s  ']", "", str(raw or "")).rstrip(".,")
+    text = re.sub(r"[\s\u00a0\u202f']", "", str(raw or "")).rstrip(".,")
     text = re.sub(r"[.,]\d{1,2}$", "", text)
     digits = re.sub(r"\D", "", text)
     return int(digits) if digits else 0
+
+
+def _parse_tx_datetime(raw_time):
+    value = " ".join(str(raw_time or "").split())
+    if not value:
+        return None
+    for fmt in (
+        "%d.%m.%y %H:%M:%S",
+        "%d.%m.%y %H:%M",
+        "%d.%m.%Y %H:%M:%S",
+        "%d.%m.%Y %H:%M",
+    ):
+        try:
+            dt = datetime.strptime(value, fmt)
+            return dt.replace(tzinfo=TASHKENT).astimezone(timezone.utc)
+        except ValueError:
+            continue
+    return None
 
 
 def parse(text):
@@ -511,6 +548,7 @@ def parse(text):
             amount = _clean_amount(money.group(1))
     if amount <= 0:
         return None
+
     last4 = ""
     line = CARD_LINE.search(body)
     scope = line.group(0) if line else body
@@ -520,7 +558,33 @@ def parse(text):
     elif line:
         found = DIGITS4.findall(scope)
         last4 = found[-1] if found else ""
-    return {"amount": amount, "last4": last4}
+
+    lines = [ln.strip() for ln in body.splitlines() if ln.strip()]
+    operation = ""
+    if lines:
+        first = lines[0]
+        if any(ch.isalpha() for ch in first) and not first.startswith(("➕", "💳", "📍", "🕓", "💵")):
+            operation = re.sub(r"^[^\wА-Яа-яЁёЎўҚқҒғҲҳ]+\s*", "", first).strip()
+
+    reason_match = REASON_LINE.search(body)
+    reason = reason_match.group(1).strip() if reason_match else ""
+
+    time_match = TIME_LINE.search(body)
+    tx_time_raw = time_match.group(1).strip() if time_match else ""
+    tx_dt_utc = _parse_tx_datetime(tx_time_raw)
+
+    bal_match = BALANCE_LINE.search(body)
+    balance_after = _clean_amount(bal_match.group(1)) if bal_match else None
+
+    return {
+        "amount": amount,
+        "last4": last4,
+        "operation": operation,
+        "reason": reason,
+        "tx_time": tx_time_raw,
+        "tx_dt_utc": tx_dt_utc,
+        "balance_after": balance_after,
+    }
 
 
 def remember_connection(connection_id, owner_id, enabled):
@@ -547,103 +611,56 @@ def connection_owner(connection_id):
     return {"owner_id": int(row["owner_id"]), "enabled": bool(int(row["enabled"]))}
 
 
-def _find(amount, card_type, last4, now):
+def _find_candidate_topup(amount, card_type, last4, now, tx_dt_utc=None):
     now_iso = _iso(now)
     grace_iso = _iso(now - timedelta(seconds=GRACE_SEC))
     card_rule = " AND card_last4 = ?" if last4 else ""
     tail = (last4,) if last4 else ()
-    row = db.fetchone(
+
+    rows = db.fetchall(
         f"""
         SELECT * FROM auto_topups
-        WHERE status = 'pending' AND transfer_amount_uzs = ? AND card_type = ?
+        WHERE (transfer_amount_uzs = ? OR amount_uzs = ?)
+          AND card_type = ?
+          AND status IN ('pending', 'expired')
           AND expires_at > ?{card_rule}
-        ORDER BY id LIMIT 1
+        ORDER BY id DESC
         """,
-        (amount, card_type, now_iso, *tail),
+        (int(amount), int(amount), card_type, grace_iso, *tail),
     )
-    if row is not None:
+
+    for raw_row in rows:
+        row = _row(raw_row)
+        if not row:
+            continue
+        if tx_dt_utc is not None:
+            try:
+                created_dt = datetime.fromisoformat(str(row["created_at"]))
+                expires_dt = datetime.fromisoformat(str(row["expires_at"])) + timedelta(seconds=GRACE_SEC)
+                # Отсекаем уведомления, появившиеся заметно раньше создания заявки
+                # или позже окна оплаты + grace.
+                if tx_dt_utc < (created_dt - timedelta(seconds=60)):
+                    continue
+                if tx_dt_utc > expires_dt:
+                    continue
+            except ValueError:
+                pass
+        if str(row.get("status")) == "pending" and str(row.get("expires_at")) > now_iso:
+            return row
         return row
-    return db.fetchone(
-        f"""
-        SELECT * FROM auto_topups
-        WHERE status IN ('pending', 'expired') AND transfer_amount_uzs = ? AND card_type = ?
-          AND expires_at <= ? AND expires_at > ?{card_rule}
-        ORDER BY expires_at DESC LIMIT 1
-        """,
-        (amount, card_type, now_iso, grace_iso, *tail),
-    )
+    return None
 
 
-def _credit(topup, event_key, now_iso):
-    topup_id = int(topup["id"])
-    user_id = int(topup["user_id"])
-    amount = int(topup["amount_uzs"])
-    claimed = db.execute(
-        """
-        UPDATE auto_topups
-        SET status = 'paid', paid_at = ?, closed_at = ?, event_key = ?, notified = 1
-        WHERE id = ? AND status IN ('pending', 'expired')
-        """,
-        (now_iso, now_iso, event_key, topup_id),
-    )
-    if claimed.rowcount != 1:
-        return None
-    db.execute(
-        "INSERT OR IGNORE INTO wallets (user_id, balance_uzs, bonus_uzs, updated_at) VALUES (?, 0, 0, ?)",
-        (user_id, now_iso),
-    )
-    wallet = db.fetchone("SELECT * FROM wallets WHERE user_id = ?", (user_id,))
-    balance_after = int(wallet["balance_uzs"]) + amount
-    bonus_after = int(wallet["bonus_uzs"])
-    db.execute(
-        "UPDATE wallets SET balance_uzs = ?, updated_at = ? WHERE user_id = ?",
-        (balance_after, now_iso, user_id),
-    )
-    db.execute(
-        """
-        INSERT INTO wallet_transactions (
-            user_id, transaction_type, amount_uzs, balance_delta, bonus_delta,
-            balance_after, bonus_after, reference_type, reference_id, description, created_at
-        )
-        VALUES (?, 'topup', ?, ?, 0, ?, ?, 'auto_topup', ?, ?, ?)
-        """,
-        (
-            user_id,
-            amount,
-            amount,
-            balance_after,
-            bonus_after,
-            str(topup_id),
-            f"Автопополнение #{topup_id}",
-            now_iso,
-        ),
-    )
-    paid = _row(db.fetchone("SELECT * FROM auto_topups WHERE id = ?", (topup_id,)))
-    paid["balance_after"] = balance_after
-    return paid
-
-
-def _known_card(source, last4, target):
-    if target and target["type"] == source and (not last4 or last4 == target["last4"]):
-        return True
-    if not last4:
-        return False
-    return db.fetchone(
-        "SELECT id FROM auto_topups WHERE card_type = ? AND card_last4 = ? LIMIT 1",
-        (source, last4),
-    ) is not None
-
-
-def settle(source, amount, last4, event_key):
+def settle(source, amount, last4, event_key, parsed=None):
     """
-    Безопасный режим: уведомление банка регистрируется, но само по себе
-    не является достаточным подтверждением конкретного платежа.
-
-    До подключения проверенного банковского идентификатора транзакции
-    автоматическое зачисление отключено. Баланс изменяется только через
-    существующий процесс ручного подтверждения администратора.
+    Регистрация банковского уведомления со сверкой времени заявки и деталей
+    операции. Баланс автоматически не изменяется.
     """
-    now_iso = _iso(_utc())
+    parsed = parsed or {}
+    now = _utc()
+    now_iso = _iso(now)
+    tx_dt_utc = parsed.get("tx_dt_utc")
+
     with db.transaction():
         fresh = db.execute(
             """
@@ -657,17 +674,57 @@ def settle(source, amount, last4, event_key):
         if fresh.rowcount != 1:
             return {"result": "duplicate"}
 
+        candidate = _find_candidate_topup(amount, source, last4, now, tx_dt_utc=tx_dt_utc)
+        topup_id = int(candidate["id"]) if candidate else None
+
+        if topup_id is not None:
+            db.execute(
+                "UPDATE auto_payment_events SET topup_id = ? WHERE event_key = ?",
+                (topup_id, event_key),
+            )
+
+    time_ok = True
+    if candidate and tx_dt_utc is not None:
+        try:
+            created_dt = datetime.fromisoformat(str(candidate["created_at"]))
+            expires_dt = datetime.fromisoformat(str(candidate["expires_at"])) + timedelta(seconds=GRACE_SEC)
+            time_ok = (created_dt - timedelta(seconds=60)) <= tx_dt_utc <= expires_dt
+        except ValueError:
+            time_ok = True
+
     logger.warning(
-        "Автоплатёж требует ручной проверки: source=%s amount=%s last4=%s",
-        source, amount, last4 or "????",
+        "Уведомление по автопополнению зарегистрировано: source=%s amount=%s last4=%s topup_id=%s time_ok=%s",
+        source,
+        amount,
+        last4 or "????",
+        topup_id,
+        time_ok,
     )
-    _journal("⚠️ Поступление требует ручной проверки", lines=(
-        f"Источник: @{config.AUTO_UZCARD_BOT if source == 'UZCARD' else config.AUTO_HUMO_BOT}",
+
+    journal_lines = [
+        f"Источник: @{h(_bot_for_source(source))}",
         f"Сумма: <b>{_money(amount)}</b>",
         f"Карта: *{h(last4 or '????')}",
-        "Баланс автоматически не изменён.",
-    ))
-    return {"result": "manual_review"}
+    ]
+    if candidate:
+        journal_lines.append(f"Кандидат-заявка: <b>#{topup_id}</b> · {_who(candidate['user_id'])}")
+    if parsed.get("operation"):
+        journal_lines.append(f"Операция: {h(parsed['operation'])}")
+    if parsed.get("reason"):
+        journal_lines.append(f"Причина / источник: {h(parsed['reason'])}")
+    if parsed.get("tx_time"):
+        journal_lines.append(f"Время уведомления: <code>{h(parsed['tx_time'])}</code> ({'в окне' if time_ok else 'вне окна'})")
+    if parsed.get("balance_after") is not None:
+        journal_lines.append(f"Остаток на карте: <b>{_money(parsed['balance_after'])}</b>")
+    journal_lines.append("Баланс автоматически не изменён.")
+
+    _journal("⚠️ Уведомление по автопополнению", topup=candidate, lines=journal_lines)
+
+    return {
+        "result": "manual_review",
+        "topup": candidate,
+        "time_ok": time_ok,
+    }
 
 
 def stats():
@@ -684,4 +741,4 @@ def stats():
         "pending": int(row["pending"] or 0) if row else 0,
         "paid": int(row["paid"] or 0) if row else 0,
         "paid_uzs": int(row["paid_uzs"] or 0) if row else 0,
-  }
+    }
