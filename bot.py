@@ -2783,62 +2783,30 @@ def business_connection_status_handler(connection):
 
 @bot.business_message_handler(func=_is_autopay_source, content_types=["text"])
 def autopay_business_handler(message):
-    if not _business_owner_allowed(message.business_connection_id):
-        logger.warning("Уведомление от постороннего Business-аккаунта пропущено")
+    sender_username = getattr(getattr(message, "from_user", None), "username", None)
+    conn_id = getattr(message, "business_connection_id", None)
+    text_preview = (message.text or "")[:200]
+
+    logger.info(
+        "[DIAG] business_message: conn_id=%s chat_id=%s msg_id=%s from=@%s text=%r",
+        conn_id,
+        getattr(getattr(message, "chat", None), "id", None),
+        getattr(message, "message_id", None),
+        sender_username,
+        text_preview,
+    )
+
+    allowed = _business_owner_allowed(conn_id)
+    logger.info("[DIAG] _business_owner_allowed(%s) -> %s", conn_id, allowed)
+    if not allowed:
+        logger.warning("[DIAG] Отсечено по проверке владельца Business")
         return
-    source = autopay.source_type(message.from_user.username)
+
+    source = autopay.source_type(sender_username)
+    logger.info("[DIAG] source_type(@%s) -> %r", sender_username, source)
+
     parsed = autopay.parse(message.text)
-    if not parsed:
-        return
-    event_key = f"{message.business_connection_id}:{message.chat.id}:{message.message_id}"
-    outcome = autopay.settle(source, parsed["amount"], parsed["last4"], event_key)
-    if outcome["result"] == "matched":
-        topup = outcome["topup"]
-        user_id = int(topup["user_id"])
-        if topup.get("channel") == "bot":
-            _close_auto_message(topup, "paid_short")
-        notify(
-            user_id,
-            at(
-                user_id,
-                "paid",
-                id=topup["id"],
-                amount=uzs(topup["amount_uzs"]),
-                balance=uzs(topup["balance_after"]),
-            ),
-        )
-        try:
-            award_referral_bonus(
-                user_id,
-                "first_topup",
-                500,
-                "Бонус за первое пополнение приглашённого пользователя",
-            )
-        except Exception:
-            logger.exception("Не удалось начислить реферальный бонус за автопополнение")
-        notify_admins(
-            "<b>⚡ Автопополнение зачислено</b>\n\n"
-            f"Заявка: №{topup['id']}\n"
-            f"Пользователь: <code>{user_id}</code>\n"
-            f"Сумма: <b>{uzs(topup['amount_uzs'])}</b>\n"
-            f"Карта: {h(source)} *{h(parsed['last4'] or topup['card_last4'])}"
-        )
-    elif outcome["result"] == "manual_review":
-        notify_admins(
-            "<b>🟠 Поступление ожидает ручной проверки</b>\n\n"
-            f"Сумма: <b>{uzs(parsed['amount'])}</b>\n"
-            f"Источник: {h(source)}\n"
-            f"Карта: *{h(parsed['last4'] or '????')}\n"
-            f"Событие: <code>{h(event_key)}</code>\n\n"
-            "Уведомление зарегистрировано, но баланс автоматически не изменён. Сверьте платёж с банковской операцией и заявкой."
-        )
-    elif outcome["result"] == "unmatched":
-        notify_admins(
-            "<b>⚠️ Поступление без заявки</b>\n\n"
-            f"Сумма: <b>{uzs(parsed['amount'])}</b>\n"
-            f"Карта: {h(source)} *{h(parsed['last4'] or '????')}\n\n"
-            "Подходящая активная заявка не найдена. Проверьте платёж и при необходимости пополните баланс вручную."
-        )
+    logger.info("[DIAG] autopay.parse(...) -> %r", parsed)
 
 
 def _subscription_guard_update(update):
@@ -3190,4 +3158,4 @@ if __name__ == "__main__":
         port=8080,
         debug=False,
         threaded=True,
-)
+    )
