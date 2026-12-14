@@ -2747,6 +2747,127 @@ def successful_payment_handler(message):
         )
 
 
+def _ensure_user_blocked_column():
+    try:
+        cols = {str(r["name"]) for r in db.fetchall("PRAGMA table_info(users)")}
+        if cols and "is_blocked" not in cols:
+            db.execute("ALTER TABLE users ADD COLUMN is_blocked INTEGER NOT NULL DEFAULT 0")
+    except Exception:
+        logger.exception("Не удалось проверить колонку is_blocked в users")
+
+
+try:
+    _ensure_user_blocked_column()
+except Exception:
+    pass
+
+
+def _block_user_by_admin(admin_id, target_user_id):
+    target_user_id = int(target_user_id)
+    with db.transaction():
+        db.execute(
+            "INSERT OR IGNORE INTO users (telegram_id, first_name) VALUES (?, '')",
+            (target_user_id,),
+        )
+        db.execute(
+            "UPDATE users SET is_blocked = 1 WHERE telegram_id = ?",
+            (target_user_id,),
+        )
+    try:
+        db.record_admin_action(
+            admin_id,
+            "user_block",
+            "user",
+            str(target_user_id),
+            {"reason": "autopay_alert"},
+        )
+    except Exception:
+        logger.exception("Не удалось записать действие админа при блокировке %s", target_user_id)
+
+
+def _block_button_keyboard(target_user_id):
+    return kb([[
+        btn("🚫 Заблокировать", f"apblock:ask:{int(target_user_id)}"),
+    ]])
+
+
+def _confirm_block_keyboard(target_user_id):
+    return kb([[
+        btn("✅ Да, заблокировать", f"apblock:yes:{int(target_user_id)}"),
+        btn("❌ Отмена", f"apblock:no:{int(target_user_id)}"),
+    ]])
+
+
+@bot.callback_query_handler(
+    func=lambda c: bool(c.data) and c.data.startswith("apblock:")
+)
+def autopay_block_callback(call):
+    if not is_admin(call.from_user.id):
+        safe_answer(call.id, "Доступ запрещён", True)
+        return
+
+    try:
+        _, step, raw_uid = call.data.split(":", 2)
+        target_user_id = int(raw_uid)
+
+        if target_user_id in config.ADMIN_IDS:
+            safe_answer(call.id, "Администратора заблокировать нельзя", True)
+            return
+
+        if step == "ask":
+            base_text = ((call.message.html_text or call.message.text or "") if call.message else "")
+            prompt_text = (
+                f"{base_text}\n\n"
+                f"⚠️ <b>Вы уверены, что хотите заблокировать данного пользователя "
+                f"(<code>{target_user_id}</code>)?</b>"
+            ).strip()
+            if call.message:
+                bot.edit_message_text(
+                    text=prompt_text,
+                    chat_id=call.message.chat.id,
+                    message_id=call.message.message_id,
+                    reply_markup=_confirm_block_keyboard(target_user_id),
+                )
+            safe_answer(call.id, "Подтвердите блокировку")
+            return
+
+        if step == "no":
+            raw_text = ((call.message.html_text or call.message.text or "") if call.message else "")
+            cleaned_text = raw_text.split("\n\n⚠️ <b>Вы уверены")[0]
+            if call.message:
+                bot.edit_message_text(
+                    text=cleaned_text,
+                    chat_id=call.message.chat.id,
+                    message_id=call.message.message_id,
+                    reply_markup=_block_button_keyboard(target_user_id),
+                )
+            safe_answer(call.id, "Блокировка отменена")
+            return
+
+        if step == "yes":
+            _block_user_by_admin(call.from_user.id, target_user_id)
+            raw_text = ((call.message.html_text or call.message.text or "") if call.message else "")
+            cleaned_text = raw_text.split("\n\n⚠️ <b>Вы уверены")[0]
+            final_text = (
+                f"{cleaned_text}\n\n"
+                f"🚫 <b>Пользователь <code>{target_user_id}</code> заблокирован.</b>"
+            ).strip()
+            if call.message:
+                bot.edit_message_text(
+                    text=final_text,
+                    chat_id=call.message.chat.id,
+                    message_id=call.message.message_id,
+                )
+            safe_answer(call.id, "Пользователь заблокирован")
+            return
+
+        safe_answer(call.id, "Неизвестное действие", True)
+
+    except Exception:
+        logger.exception("Ошибка обработки кнопки блокировки")
+        safe_answer(call.id, "Не удалось выполнить действие", True)
+
+
 def _business_owner_allowed(connection_id):
     info = autopay.connection_owner(connection_id)
     if info is None:
@@ -2785,7 +2906,6 @@ def business_connection_status_handler(connection):
 def autopay_business_handler(message):
     sender_username = getattr(getattr(message, "from_user", None), "username", None)
     conn_id = getattr(message, "business_connection_id", None)
-    text_preview = (message.text or "")[:200]
 
     logger.info(
         "[DIAG] business_message: conn_id=%s chat_id=%s msg_id=%s from=@%s text=%r",
@@ -2793,7 +2913,7 @@ def autopay_business_handler(message):
         getattr(getattr(message, "chat", None), "id", None),
         getattr(message, "message_id", None),
         sender_username,
-        text_preview,
+        (message.text or "")[:200],
     )
 
     allowed = _business_owner_allowed(conn_id)
@@ -2807,6 +2927,49 @@ def autopay_business_handler(message):
 
     parsed = autopay.parse(message.text)
     logger.info("[DIAG] autopay.parse(...) -> %r", parsed)
+    if not parsed:
+        return
+
+    event_key = f"{conn_id}:{message.chat.id}:{message.message_id}"
+    outcome = autopay.settle(
+        source,
+        parsed["amount"],
+        parsed.get("last4") or "",
+        event_key,
+        parsed=parsed,
+    )
+    if outcome.get("result") == "duplicate":
+        return
+
+    matched_topup = outcome.get("topup")
+    candidate_user_id = (
+        int(matched_topup["user_id"])
+        if matched_topup and matched_topup.get("user_id")
+        else None
+    )
+
+    details_lines = [
+        "<b>⚡ Поступление по автопополнению</b>",
+        f"Сумма: <b>{uzs(parsed['amount'])}</b>",
+        f"Карта: {h(source)} *{h(parsed.get('last4') or '????')}",
+    ]
+    if parsed.get("operation"):
+        details_lines.append(f"Операция: {h(parsed['operation'])}")
+    if parsed.get("reason"):
+        details_lines.append(f"Причина / источник: {h(parsed['reason'])}")
+    if parsed.get("tx_time"):
+        ok_label = "в окне заявки" if outcome.get("time_ok", True) else "вне окна заявки"
+        details_lines.append(f"Время уведомления: <code>{h(parsed['tx_time'])}</code> ({ok_label})")
+    if parsed.get("balance_after") is not None:
+        details_lines.append(f"Остаток на карте: <b>{uzs(parsed['balance_after'])}</b>")
+    if matched_topup and matched_topup.get("id"):
+        details_lines.append(f"Заявка-кандидат: <b>#{int(matched_topup['id'])}</b>")
+    if candidate_user_id:
+        details_lines.append(f"Пользователь: <code>{candidate_user_id}</code>")
+    details_lines.append("Баланс изменяется только после проверки по правилам сервиса.")
+
+    markup = _block_button_keyboard(candidate_user_id) if candidate_user_id else None
+    notify_admins("\n".join(details_lines), reply_markup=markup)
 
 
 def _subscription_guard_update(update):
