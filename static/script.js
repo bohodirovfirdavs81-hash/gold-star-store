@@ -2024,9 +2024,8 @@ if (orderId != null) {
         <div class="atp-float">
           <div class="atp-card3d atp-card-${kind}">
             <div class="atp-card-top">
-              <span class="atp-chip"></span>
-              <span class="atp-wave"><i></i><i></i><i></i></span>
-              <span class="atp-card-brand">${escapeHTML(type)}</span>
+              <span class="atp-card-network">${escapeHTML(type === "HUMO" ? "HUMO" : "UZCARD")}</span>
+              <span class="atp-card-brand">GOLD STAR</span>
             </div>
             ${body}
             <span class="atp-shine"></span>
@@ -2221,18 +2220,29 @@ if (orderId != null) {
     openModal(t("Автопополнение") + " #" + data.id, `
       <div class="atp-sheet atp-invoice">
         ${cardFace(type, `
-          <div class="atp-card-number">${escapeHTML(number)}</div>
-          <div class="atp-card-bottom"><span>${escapeHTML(holder || "GOLD STAR")}</span><span>${money(transferAmount)} ${escapeHTML(t("сум"))}</span></div>
+          <div class="atp-card-number-row">
+            <div class="atp-card-number">${escapeHTML(number.replace(/(\d{4})(?=\d)/g, "$1 ").trim())}</div>
+            <button class="atp-copy-icon" id="atpCopyCard" type="button" aria-label="Скопировать карту">⧉</button>
+          </div>
+          <div class="atp-card-bottom">
+            <span class="atp-card-holder">
+              <small>ПОЛУЧАТЕЛЬ</small>
+              <b>${escapeHTML(holder || "Firdavs B.")}</b>
+            </span>
+            <span>GOLD STAR</span>
+          </div>
         `)}
         <div class="atp-pay-grid">
-          <div class="atp-pay-row">
-            <div><small>${escapeHTML(t("Точная сумма"))}</small><b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b></div>
-            <div><small>${escapeHTML(t("К зачислению"))}</small><b>${money(amount)} <span>${escapeHTML(t("сум"))}</span></b></div>
-            <button class="topup-copy-amount" id="atpCopyAmount" type="button">${escapeHTML(t("Скопировать"))}</button>
+          <div class="atp-pay-row atp-amount-row">
+            <div>
+              <small>ПЕРЕВЕДИТЕ РОВНО ЭТУ СУММУ</small>
+              <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b>
+            </div>
+            <button class="atp-copy-icon" id="atpCopyAmount" type="button" aria-label="Скопировать сумму">⧉</button>
           </div>
-          <div class="atp-pay-row">
-            <div><small>${escapeHTML(type)} · ${escapeHTML(t("Номер карты"))}</small><b class="atp-mono">${escapeHTML(number)}</b></div>
-            <button class="topup-copy-button" id="atpCopyCard" type="button">${escapeHTML(t("Скопировать"))}</button>
+          <div class="atp-credit-row">
+            <small>НА БАЛАНС ПОСТУПИТ РОВНО</small>
+            <b>${money(amount)} ${escapeHTML(t("сум"))}</b>
           </div>
         </div>
         <div class="atp-timer" id="atpTimer">
@@ -2259,8 +2269,8 @@ if (orderId != null) {
     autoState.deadline = Date.now() + Number(data.seconds_left || 0) * 1000;
 
     bindCardTilt($("#atpStage"));
-    $("#atpCopyAmount")?.addEventListener("click", () => copyText(transferAmount, "Сумма скопирована."));
-    $("#atpCopyCard")?.addEventListener("click", () => copyText(digitsOf(number), "Номер карты скопирован."));
+    $("#atpCopyAmount")?.addEventListener("click", () => copyText(transferAmount, ""));
+    $("#atpCopyCard")?.addEventListener("click", () => copyText(digitsOf(number), ""));
 
     const bar = $("#atpRingBar");
     const clock = $("#atpClock");
@@ -2270,7 +2280,7 @@ if (orderId != null) {
       const left = Math.max(0, Math.ceil((autoState.deadline - Date.now()) / 1000));
       if (clock) clock.textContent = clockText(left);
       if (bar) bar.style.strokeDashoffset = (circle * (1 - left / autoState.total)).toFixed(2);
-      timerBox?.classList.toggle("is-urgent", left <= 30);
+     ", left <= 30);
       if (left <= 0) {
         clearInterval(autoState.timer);
         autoState.timer = 0;
