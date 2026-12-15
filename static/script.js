@@ -441,10 +441,24 @@ if (languageButton) {
   }
 
   let translationObserver = null;
+  let translationTimer = null;
+
   function observeDynamicTranslations() {
     if (translationObserver || !document.body) return;
-    translationObserver = new MutationObserver(() => translateStaticDOM());
-    translationObserver.observe(document.body, { childList: true, subtree: true });
+
+    translationObserver = new MutationObserver(() => {
+      if (translationTimer) return;
+
+      translationTimer = setTimeout(() => {
+        translationTimer = null;
+        translateStaticDOM();
+      }, 300);
+    });
+
+    translationObserver.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
   }
 
   function setLanguage(language) {
