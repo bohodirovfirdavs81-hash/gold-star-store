@@ -421,12 +421,17 @@
     document.documentElement.lang = state.language;
 
     const languageButton = $("#languageButton");
-    if (languageButton) {
-      const language = LANGUAGES[state.language];
-      languageButton.textContent = "🌐 " + language.short;
-      languageButton.setAttribute("aria-label", t("Язык интерфейса"));
-      languageButton.setAttribute("title", t("Язык интерфейса"));
-    }
+if (languageButton) {
+  const language = LANGUAGES[state.language];
+  const languageText = "🌐 " + language.short;
+
+  if (languageButton.textContent !== languageText) {
+    languageButton.textContent = languageText;
+  }
+
+  languageButton.setAttribute("aria-label", t("Язык интерфейса"));
+  languageButton.setAttribute("title", t("Язык интерфейса"));
+}
 
     const supportButton = $("#supportButton");
     if (supportButton) {
