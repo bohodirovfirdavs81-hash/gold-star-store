@@ -19,6 +19,7 @@ import shop
 import payments
 import admin
 import autopay
+import tolovapi_service
 import paystars
 
 
@@ -880,7 +881,16 @@ def me():
             order_stats["completed_orders"] or 0
         )
 
+    preference = db.q_one(
+        "SELECT language_code FROM user_preferences WHERE user_id = ?",
+        (user_id,),
+    )
+    saved_language = str((preference or {}).get("language_code") or "")
+    if saved_language not in ("ru", "uz", "en"):
+        saved_language = ""
+
     return success({
+        "language_code": saved_language,
         "brand": getattr(
             config,
             "BRAND",
@@ -907,6 +917,25 @@ def me():
             ),
         },
     })
+
+
+@api.post("/language")
+@require_telegram_user
+def save_language():
+    language_code = str(_body().get("language_code") or "").strip().lower()
+    if language_code not in ("ru", "uz", "en"):
+        return error("Неизвестный язык", 400)
+    db.execute(
+        """
+        INSERT INTO user_preferences (user_id, language_code, updated_at)
+        VALUES (?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(user_id) DO UPDATE SET
+            language_code = excluded.language_code,
+            updated_at = CURRENT_TIMESTAMP
+        """,
+        (_user_id(), language_code),
+    )
+    return success({"language_code": language_code})
 
 
 @api.get("/recipients/<username>")
@@ -1344,14 +1373,23 @@ def cancel_topup(topup_id):
 @api.get("/auto-topups/config")
 @require_telegram_user
 def auto_topup_config():
-    target = autopay.card()
+    enabled = bool(tolovapi_service.SHOP_ID and tolovapi_service.SHOP_KEY)
+    active = None
+    if enabled:
+        row = db.fetchone("SELECT order_id FROM tolovapi_orders WHERE user_id = ? AND status IN ('creating','pending') ORDER BY created_at DESC LIMIT 1", (_user_id(),))
+        if row:
+            try:
+                active = tolovapi_service.get_order(row["order_id"], _user_id())
+            except tolovapi_service.TolovApiError:
+                logger.exception("Не удалось обновить активный платёж TolovAPI")
+                active = tolovapi_service.get_order(row["order_id"], _user_id(), refresh=False)
     return success({
-        "enabled": bool(target),
-        "card_type": target["type"] if target else "",
-        "window_sec": autopay.WINDOW_SEC,
+        "enabled": enabled,
+        "card_type": "BANK",
+        "window_sec": tolovapi_service.WINDOW_SEC,
         "minimum": int(config.TOPUP_MIN_UZS),
         "maximum": int(config.TOPUP_MAX_UZS),
-        "active": autopay.public(autopay.active(_user_id())),
+        "active": active,
     })
 
 
@@ -1363,52 +1401,49 @@ def auto_topup_create():
         return error("Слишком много попыток. Подождите минуту.", 429)
     try:
         amount = _positive_int(_body().get("amount_uzs"), "amount")
-        topup = autopay.create(user_id, amount, "app")
-        return success(autopay.public(topup), "Автопополнение создано", 201)
-    except autopay.AmountBusy as busy:
-        return jsonify({
-            "ok": False,
-            "code": "amount_busy",
-            "error": str(busy),
-            "suggestions": busy.suggestions,
-        }), 409
-    except autopay.ActiveExists as exists:
-        return jsonify({
-            "ok": False,
-            "code": "active_exists",
-            "error": str(exists),
-            "data": autopay.public(exists.topup),
-        }), 409
-    except (autopay.AutoPayError, ValueError) as exc:
+        if not config.TOPUP_MIN_UZS <= amount <= config.TOPUP_MAX_UZS:
+            return error("Сумма пополнения вне допустимого диапазона.", 400)
+        data, existing = tolovapi_service.create_order(user_id, amount)
+        return success(data, "Активная заявка" if existing else "Заявка TolovAPI создана", 200 if existing else 201)
+    except tolovapi_service.TolovApiError as exc:
+        if exc.error_code == "amount_busy":
+            return jsonify({"ok": False, "code": "amount_busy", "error": str(exc),
+                            "suggestions": [exc.suggested_amount] if exc.suggested_amount else []}), 409
+        if exc.error_code == "network_error":
+            return error(str(exc), 503)
+        return error(str(exc), 400)
+    except (ValueError, TypeError) as exc:
         return error(str(exc), 400)
     except Exception:
-        logger.exception("Ошибка создания автопополнения")
-        return error("Не удалось создать автопополнение. Попробуйте позже.", 500)
+        logger.exception("Ошибка создания платежа TolovAPI")
+        return error("Не удалось создать автопополнение. Проверьте активную заявку или обратитесь в поддержку.", 500)
 
 
-@api.get("/auto-topups/<int:topup_id>")
+@api.get("/auto-topups/<string:topup_id>")
 @require_telegram_user
 def auto_topup_details(topup_id):
-    topup = autopay.get(topup_id, _user_id())
-    if not topup:
-        return error("Заявка не найдена", 404)
-    data = autopay.public(topup)
-    if topup["status"] == "paid":
-        wallet = db.get_wallet(_user_id())
-        data["balance_uzs"] = int(wallet["balance_uzs"]) if wallet else 0
-    return success(data)
+    try:
+        data = tolovapi_service.get_order(topup_id, _user_id())
+        if not data:
+            return error("Заявка не найдена", 404)
+        if data["status"] == "paid":
+            wallet = db.get_wallet(_user_id())
+            data["balance_uzs"] = int(wallet["balance_uzs"]) if wallet else 0
+        return success(data)
+    except tolovapi_service.TolovApiError as exc:
+        return error(str(exc), 502)
 
 
-@api.post("/auto-topups/<int:topup_id>/cancel")
+@api.post("/auto-topups/<string:topup_id>/cancel")
 @require_telegram_user
 def auto_topup_cancel(topup_id):
     try:
-        return success(autopay.public(autopay.cancel(topup_id, _user_id())), "Заявка отменена")
-    except autopay.AutoPayError as exc:
+        return success(tolovapi_service.cancel_order(topup_id, _user_id()), "Заявка отменена")
+    except tolovapi_service.TolovApiError as exc:
         return error(str(exc), 400)
     except Exception:
-        logger.exception("Ошибка отмены автопополнения #%s", topup_id)
-        return error("Не удалось отменить заявку. Попробуйте позже.", 500)
+        logger.exception("Ошибка отмены платежа TolovAPI #%s", topup_id)
+        return error("Не удалось отменить заявку. Проверьте её статус позже.", 500)
 
 
 def _admin_api_guard(action: str):
