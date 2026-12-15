@@ -358,6 +358,31 @@
     "Не удалось отменить заявку.": "Could not cancel the request."
   });
 
+  Object.assign(TRANSLATIONS.uz, {
+    "Пополнение баланса": "Balansni to‘ldirish",
+    "Сумма пополнения, сум": "To‘ldirish summasi, so‘m",
+    "Создать заявку": "Ariza yaratish",
+    "Заявка создана": "Ariza yaratildi",
+    "Быстрый выбор суммы": "Summani tez tanlash",
+    "Это заявка на ручное пополнение.": "Bu qo‘lda to‘ldirish uchun ariza.",
+    "Баланс зачисляется после проверки оплаты.": "To‘lov tekshirilgach balans to‘ldiriladi.",
+    "Язык интерфейса": "Interfeys tili",
+    "Выберите язык приложения:": "Ilova tilini tanlang:",
+    "Понятно": "Tushunarli"
+  });
+  Object.assign(TRANSLATIONS.en, {
+    "Пополнение баланса": "Balance top-up",
+    "Сумма пополнения, сум": "Top-up amount, UZS",
+    "Создать заявку": "Create request",
+    "Заявка создана": "Request created",
+    "Быстрый выбор суммы": "Quick amount selection",
+    "Это заявка на ручное пополнение.": "This is a manual top-up request.",
+    "Баланс зачисляется после проверки оплаты.": "The balance is credited after payment verification.",
+    "Язык интерфейса": "Interface language",
+    "Выберите язык приложения:": "Choose your app language:",
+    "Понятно": "Got it"
+  });
+
   function t(text) {
     const value = String(text ?? "");
     return TRANSLATIONS[state.language]?.[value] || value;
@@ -374,7 +399,6 @@
 
       if (!parent ||
           ["SCRIPT", "STYLE"].includes(parent.tagName) ||
-          parent.closest("#modalContent") ||
           parent.closest("#products") ||
           parent.closest("#historyList")) {
         continue;
@@ -410,6 +434,13 @@
     }
   }
 
+  let translationObserver = null;
+  function observeDynamicTranslations() {
+    if (translationObserver || !document.body) return;
+    translationObserver = new MutationObserver(() => translateStaticDOM());
+    translationObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
   function setLanguage(language) {
     if (!LANGUAGES[language]) return;
 
@@ -418,6 +449,11 @@
     try {
       localStorage.setItem("gold_star_language", language);
     } catch (_) {}
+
+    api("/language", {
+      method: "POST",
+      body: JSON.stringify({ language_code: language })
+    }).catch(error => console.warn("Не удалось сохранить язык аккаунта:", error));
 
     translateStaticDOM();
 
@@ -1539,7 +1575,7 @@ const animationPath = productDetailAnimationPath(product);
 
       try {
         const result = await api("/orders", {
-          method: "POST",
+method: "POST",
           body: JSON.stringify({
             product_id: id,
             quantity: 1,
@@ -1894,8 +1930,8 @@ if (orderId != null) {
           <div class="atp-card-amount"><span id="atpPreview">0</span> <small>${escapeHTML(t("сум"))}</small></div>
           <div class="atp-card-bottom"><span>GOLD STAR</span><span>AUTO ⚡</span></div>
         `)}
-        <div class="topup-quick-amounts atp-chips">${chips}</div>
         <input class="atp-input" id="atpAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="${escapeHTML(t("Например, 50 000"))}">
+        <div class="topup-quick-amounts atp-chips">${chips}</div>
         <div class="atp-busy hidden" id="atpBusy"></div>
         <p class="section-description atp-limits">${escapeHTML(t("Минимум"))} ${money(min)} · ${escapeHTML(t("Максимум"))} ${money(max)} ${escapeHTML(t("сум"))}</p>
         <button class="primary-button atp-go" id="atpCreate" type="button"><span>⚡</span>${escapeHTML(t("Создать автопополнение"))}</button>
@@ -2190,6 +2226,15 @@ if (orderId != null) {
     openModal(t("Пополнение баланса"), `
       <label for="topupAmount">${escapeHTML(t("Сумма пополнения, сум"))}</label>
 
+      <input
+        id="topupAmount"
+        type="number"
+        min="${min}"
+        max="${max}"
+        placeholder="${escapeHTML(t("Например, 50 000"))}"
+        inputmode="numeric"
+      >
+
       <div class="topup-quick-amounts" aria-label="Быстрый выбор суммы">
         ${[10000, 20000, 50000, 100000]
           .filter(value => value >= min && value <= max)
@@ -2201,15 +2246,6 @@ if (orderId != null) {
             >${money(value)} ${escapeHTML(t("сум"))}</button>
           `).join("")}
       </div>
-
-      <input
-        id="topupAmount"
-        type="number"
-        min="${min}"
-        max="${max}"
-        placeholder="Например, 50 000"
-        inputmode="numeric"
-      >
 
       <p class="section-description">
         ${escapeHTML(t("Минимум"))} ${money(min)} ${escapeHTML(t("сум"))} ·
@@ -3065,6 +3101,7 @@ function bindEvents() {
 
     bindEvents();
     translateStaticDOM();
+    observeDynamicTranslations();
     syncCategoryButtons("stars");
 
     const title = $("#catalogTitle");
@@ -3087,6 +3124,12 @@ function bindEvents() {
 
     try {
       await loadProfile();
+      const serverLanguage = state.profile?.language_code;
+      if (LANGUAGES[serverLanguage] && serverLanguage !== state.language) {
+        state.language = serverLanguage;
+        try { localStorage.setItem("gold_star_language", serverLanguage); } catch (_) {}
+        translateStaticDOM();
+      }
       await loadProducts();
       showPage("shopSection");
 
