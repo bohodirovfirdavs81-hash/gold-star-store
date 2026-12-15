@@ -1660,7 +1660,7 @@ def process_topup_receipt(message, topup_id):
 
         for admin_id in config.ADMIN_IDS:
             try:
-if message.photo:
+                if message.photo:
                     bot.send_photo(
                         int(admin_id),
                         file_id,
