@@ -398,10 +398,11 @@
       const parent = node.parentElement;
 
       if (!parent ||
-          ["SCRIPT", "STYLE"].includes(parent.tagName) ||
-          parent.closest("#products") ||
-          parent.closest("#historyList")) {
-        continue;
+    ["SCRIPT", "STYLE"].includes(parent.tagName) ||
+    parent.closest("#products") ||
+    parent.closest("#historyList") ||
+    parent.closest("#languageButton")) {
+  continue;
       }
 
       if (!originalTextNodes.has(node)) {
