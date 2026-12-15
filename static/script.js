@@ -383,6 +383,142 @@
     "Понятно": "Got it"
   });
 
+  Object.assign(TRANSLATIONS.uz, {
+  "Проверяем получателя...": "Qabul qiluvchi tekshirilmoqda...",
+  "Подтверждение заказа": "Buyurtmani tasdiqlash",
+  "Отправляем заказ...": "Buyurtma yuborilmoqda...",
+  "Подтвердить и купить": "Tasdiqlash va sotib olish",
+  "Купить": "Sotib olish",
+  "Карточка товара": "Mahsulot kartasi",
+  "Заказ Gold Star": "Gold Star buyurtmasi",
+  "Заказ принят": "Buyurtma qabul qilindi",
+  "Обработка заказа...": "Buyurtma qayta ishlanmoqda...",
+  "Для автоматической покупки нужен Telegram username. Введите его вручную.": "Avtomatik xarid uchun Telegram username kerak. Uni qo‘lda kiriting.",
+  "Укажите от 50 до 10 000 Stars.": "50 dan 10 000 gacha Stars kiriting.",
+  "Не удалось скопировать. Выделите значение вручную.": "Nusxalab bo‘lmadi. Qiymatni qo‘lda belgilang.",
+  "Не удалось открыть чат с ботом. Откройте @gold_star_shop_uz_bot вручную.": "Bot bilan suhbatni ochib bo‘lmadi. @gold_star_shop_uz_bot manzilini qo‘lda oching.",
+  "Не удалось определить номер заявки.": "Ariza raqamini aniqlab bo‘lmadi.",
+  "Заявка отменена.": "Ariza bekor qilindi.",
+  "Статус заказа обновлён.": "Buyurtma holati yangilandi.",
+  "Обновить статус заказа": "Buyurtma holatini yangilash",
+  "Нет доступа к админ-панели.": "Admin paneliga kirish huquqi yo‘q.",
+  "Не удалось открыть пользователя.": "Foydalanuvchini ochib bo‘lmadi.",
+  "Не удалось открыть заявку.": "Arizani ochib bo‘lmadi.",
+  "Не удалось обработать заявку.": "Arizani qayta ishlab bo‘lmadi.",
+  "Не удалось загрузить раздел.": "Bo‘limni yuklab bo‘lmadi.",
+  "Укажи корректные цены.": "To‘g‘ri narxlarni kiriting.",
+  "Цены обновлены. Изменение записано в журнал.": "Narxlar yangilandi. O‘zgarish jurnalga yozildi.",
+  "Не удалось изменить цену.": "Narxni o‘zgartirib bo‘lmadi.",
+  "Изменить цену": "Narxni o‘zgartirish",
+  "Цена в сумах (UZS)": "Narx so‘mda (UZS)",
+  "Цена в Telegram Stars (XTR)": "Telegram Stars narxi (XTR)",
+  "Сохранить цены": "Narxlarni saqlash",
+  "Обновить данные": "Ma’lumotlarni yangilash",
+  "Профиль пользователя": "Foydalanuvchi profili",
+  "Имя": "Ism",
+  "Юзернейм": "Username",
+  "Не указан": "Ko‘rsatilmagan",
+  "Регистрация": "Ro‘yxatdan o‘tish",
+  "Основной баланс": "Asosiy balans",
+  "Бонусный баланс": "Bonus balansi",
+  "Приглашено друзей": "Taklif qilingan do‘stlar",
+  "Бонусы за подписку": "Obuna uchun bonuslar",
+  "Бонусы за первое пополнение": "Birinchi to‘ldirish uchun bonuslar",
+  "Пополнения": "Hisob to‘ldirishlar",
+  "Пополнений нет": "Hisob to‘ldirishlar yo‘q",
+  "Последние операции": "Oxirgi amaliyotlar",
+  "Операций нет": "Amaliyotlar yo‘q",
+  "Загрузка чека...": "Chek yuklanmoqda...",
+  "Чек прикреплён, но загрузить предпросмотр не удалось.": "Chek biriktirildi, lekin oldindan ko‘rish yuklanmadi.",
+  "Пользователь ещё не отправил скриншот чека.": "Foydalanuvchi hali chek rasmini yubormagan.",
+  "Чек, отправленный пользователем": "Foydalanuvchi yuborgan chek",
+  "Принять пополнение": "To‘lovni tasdiqlash",
+  "Отклонить": "Rad etish",
+  "Пополнение подтверждено.": "Hisob to‘ldirish tasdiqlandi.",
+  "Заявка отклонена.": "Ariza rad etildi.",
+  "Ожидает подтверждения": "Tasdiqlanish kutilmoqda",
+  "Подтверждено": "Tasdiqlandi",
+  "Оплачено": "To‘landi",
+  "В обработке": "Jarayonda",
+  "Выполнено": "Bajarildi",
+  "Отклонено": "Rad etildi",
+  "Отменено": "Bekor qilindi",
+  "Возвращено": "Qaytarildi",
+  "Ошибка": "Xatolik",
+  "Статус не указан": "Holat ko‘rsatilmagan",
+  "Дата не указана": "Sana ko‘rsatilmagan",
+  "Покупка": "Xarid",
+  "Открыть подробности": "Batafsil ma’lumot"
+});
+
+Object.assign(TRANSLATIONS.en, {
+  "Проверяем получателя...": "Checking recipient...",
+  "Подтверждение заказа": "Order confirmation",
+  "Отправляем заказ...": "Sending order...",
+  "Подтвердить и купить": "Confirm and buy",
+  "Купить": "Buy",
+  "Карточка товара": "Product card",
+  "Заказ Gold Star": "Gold Star order",
+  "Заказ принят": "Order accepted",
+  "Обработка заказа...": "Processing order...",
+  "Для автоматической покупки нужен Telegram username. Введите его вручную.": "A Telegram username is required for automatic purchase. Enter it manually.",
+  "Укажите от 50 до 10 000 Stars.": "Enter between 50 and 10,000 Stars.",
+  "Не удалось скопировать. Выделите значение вручную.": "Could not copy. Select the value manually.",
+  "Не удалось открыть чат с ботом. Откройте @gold_star_shop_uz_bot вручную.": "Could not open the bot chat. Open @gold_star_shop_uz_bot manually.",
+  "Не удалось определить номер заявки.": "Could not determine the request number.",
+  "Заявка отменена.": "Request cancelled.",
+  "Статус заказа обновлён.": "Order status updated.",
+  "Обновить статус заказа": "Refresh order status",
+  "Нет доступа к админ-панели.": "Admin panel access denied.",
+  "Не удалось открыть пользователя.": "Could not open user.",
+  "Не удалось открыть заявку.": "Could not open request.",
+  "Не удалось обработать заявку.": "Could not process request.",
+  "Не удалось загрузить раздел.": "Could not load section.",
+  "Укажи корректные цены.": "Enter valid prices.",
+  "Цены обновлены. Изменение записано в журнал.": "Prices updated. The change was recorded.",
+  "Не удалось изменить цену.": "Could not change price.",
+  "Изменить цену": "Change price",
+  "Цена в сумах (UZS)": "Price in UZS",
+  "Цена в Telegram Stars (XTR)": "Price in Telegram Stars (XTR)",
+  "Сохранить цены": "Save prices",
+  "Обновить данные": "Refresh data",
+  "Профиль пользователя": "User profile",
+  "Имя": "Name",
+  "Юзернейм": "Username",
+  "Не указан": "Not specified",
+  "Регистрация": "Registration",
+  "Основной баланс": "Main balance",
+  "Бонусный баланс": "Bonus balance",
+  "Приглашено друзей": "Friends invited",
+  "Бонусы за подписку": "Subscription bonuses",
+  "Бонусы за первое пополнение": "First top-up bonuses",
+  "Пополнения": "Top-ups",
+  "Пополнений нет": "No top-ups",
+  "Последние операции": "Recent transactions",
+  "Операций нет": "No transactions",
+  "Загрузка чека...": "Loading receipt...",
+  "Чек прикреплён, но загрузить предпросмотр не удалось.": "Receipt attached, but preview could not be loaded.",
+  "Пользователь ещё не отправил скриншот чека.": "The user has not sent a receipt screenshot yet.",
+  "Чек, отправленный пользователем": "Receipt sent by user",
+  "Принять пополнение": "Approve top-up",
+  "Отклонить": "Reject",
+  "Пополнение подтверждено.": "Top-up approved.",
+  "Заявка отклонена.": "Request rejected.",
+  "Ожидает подтверждения": "Awaiting confirmation",
+  "Подтверждено": "Confirmed",
+  "Оплачено": "Paid",
+  "В обработке": "Processing",
+  "Выполнено": "Completed",
+  "Отклонено": "Rejected",
+  "Отменено": "Cancelled",
+  "Возвращено": "Refunded",
+  "Ошибка": "Error",
+  "Статус не указан": "Status not specified",
+  "Дата не указана": "Date not specified",
+  "Покупка": "Purchase",
+  "Открыть подробности": "View details"
+});
+  
   function t(text) {
     const value = String(text ?? "");
     return TRANSLATIONS[state.language]?.[value] || value;
@@ -399,8 +535,6 @@
 
       if (!parent ||
     ["SCRIPT", "STYLE"].includes(parent.tagName) ||
-    parent.closest("#products") ||
-    parent.closest("#historyList") ||
     parent.closest("#languageButton")) {
   continue;
       }
@@ -2498,11 +2632,11 @@ if (orderId != null) {
         failed: "Ошибка"
       };
 
-      return labels[status] || value || "Статус не указан";
+      return t(labels[status] || value || "Статус не указан");
     };
 
     const formatDate = value => {
-      if (!value) return "Дата не указана";
+      if (!value) return t("Дата не указана");
 
       const raw = String(value);
       const normalized = raw.includes("T") ? raw : raw.replace(" ", "T");
@@ -2511,7 +2645,7 @@ if (orderId != null) {
       if (Number.isNaN(date.getTime())) return raw;
 
       return date.toLocaleString(
-        state.language === "ru" ? "ru-RU" : undefined,
+  ({ ru: "ru-RU", uz: "uz-UZ", en: "en-US" })[state.language] || "ru-RU",
         {
           day: "2-digit",
           month: "2-digit",
