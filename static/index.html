@@ -2167,7 +2167,6 @@ margin-top: 2px;
   font-size: 12px;
   font-weight: 700;
 }
-
 .purchase-sheet .purchase-buy-button {
   min-height: 52px;
   margin-top: 14px;
@@ -3296,6 +3295,27 @@ margin: 10px auto 12px;
 }
 
 
+
+.language-option {
+  min-height: 58px;
+  margin: 9px 0 !important;
+  padding: 14px 16px !important;
+  border: 1px solid rgba(190,139,255,.18) !important;
+  border-radius: 15px !important;
+  background: linear-gradient(120deg, rgba(255,255,255,.055), rgba(155,85,255,.07)) !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.language-option:active { transform: scale(.985); }
+.language-option[style*="border:1px solid"] {
+  border-color: var(--gold) !important;
+  background: linear-gradient(120deg, rgba(244,198,94,.13), rgba(155,85,255,.10)) !important;
+  box-shadow: 0 0 0 2px rgba(244,198,94,.08);
+}
+.modal-panel .atp-input { margin: 14px 0 10px; }
+.atp-chips { margin-top: 8px; }
+
 .modal:has(.language-option) {
   align-items: flex-end !important;
   padding: 0 0 calc(68px + env(safe-area-inset-bottom)) !important;
@@ -4170,7 +4190,7 @@ margin: 10px auto 12px;
   </div>
 
 
-  <script src="/static/script.js?v=28"></script>
+  <script src="/static/script.js?v=29"></script>
   <script>
     (() => {
       "use strict";
