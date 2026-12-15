@@ -55,7 +55,7 @@ def _with_main_menu_button(reply_markup):
         rows = [list(row) for row in (reply_markup.keyboard or [])]
         if any(
             getattr(button, "callback_data", None) == "menu:home"
-            or getattr(button, "text", None) == "рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ"
+            or getattr(button, "text", None) == "🏠 Главное меню"
             for row in rows for button in row
         ):
             return reply_markup
@@ -63,13 +63,13 @@ def _with_main_menu_button(reply_markup):
         for row in rows:
             if row:
                 markup.row(*row)
-        markup.row(btn("рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ", "menu:home"))
+        markup.row(btn("🏠 Главное меню", "menu:home"))
         return markup
 
     if isinstance(reply_markup, types.ReplyKeyboardMarkup):
         rows = [list(row) for row in (reply_markup.keyboard or [])]
         if any(
-            getattr(button, "text", None) == "рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ"
+            getattr(button, "text", None) == "🏠 Главное меню"
             for row in rows for button in row
         ):
             return reply_markup
@@ -82,7 +82,7 @@ def _with_main_menu_button(reply_markup):
         for row in rows:
             if row:
                 markup.row(*row)
-        markup.row(types.KeyboardButton("рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ"))
+        markup.row(types.KeyboardButton("🏠 Главное меню"))
         return markup
 
     if isinstance(reply_markup, types.ReplyKeyboardRemove):
@@ -185,7 +185,7 @@ if isinstance(db.get_connection(), db._Connection):
 autopay.init()
 tolovapi_service.init_tables()
 
-logger.info("Р‘Р°Р·Р° РґР°РЅРЅС‹С… Рё Р±РµР·РѕРїР°СЃРЅС‹Рµ РјРёРіСЂР°С†РёРё РїСЂРѕРІРµСЂРµРЅС‹")
+logger.info("База данных и безопасные миграции проверены")
 
 
 import catalog_startup  # noqa: E402,F401
@@ -204,7 +204,7 @@ def user_name(user):
         )
         if value
     )
-    return name or "РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ"
+    return name or "Пользователь"
 
 
 def get_user_info(user):
@@ -233,63 +233,63 @@ def safe_int(value, default=0):
 
 LANGUAGE_TEXT = {
     "ru": {
-        "shop": "рџ›Ќ РћС‚РєСЂС‹С‚СЊ РјР°РіР°Р·РёРЅ", "topup": "рџ’і РџРѕРїРѕР»РЅРёС‚СЊ РєРѕС€РµР»С‘Рє",
-        "bonuses": "рџЋЃ Р‘РѕРЅСѓСЃС‹ Рё РїСЂРёРіР»Р°С€РµРЅРёСЏ", "profile": "рџ‘¤ РњРѕР№ РїСЂРѕС„РёР»СЊ",
-        "language": "рџЊђ РЇР·С‹Рє", "support": "рџЋ§ РџРѕРґРґРµСЂР¶РєР°", "help": "вќ“ РџРѕРјРѕС‰СЊ",
-        "hello": "Р—РґСЂР°РІСЃС‚РІСѓР№С‚Рµ! рџ‘‹", "intro": "в­ђ Telegram Stars, рџ’Ћ Premium Рё рџЋЃ Gifts Р·Р° СЃСѓРјС‹ вЂ” РІСЃС‘ РІ РїСЂРёР»РѕР¶РµРЅРёРё, РІ РїР°СЂСѓ РєР°СЃР°РЅРёР№.",
-        "balance": "рџ’і Р’Р°С€ Р±Р°Р»Р°РЅСЃ:", "open_shop": "рџ‘‡ РќР°Р¶РјРёС‚Рµ В«рџ›Ќ РћС‚РєСЂС‹С‚СЊ РјР°РіР°Р·РёРЅВ»",
-        "language_title": "рџЊђ РР·РјРµРЅРµРЅРёРµ СЏР·С‹РєР°", "current": "РўРµРєСѓС‰РёР№ РІС‹Р±РѕСЂ:", "choose": "Р’С‹Р±РµСЂРёС‚Рµ СЏР·С‹Рє:",
-        "saved_title": "рџЊђ РЇР·С‹Рє СЃРѕС…СЂР°РЅС‘РЅ", "selected": "Р’С‹Р±СЂР°РЅРЅС‹Р№ СЏР·С‹Рє:",
-        "saved_note": "РќР°СЃС‚СЂРѕР№РєР° СЃРѕС…СЂР°РЅРµРЅР° РґР»СЏ РІР°С€РµРіРѕ Р°РєРєР°СѓРЅС‚Р°.",
-        "home_title": "Р”РѕР±СЂРѕ РїРѕР¶Р°Р»РѕРІР°С‚СЊ РІ РјР°РіР°Р·РёРЅ!", "home_choose": "Р’С‹Р±РµСЂРёС‚Рµ РЅСѓР¶РЅС‹Р№ СЂР°Р·РґРµР»:",
-        "profile_title": "рџ‘¤ РњРѕР№ РїСЂРѕС„РёР»СЊ", "name": "РРјСЏ:", "main_balance": "РћСЃРЅРѕРІРЅРѕР№ Р±Р°Р»Р°РЅСЃ:", "bonus_balance": "Р‘РѕРЅСѓСЃС‹:",
-        "topup_title": "рџ’і РџРѕРїРѕР»РЅРµРЅРёРµ РєРѕС€РµР»СЊРєР°", "minimum": "РњРёРЅРёРјР°Р»СЊРЅР°СЏ СЃСѓРјРјР°:", "maximum": "РњР°РєСЃРёРјР°Р»СЊРЅР°СЏ СЃСѓРјРјР°:", "enter_amount": "РћС‚РїСЂР°РІСЊС‚Рµ СЃСѓРјРјСѓ РїРѕРїРѕР»РЅРµРЅРёСЏ С‡РёСЃР»РѕРј.",
-        "bonuses_title": "рџЋЃ Р‘РѕРЅСѓСЃС‹ Рё РїСЂРёРіР»Р°С€РµРЅРёСЏ", "invite_intro": "РџСЂРёРіР»Р°С€Р°Р№С‚Рµ РґСЂСѓР·РµР№ РІ Gold Star Рё РїРѕР»СѓС‡Р°Р№С‚Рµ Р±РѕРЅСѓСЃС‹:",
-        "invite_250": "вЂў +250 СЃСѓРј вЂ” РєРѕРіРґР° РґСЂСѓРі Р·Р°РїСѓСЃС‚РёС‚ Р±РѕС‚Р° Рё РїРѕРґС‚РІРµСЂРґРёС‚ РїРѕРґРїРёСЃРєСѓ РЅР° @GoldStarUz_News.",
-        "invite_500": "вЂў +500 СЃСѓРј вЂ” РїРѕСЃР»Рµ РїРµСЂРІРѕРіРѕ СѓСЃРїРµС€РЅРѕРіРѕ РїРѕРїРѕР»РЅРµРЅРёСЏ РєРѕС€РµР»СЊРєР° РїСЂРёРіР»Р°С€С‘РЅРЅС‹Рј РґСЂСѓРіРѕРј.",
-        "invite_once": "РљР°Р¶РґС‹Р№ Р±РѕРЅСѓСЃ РЅР°С‡РёСЃР»СЏРµС‚СЃСЏ РѕРґРёРЅ СЂР°Р· Р·Р° РєР°Р¶РґРѕРіРѕ РїСЂРёРіР»Р°С€С‘РЅРЅРѕРіРѕ РґСЂСѓРіР°.",
-        "invite_button": "рџ“Ё РџСЂРёРіР»Р°СЃРёС‚СЊ РґСЂСѓРіР°",
-        "back": "в¬…пёЏ РќР°Р·Р°Рґ", "profile_error": "РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РіСЂСѓР·РёС‚СЊ РїСЂРѕС„РёР»СЊ.",
+        "shop": "🛍 Открыть магазин", "topup": "💳 Пополнить кошелёк",
+        "bonuses": "🎁 Бонусы и приглашения", "profile": "👤 Мой профиль",
+        "language": "🌐 Язык", "support": "🎧 Поддержка", "help": "❓ Помощь",
+        "hello": "Здравствуйте! 👋", "intro": "⭐ Telegram Stars, 💎 Premium и 🎁 Gifts за сумы — всё в приложении, в пару касаний.",
+        "balance": "💳 Ваш баланс:", "open_shop": "👇 Нажмите «🛍 Открыть магазин»",
+        "language_title": "🌐 Изменение языка", "current": "Текущий выбор:", "choose": "Выберите язык:",
+        "saved_title": "🌐 Язык сохранён", "selected": "Выбранный язык:",
+        "saved_note": "Настройка сохранена для вашего аккаунта.",
+        "home_title": "Добро пожаловать в магазин!", "home_choose": "Выберите нужный раздел:",
+        "profile_title": "👤 Мой профиль", "name": "Имя:", "main_balance": "Основной баланс:", "bonus_balance": "Бонусы:",
+        "topup_title": "💳 Пополнение кошелька", "minimum": "Минимальная сумма:", "maximum": "Максимальная сумма:", "enter_amount": "Отправьте сумму пополнения числом.",
+        "bonuses_title": "🎁 Бонусы и приглашения", "invite_intro": "Приглашайте друзей в Gold Star и получайте бонусы:",
+        "invite_250": "• +250 сум — когда друг запустит бота и подтвердит подписку на @GoldStarUz_News.",
+        "invite_500": "• +500 сум — после первого успешного пополнения кошелька приглашённым другом.",
+        "invite_once": "Каждый бонус начисляется один раз за каждого приглашённого друга.",
+        "invite_button": "📨 Пригласить друга",
+        "back": "⬅️ Назад", "profile_error": "Не удалось загрузить профиль.",
         "profile_id": "ID:",
     },
     "uz": {
-        "shop": "рџ›Ќ DoвЂkonni ochish", "topup": "рџ’і Hamyonni toвЂldirish",
-        "bonuses": "рџЋЃ Bonuslar va takliflar", "profile": "рџ‘¤ Profilim",
-        "language": "рџЊђ Til", "support": "рџЋ§ Yordam", "help": "вќ“ Yordam",
-        "hello": "Assalomu alaykum! рџ‘‹", "intro": "в­ђ Telegram Stars, рџ’Ћ Premium va рџЋЃ Gifts вЂ” barchasi ilovada, bir necha bosishda.",
-        "balance": "рџ’і Balansingiz:", "open_shop": "рџ‘‡ В«рџ›Ќ DoвЂkonni ochishВ» tugmasini bosing",
-        "language_title": "рџЊђ Tilni oвЂzgartirish", "current": "Joriy tanlov:", "choose": "Tilni tanlang:",
-        "saved_title": "рџЊђ Til saqlandi", "selected": "Tanlangan til:",
+        "shop": "🛍 Do‘konni ochish", "topup": "💳 Hamyonni to‘ldirish",
+        "bonuses": "🎁 Bonuslar va takliflar", "profile": "👤 Profilim",
+        "language": "🌐 Til", "support": "🎧 Yordam", "help": "❓ Yordam",
+        "hello": "Assalomu alaykum! 👋", "intro": "⭐ Telegram Stars, 💎 Premium va 🎁 Gifts — barchasi ilovada, bir necha bosishda.",
+        "balance": "💳 Balansingiz:", "open_shop": "👇 «🛍 Do‘konni ochish» tugmasini bosing",
+        "language_title": "🌐 Tilni o‘zgartirish", "current": "Joriy tanlov:", "choose": "Tilni tanlang:",
+        "saved_title": "🌐 Til saqlandi", "selected": "Tanlangan til:",
         "saved_note": "Sozlama hisobingiz uchun saqlandi.",
-        "home_title": "DoвЂkonga xush kelibsiz!", "home_choose": "Kerakli boвЂlimni tanlang:",
-        "profile_title": "рџ‘¤ Profilim", "name": "Ism:", "main_balance": "Asosiy balans:", "bonus_balance": "Bonuslar:",
-        "topup_title": "рџ’і Hamyonni toвЂldirish", "minimum": "Minimal summa:", "maximum": "Maksimal summa:", "enter_amount": "ToвЂldirish summasini raqam bilan yuboring.",
-        "bonuses_title": "рџЋЃ Bonuslar va takliflar", "invite_intro": "DoвЂstlaringizni Gold StarвЂ™ga taklif qiling va bonus oling:",
-        "invite_250": "вЂў +250 soвЂm вЂ” doвЂst botni ishga tushirib, @GoldStarUz_News kanaliga obunani tasdiqlaganda.",
-        "invite_500": "вЂў +500 soвЂm вЂ” taklif qilingan doвЂst birinchi marta hamyonini muvaffaqiyatli toвЂldirganda.",
-        "invite_once": "Har bir bonus har bir taklif qilingan doвЂst uchun bir marta beriladi.",
-        "invite_button": "рџ“Ё DoвЂstni taklif qilish",
-        "back": "в¬…пёЏ Orqaga", "profile_error": "Profilni yuklab boвЂlmadi.",
+        "home_title": "Do‘konga xush kelibsiz!", "home_choose": "Kerakli bo‘limni tanlang:",
+        "profile_title": "👤 Profilim", "name": "Ism:", "main_balance": "Asosiy balans:", "bonus_balance": "Bonuslar:",
+        "topup_title": "💳 Hamyonni to‘ldirish", "minimum": "Minimal summa:", "maximum": "Maksimal summa:", "enter_amount": "To‘ldirish summasini raqam bilan yuboring.",
+        "bonuses_title": "🎁 Bonuslar va takliflar", "invite_intro": "Do‘stlaringizni Gold Star’ga taklif qiling va bonus oling:",
+        "invite_250": "• +250 so‘m — do‘st botni ishga tushirib, @GoldStarUz_News kanaliga obunani tasdiqlaganda.",
+        "invite_500": "• +500 so‘m — taklif qilingan do‘st birinchi marta hamyonini muvaffaqiyatli to‘ldirganda.",
+        "invite_once": "Har bir bonus har bir taklif qilingan do‘st uchun bir marta beriladi.",
+        "invite_button": "📨 Do‘stni taklif qilish",
+        "back": "⬅️ Orqaga", "profile_error": "Profilni yuklab bo‘lmadi.",
         "profile_id": "ID:",
     },
     "en": {
-        "shop": "рџ›Ќ Open store", "topup": "рџ’і Top up wallet",
-        "bonuses": "рџЋЃ Bonuses and invites", "profile": "рџ‘¤ My profile",
-        "language": "рџЊђ Language", "support": "рџЋ§ Support", "help": "вќ“ Help",
-        "hello": "Hello! рџ‘‹", "intro": "в­ђ Telegram Stars, рџ’Ћ Premium and рџЋЃ Gifts for UZS вЂ” all in the app, in just a few taps.",
-        "balance": "рџ’і Your balance:", "open_shop": "рџ‘‡ Tap В«рџ›Ќ Open storeВ»",
-        "language_title": "рџЊђ Language settings", "current": "Current selection:", "choose": "Choose a language:",
-        "saved_title": "рџЊђ Language saved", "selected": "Selected language:",
+        "shop": "🛍 Open store", "topup": "💳 Top up wallet",
+        "bonuses": "🎁 Bonuses and invites", "profile": "👤 My profile",
+        "language": "🌐 Language", "support": "🎧 Support", "help": "❓ Help",
+        "hello": "Hello! 👋", "intro": "⭐ Telegram Stars, 💎 Premium and 🎁 Gifts for UZS — all in the app, in just a few taps.",
+        "balance": "💳 Your balance:", "open_shop": "👇 Tap «🛍 Open store»",
+        "language_title": "🌐 Language settings", "current": "Current selection:", "choose": "Choose a language:",
+        "saved_title": "🌐 Language saved", "selected": "Selected language:",
         "saved_note": "Your setting has been saved to your account.",
         "home_title": "Welcome to the store!", "home_choose": "Choose a section:",
-        "profile_title": "рџ‘¤ My profile", "name": "Name:", "main_balance": "Main balance:", "bonus_balance": "Bonuses:",
-        "topup_title": "рџ’і Wallet top-up", "minimum": "Minimum amount:", "maximum": "Maximum amount:", "enter_amount": "Send the top-up amount as a number.",
-        "bonuses_title": "рџЋЃ Bonuses and invites", "invite_intro": "Invite friends to Gold Star and earn bonuses:",
-        "invite_250": "вЂў +250 UZS вЂ” when your friend starts the bot and confirms subscription to @GoldStarUz_News.",
-        "invite_500": "вЂў +500 UZS вЂ” after your invited friend completes their first successful wallet top-up.",
+        "profile_title": "👤 My profile", "name": "Name:", "main_balance": "Main balance:", "bonus_balance": "Bonuses:",
+        "topup_title": "💳 Wallet top-up", "minimum": "Minimum amount:", "maximum": "Maximum amount:", "enter_amount": "Send the top-up amount as a number.",
+        "bonuses_title": "🎁 Bonuses and invites", "invite_intro": "Invite friends to Gold Star and earn bonuses:",
+        "invite_250": "• +250 UZS — when your friend starts the bot and confirms subscription to @GoldStarUz_News.",
+        "invite_500": "• +500 UZS — after your invited friend completes their first successful wallet top-up.",
         "invite_once": "Each bonus is credited once per invited friend.",
-        "invite_button": "рџ“Ё Invite a friend",
-        "back": "в¬…пёЏ Back", "profile_error": "Could not load your profile.",
+        "invite_button": "📨 Invite a friend",
+        "back": "⬅️ Back", "profile_error": "Could not load your profile.",
         "profile_id": "ID:",
     },
 }
@@ -320,9 +320,9 @@ def main_keyboard(user_id=None):
 
 def language_keyboard(user_id=None):
     markup = types.InlineKeyboardMarkup(row_width=2)
-    markup.row(btn("рџ‡·рџ‡є Р СѓСЃСЃРєРёР№", "lang:ru"), btn("рџ‡єрџ‡ї OвЂzbekcha", "lang:uz"))
-    markup.row(btn("рџ‡¬рџ‡§ English", "lang:en"))
-    markup.row(btn(tr(user_id, "back") if user_id else "в¬…пёЏ РќР°Р·Р°Рґ", "menu:home"))
+    markup.row(btn("🇷🇺 Русский", "lang:ru"), btn("🇺🇿 O‘zbekcha", "lang:uz"))
+    markup.row(btn("🇬🇧 English", "lang:en"))
+    markup.row(btn(tr(user_id, "back") if user_id else "⬅️ Назад", "menu:home"))
     return markup
 
 
@@ -351,18 +351,18 @@ def save_preferred_language(user_id, language_code):
 
 def home_keyboard():
     return kb([
-        [btn("рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ", "menu:home")]
+        [btn("🏠 Главное меню", "menu:home")]
     ])
 
 
 def subscription_keyboard():
     return types.InlineKeyboardMarkup(row_width=1).add(
         types.InlineKeyboardButton(
-            text="рџ“ў РџРѕРґРїРёСЃР°С‚СЊСЃСЏ РЅР° РєР°РЅР°Р»",
+            text="📢 Подписаться на канал",
             url=CHANNEL_URL,
         ),
         types.InlineKeyboardButton(
-            text="вњ… РџСЂРѕРІРµСЂРёС‚СЊ РїРѕРґРїРёСЃРєСѓ",
+            text="✅ Проверить подписку",
             callback_data="sub:verify",
         ),
     )
@@ -372,9 +372,9 @@ def send_subscription_required(chat_id):
     bot.send_message(
         chat_id,
         (
-            "рџ”’ <b>Р”Р»СЏ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЏ Gold Star РЅСѓР¶РЅР° РїРѕРґРїРёСЃРєР°.</b>\n\n"
-            "РџРѕРґРїРёС€РёС‚РµСЃСЊ РЅР° РєР°РЅР°Р» @GoldStarUz_News, Р·Р°С‚РµРј РЅР°Р¶РјРёС‚Рµ "
-            "В«РџСЂРѕРІРµСЂРёС‚СЊ РїРѕРґРїРёСЃРєСѓВ»."
+            "🔒 <b>Для использования Gold Star нужна подписка.</b>\n\n"
+            "Подпишитесь на канал @GoldStarUz_News, затем нажмите "
+            "«Проверить подписку»."
         ),
         reply_markup=subscription_keyboard(),
         disable_web_page_preview=True,
@@ -393,7 +393,7 @@ def verify_subscription_for_callback(call):
         if not check_referral_subscription(user_id):
             safe_answer(
                 call.id,
-                "РџРѕРґРїРёСЃРєР° РЅРµ РЅР°Р№РґРµРЅР°. РџРѕРґРїРёС€РёС‚РµСЃСЊ РЅР° РєР°РЅР°Р» Рё РїРѕРІС‚РѕСЂРёС‚Рµ РїСЂРѕРІРµСЂРєСѓ.",
+                "Подписка не найдена. Подпишитесь на канал и повторите проверку.",
                 True,
             )
             return
@@ -402,27 +402,27 @@ def verify_subscription_for_callback(call):
             user_id,
             "subscription",
             250,
-            "Р‘РѕРЅСѓСЃ Р·Р° РїРѕРґРїРёСЃРєСѓ РїСЂРёРіР»Р°С€С‘РЅРЅРѕРіРѕ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ",
+            "Бонус за подписку приглашённого пользователя",
         )
         if credited:
             bot.send_message(
                 user_id,
-                "вњ… РџРѕРґРїРёСЃРєР° РїРѕРґС‚РІРµСЂР¶РґРµРЅР°! РџСЂРёРіР»Р°СЃРёРІС€РµРјСѓ РЅР°С‡РёСЃР»РµРЅРѕ 250 СЃСѓРј.",
+                "✅ Подписка подтверждена! Пригласившему начислено 250 сум.",
             )
 
         show(
             call,
             (
-                f"в­ђ <b>{h(config.BRAND)}</b>\n\n"
-                "вњ… РџРѕРґРїРёСЃРєР° РїРѕРґС‚РІРµСЂР¶РґРµРЅР°.\n\n"
-                "Р’С‹Р±РµСЂРёС‚Рµ РЅСѓР¶РЅС‹Р№ СЂР°Р·РґРµР»:"
+                f"⭐ <b>{h(config.BRAND)}</b>\n\n"
+                "✅ Подписка подтверждена.\n\n"
+                "Выберите нужный раздел:"
             ),
             main_keyboard(user_id),
         )
-        safe_answer(call.id, "РџРѕРґРїРёСЃРєР° РїРѕРґС‚РІРµСЂР¶РґРµРЅР°")
+        safe_answer(call.id, "Подписка подтверждена")
     except Exception:
-        logger.exception("РћС€РёР±РєР° РѕР±С‰РµР№ РїСЂРѕРІРµСЂРєРё РїРѕРґРїРёСЃРєРё")
-        safe_answer(call.id, "РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕРІРµСЂРёС‚СЊ РїРѕРґРїРёСЃРєСѓ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РїРѕР·Р¶Рµ.", True)
+        logger.exception("Ошибка общей проверки подписки")
+        safe_answer(call.id, "Не удалось проверить подписку. Попробуйте позже.", True)
 
 
 @bot.callback_query_handler(
@@ -447,7 +447,7 @@ def notify_admins(text, reply_markup=None):
 
         except Exception:
             logger.exception(
-                "РќРµ СѓРґР°Р»РѕСЃСЊ СѓРІРµРґРѕРјРёС‚СЊ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂР° %s",
+                "Не удалось уведомить администратора %s",
                 admin_id,
             )
 
@@ -459,8 +459,8 @@ def topup_cancel_keyboard():
         resize_keyboard=True,
         one_time_keyboard=True,
     )
-    markup.add(types.KeyboardButton("вќЊ РћС‚РјРµРЅРёС‚СЊ"))
-    markup.add(types.KeyboardButton("рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ"))
+    markup.add(types.KeyboardButton("❌ Отменить"))
+    markup.add(types.KeyboardButton("🏠 Главное меню"))
     return markup
 
 
@@ -468,9 +468,9 @@ def ask_for_topup_receipt(message, topup_id):
     prompt = bot.send_message(
         message.chat.id,
         (
-            f"Р—Р°СЏРІРєР° в„–{topup_id} РѕР¶РёРґР°РµС‚ С‡РµРє.\n\n"
-            "РћС‚РїСЂР°РІСЊС‚Рµ СЃСЋРґР° СЃРєСЂРёРЅС€РѕС‚ С‡РµРєР° РѕР± РѕРїР»Р°С‚Рµ.\n"
-            "РњРѕР¶РЅРѕ РѕС‚РїСЂР°РІРёС‚СЊ С„РѕС‚РѕРіСЂР°С„РёСЋ РёР»Рё С„Р°Р№Р»."
+            f"Заявка №{topup_id} ожидает чек.\n\n"
+            "Отправьте сюда скриншот чека об оплате.\n"
+            "Можно отправить фотографию или файл."
         ),
         reply_markup=topup_cancel_keyboard(),
     )
@@ -490,16 +490,16 @@ def utc_now():
 
 def topup_payment_keyboard(topup_id):
     return kb([
-        [btn("вњ… РЇ РѕРїР»Р°С‚РёР»", f"topup:paid:{int(topup_id)}")],
-        [types.InlineKeyboardButton("рџЋ§ РџРѕРґРґРµСЂР¶РєР°", url="https://t.me/GoldStar_help")],
-        [btn("рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ", "menu:home")],
+        [btn("✅ Я оплатил", f"topup:paid:{int(topup_id)}")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")],
+        [btn("🏠 Главное меню", "menu:home")],
     ])
 
 
 def topup_receipt_keyboard():
     return kb([
-        [types.InlineKeyboardButton("рџЋ§ РџРѕРґРґРµСЂР¶РєР°", url="https://t.me/GoldStar_help")],
-        [btn("рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ", "menu:home")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")],
+        [btn("🏠 Главное меню", "menu:home")],
     ])
 
 
@@ -514,17 +514,17 @@ def _topup_expiry_worker():
                     bot.send_message(
                         user_id,
                         (
-                            f"вЏ° <b>РџРѕРїРѕР»РЅРµРЅРёРµ РѕС‚РјРµРЅРµРЅРѕ</b>\n\n"
-                            f"Р—Р°СЏРІРєР° в„–{topup_id} РѕС‚РјРµРЅРµРЅР°: РїСЂРѕС€Р»Рѕ 15 РјРёРЅСѓС‚ РїРѕСЃР»Рµ РЅР°Р¶Р°С‚РёСЏ В«РЇ РѕРїР»Р°С‚РёР»В», "
-                            "РЅРѕ С‡РµРє РЅРµ Р±С‹Р» РѕС‚РїСЂР°РІР»РµРЅ.\n\n"
-                            "Р•СЃР»Рё РїРµСЂРµРІРѕРґ РґРµР№СЃС‚РІРёС‚РµР»СЊРЅРѕ РІС‹РїРѕР»РЅРµРЅ, РѕР±СЂР°С‚РёС‚РµСЃСЊ РІ РїРѕРґРґРµСЂР¶РєСѓ Рё РїСЂРёР»РѕР¶РёС‚Рµ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ."
+                            f"⏰ <b>Пополнение отменено</b>\n\n"
+                            f"Заявка №{topup_id} отменена: прошло 15 минут после нажатия «Я оплатил», "
+                            "но чек не был отправлен.\n\n"
+                            "Если перевод действительно выполнен, обратитесь в поддержку и приложите подтверждение."
                         ),
                         reply_markup=topup_receipt_keyboard(),
                     )
                 except Exception:
-                    logger.exception("РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РїСЂР°РІРёС‚СЊ СѓРІРµРґРѕРјР»РµРЅРёРµ РѕР± РёСЃС‚РµС‡РµРЅРёРё Р·Р°СЏРІРєРё #%s", topup_id)
+                    logger.exception("Не удалось отправить уведомление об истечении заявки #%s", topup_id)
         except Exception:
-            logger.exception("РћС€РёР±РєР° С„РѕРЅРѕРІРѕР№ РїСЂРѕРІРµСЂРєРё СЃСЂРѕРєР° РѕС‚РїСЂР°РІРєРё С‡РµРєРѕРІ")
+            logger.exception("Ошибка фоновой проверки срока отправки чеков")
         time.sleep(20)
 
 
@@ -602,7 +602,7 @@ def award_referral_bonus(
     column = columns.get(reward_type)
 
     if not column:
-        raise ValueError("РќРµРёР·РІРµСЃС‚РЅС‹Р№ С‚РёРї СЂРµС„РµСЂР°Р»СЊРЅРѕРіРѕ Р±РѕРЅСѓСЃР°")
+        raise ValueError("Неизвестный тип реферального бонуса")
 
     invitee_id = int(invitee_id)
     amount = int(amount)
@@ -651,7 +651,7 @@ def award_referral_bonus(
 
         if not wallet:
             raise RuntimeError(
-                f"РљРѕС€РµР»С‘Рє РїСЂРёРіР»Р°СЃРёРІС€РµРіРѕ {inviter_id} РЅРµ РЅР°Р№РґРµРЅ"
+                f"Кошелёк пригласившего {inviter_id} не найден"
             )
 
         balance = int(wallet["balance_uzs"] or 0)
@@ -717,18 +717,18 @@ def award_referral_bonus(
         notify(
             inviter_id,
             (
-                "рџЋЃ Р’Р°Рј РЅР°С‡РёСЃР»РµРЅ СЂРµС„РµСЂР°Р»СЊРЅС‹Р№ Р±РѕРЅСѓСЃ!\n\n"
-                f"РЎСѓРјРјР°: <b>{uzs(amount)}</b>\n"
-                f"РџСЂРёС‡РёРЅР°: {h(description)}"
+                "🎁 Вам начислен реферальный бонус!\n\n"
+                f"Сумма: <b>{uzs(amount)}</b>\n"
+                f"Причина: {h(description)}"
             ),
         )
     except Exception:
         logger.exception(
-            "РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РїСЂР°РІРёС‚СЊ СѓРІРµРґРѕРјР»РµРЅРёРµ Рѕ СЂРµС„РµСЂР°Р»СЊРЅРѕРј Р±РѕРЅСѓСЃРµ"
+            "Не удалось отправить уведомление о реферальном бонусе"
         )
 
     logger.info(
-        "Р РµС„РµСЂР°Р»СЊРЅС‹Р№ Р±РѕРЅСѓСЃ РЅР°С‡РёСЃР»РµРЅ: inviter=%s invitee=%s amount=%s type=%s",
+        "Реферальный бонус начислен: inviter=%s invitee=%s amount=%s type=%s",
         inviter_id,
         invitee_id,
         amount,
@@ -760,11 +760,11 @@ def check_referral_subscription(user_id):
 
     except Exception as exc:
         logger.exception(
-            "РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕРІРµСЂРёС‚СЊ РїРѕРґРїРёСЃРєСѓ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ %s",
+            "Не удалось проверить подписку пользователя %s",
             user_id,
         )
         raise RuntimeError(
-            "РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕРІРµСЂРёС‚СЊ РїРѕРґРїРёСЃРєСѓ С‡РµСЂРµР· Telegram API"
+            "Не удалось проверить подписку через Telegram API"
         ) from exc
 
 
@@ -774,7 +774,7 @@ def referral_link(user_id):
 
     if not username:
         raise RuntimeError(
-            "РќРµ СѓРґР°Р»РѕСЃСЊ РѕРїСЂРµРґРµР»РёС‚СЊ username Р±РѕС‚Р°"
+            "Не удалось определить username бота"
         )
 
     return (
@@ -786,15 +786,15 @@ def referral_link(user_id):
 def referral_welcome_keyboard():
     return types.InlineKeyboardMarkup(row_width=1).add(
         types.InlineKeyboardButton(
-            text="рџ“ў РџРѕРґРїРёСЃР°С‚СЊСЃСЏ РЅР° РєР°РЅР°Р»",
+            text="📢 Подписаться на канал",
             url=CHANNEL_URL,
         ),
         types.InlineKeyboardButton(
-            text="вњ… РџСЂРѕРІРµСЂРёС‚СЊ РїРѕРґРїРёСЃРєСѓ",
+            text="✅ Проверить подписку",
             callback_data="ref:verify",
         ),
         types.InlineKeyboardButton(
-            text="рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ",
+            text="🏠 Главное меню",
             callback_data="menu:home",
         ),
     )
@@ -802,82 +802,82 @@ def referral_welcome_keyboard():
 
 HELP_TOPICS = {
     "buy": {
-        "title": "РљР°Рє РєСѓРїРёС‚СЊ С‚РѕРІР°СЂ?",
+        "title": "Как купить товар?",
         "text": (
-            "<b>рџ›Ќ РљР°Рє РєСѓРїРёС‚СЊ С‚РѕРІР°СЂ?</b>\n\n"
-            "1. РќР°Р¶РјРёС‚Рµ В«РћС‚РєСЂС‹С‚СЊ РјР°РіР°Р·РёРЅВ».\n"
-            "2. Р’С‹Р±РµСЂРёС‚Рµ РЅСѓР¶РЅСѓСЋ РєР°С‚РµРіРѕСЂРёСЋ.\n"
-            "3. РћС‚РєСЂРѕР№С‚Рµ РєР°СЂС‚РѕС‡РєСѓ С‚РѕРІР°СЂР° Рё РїСЂРѕРІРµСЂСЊС‚Рµ РѕРїРёСЃР°РЅРёРµ Рё С†РµРЅСѓ.\n"
-            "4. Р•СЃР»Рё С‚РѕРІР°СЂ С‚СЂРµР±СѓРµС‚ РґР°РЅРЅС‹Рµ РґР»СЏ РІС‹РїРѕР»РЅРµРЅРёСЏ Р·Р°РєР°Р·Р°, "
-            "РІРІРµРґРёС‚Рµ РёС… РІРЅРёРјР°С‚РµР»СЊРЅРѕ.\n"
-            "5. РџСЂРѕРІРµСЂСЊС‚Рµ СЃРѕСЃС‚Р°РІ Р·Р°РєР°Р·Р° Рё РїРѕРґС‚РІРµСЂРґРёС‚Рµ РїРѕРєСѓРїРєСѓ.\n\n"
-            "РџРѕСЃР»Рµ РѕС„РѕСЂРјР»РµРЅРёСЏ РґРѕР¶РґРёС‚РµСЃСЊ РѕР±СЂР°Р±РѕС‚РєРё Р·Р°РєР°Р·Р°. "
-            "Р•СЃР»Рё РІРѕР·РЅРёРєР»Р° РїСЂРѕР±Р»РµРјР°, РѕР±СЂР°С‚РёС‚РµСЃСЊ Рє Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ "
-            "С‡РµСЂРµР· РґРѕСЃС‚СѓРїРЅС‹Рµ РєРѕРЅС‚Р°РєС‚С‹ РјР°РіР°Р·РёРЅР°."
+            "<b>🛍 Как купить товар?</b>\n\n"
+            "1. Нажмите «Открыть магазин».\n"
+            "2. Выберите нужную категорию.\n"
+            "3. Откройте карточку товара и проверьте описание и цену.\n"
+            "4. Если товар требует данные для выполнения заказа, "
+            "введите их внимательно.\n"
+            "5. Проверьте состав заказа и подтвердите покупку.\n\n"
+            "После оформления дождитесь обработки заказа. "
+            "Если возникла проблема, обратитесь к администратору "
+            "через доступные контакты магазина."
         ),
     },
     "topup": {
-        "title": "РљР°Рє РїРѕРїРѕР»РЅРёС‚СЊ Р±Р°Р»Р°РЅСЃ?",
+        "title": "Как пополнить баланс?",
         "text": (
-            "<b>рџ’і РљР°Рє РїРѕРїРѕР»РЅРёС‚СЊ Р±Р°Р»Р°РЅСЃ?</b>\n\n"
-            "1. РќР°Р¶РјРёС‚Рµ В«РџРѕРїРѕР»РЅРёС‚СЊ РєРѕС€РµР»С‘РєВ».\n"
-            "2. Р’РІРµРґРёС‚Рµ СЃСѓРјРјСѓ РІ РїСЂРµРґРµР»Р°С… СѓРєР°Р·Р°РЅРЅС‹С… РѕРіСЂР°РЅРёС‡РµРЅРёР№.\n"
-            "3. РџРѕР»СѓС‡РёС‚Рµ СЂРµРєРІРёР·РёС‚С‹ РґР»СЏ РїРµСЂРµРІРѕРґР°.\n"
-            "4. Р’С‹РїРѕР»РЅРёС‚Рµ РїРµСЂРµРІРѕРґ Рё РѕС‚РїСЂР°РІСЊС‚Рµ С„РѕС‚РѕРіСЂР°С„РёСЋ РёР»Рё С„Р°Р№Р» С‡РµРєР°.\n"
-            "5. Р”РѕР¶РґРёС‚РµСЃСЊ РїСЂРѕРІРµСЂРєРё Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂРѕРј.\n\n"
-            "<b>Р’Р°Р¶РЅРѕ:</b> РѕС‚РїСЂР°РІРєР° С‡РµРєР° СЃР°РјР° РїРѕ СЃРµР±Рµ РЅРµ РїРѕРїРѕР»РЅСЏРµС‚ Р±Р°Р»Р°РЅСЃ. "
-            "РЎСЂРµРґСЃС‚РІР° РЅР°С‡РёСЃР»СЏСЋС‚СЃСЏ С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ РїСЂРѕРІРµСЂРєРё С„Р°РєС‚РёС‡РµСЃРєРѕРіРѕ "
-            "РїРѕСЃС‚СѓРїР»РµРЅРёСЏ РїР»Р°С‚РµР¶Р° Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂРѕРј. РќРµ РѕС‚РїСЂР°РІР»СЏР№С‚Рµ "
-            "РїРѕРІС‚РѕСЂРЅС‹Р№ РїР»Р°С‚С‘Р¶, РїРѕРєР° РїСЂРµРґС‹РґСѓС‰Р°СЏ Р·Р°СЏРІРєР° РїСЂРѕРІРµСЂСЏРµС‚СЃСЏ."
+            "<b>💳 Как пополнить баланс?</b>\n\n"
+            "1. Нажмите «Пополнить кошелёк».\n"
+            "2. Введите сумму в пределах указанных ограничений.\n"
+            "3. Получите реквизиты для перевода.\n"
+            "4. Выполните перевод и отправьте фотографию или файл чека.\n"
+            "5. Дождитесь проверки администратором.\n\n"
+            "<b>Важно:</b> отправка чека сама по себе не пополняет баланс. "
+            "Средства начисляются только после проверки фактического "
+            "поступления платежа администратором. Не отправляйте "
+            "повторный платёж, пока предыдущая заявка проверяется."
         ),
     },
     "orders": {
-        "title": "Р“РґРµ РїРѕСЃРјРѕС‚СЂРµС‚СЊ СЃРІРѕР№ Р·Р°РєР°Р·?",
+        "title": "Где посмотреть свой заказ?",
         "text": (
-            "<b>рџ“¦ Р“РґРµ РїРѕСЃРјРѕС‚СЂРµС‚СЊ СЃРІРѕР№ Р·Р°РєР°Р·?</b>\n\n"
-            "РћС‚РєСЂРѕР№С‚Рµ РјР°РіР°Р·РёРЅ С‡РµСЂРµР· РєРЅРѕРїРєСѓ В«РћС‚РєСЂС‹С‚СЊ РјР°РіР°Р·РёРЅВ». "
-            "Р•СЃР»Рё РІ С‚РµРєСѓС‰РµР№ РІРµСЂСЃРёРё Mini App РґРѕСЃС‚СѓРїРµРЅ СЂР°Р·РґРµР» Р·Р°РєР°Р·РѕРІ "
-            "РёР»Рё РёСЃС‚РѕСЂРёСЏ РїРѕРєСѓРїРѕРє, РѕС‚РєСЂРѕР№С‚Рµ РµРіРѕ, С‡С‚РѕР±С‹ РїРѕСЃРјРѕС‚СЂРµС‚СЊ "
-            "СЃРІРѕРё Р·Р°РєР°Р·С‹ Рё РёС… СЃС‚Р°С‚СѓСЃС‹.\n\n"
-            "Р•СЃР»Рё РЅСѓР¶РЅС‹Р№ Р·Р°РєР°Р· РЅРµ РѕС‚РѕР±СЂР°Р¶Р°РµС‚СЃСЏ РёР»Рё СЃС‚Р°С‚СѓСЃ РґРѕР»РіРѕ "
-            "РЅРµ РјРµРЅСЏРµС‚СЃСЏ, РѕР±СЂР°С‚РёС‚РµСЃСЊ Рє Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ Рё СѓРєР°Р¶РёС‚Рµ "
-            "РЅРѕРјРµСЂ Р·Р°РєР°Р·Р°."
+            "<b>📦 Где посмотреть свой заказ?</b>\n\n"
+            "Откройте магазин через кнопку «Открыть магазин». "
+            "Если в текущей версии Mini App доступен раздел заказов "
+            "или история покупок, откройте его, чтобы посмотреть "
+            "свои заказы и их статусы.\n\n"
+            "Если нужный заказ не отображается или статус долго "
+            "не меняется, обратитесь к администратору и укажите "
+            "номер заказа."
         ),
     },
     "bonuses": {
-        "title": "РљР°Рє РїРѕР»СѓС‡РёС‚СЊ Р±РѕРЅСѓСЃС‹?",
+        "title": "Как получить бонусы?",
         "text": (
-            "<b>рџЋЃ РљР°Рє РїРѕР»СѓС‡РёС‚СЊ Р±РѕРЅСѓСЃС‹?</b>\n\n"
-            "РџСЂРёРіР»Р°С€Р°Р№С‚Рµ РґСЂСѓР·РµР№ РІ Gold Star:\n\n"
-            "вЂў <b>+250 СЃСѓРј</b> вЂ” РєРѕРіРґР° РїСЂРёРіР»Р°С€С‘РЅРЅС‹Р№ РґСЂСѓРі "
-            "Р·Р°РїСѓСЃС‚РёС‚ Р±РѕС‚Р° Рё РїРѕРґС‚РІРµСЂРґРёС‚ РїРѕРґРїРёСЃРєСѓ РЅР° @GoldStarUz_News.\n"
-            "вЂў <b>+500 СЃСѓРј</b> вЂ” РїРѕСЃР»Рµ РїРµСЂРІРѕРіРѕ СѓСЃРїРµС€РЅРѕРіРѕ РїРѕРїРѕР»РЅРµРЅРёСЏ "
-            "РєРѕС€РµР»СЊРєР° РїСЂРёРіР»Р°С€С‘РЅРЅС‹Рј РґСЂСѓРіРѕРј.\n\n"
-            "РљР°Р¶РґС‹Р№ Р±РѕРЅСѓСЃ РЅР°С‡РёСЃР»СЏРµС‚СЃСЏ РѕРґРёРЅ СЂР°Р· Р·Р° РєР°Р¶РґРѕРіРѕ РїСЂРёРіР»Р°С€С‘РЅРЅРѕРіРѕ РґСЂСѓРіР°.\n\n"
-            "Р‘РѕРЅСѓСЃРЅС‹Р№ Р±Р°Р»Р°РЅСЃ РјРѕР¶РЅРѕ РїРѕСЃРјРѕС‚СЂРµС‚СЊ РІ РїСЂРѕС„РёР»Рµ."
+            "<b>🎁 Как получить бонусы?</b>\n\n"
+            "Приглашайте друзей в Gold Star:\n\n"
+            "• <b>+250 сум</b> — когда приглашённый друг "
+            "запустит бота и подтвердит подписку на @GoldStarUz_News.\n"
+            "• <b>+500 сум</b> — после первого успешного пополнения "
+            "кошелька приглашённым другом.\n\n"
+            "Каждый бонус начисляется один раз за каждого приглашённого друга.\n\n"
+            "Бонусный баланс можно посмотреть в профиле."
         ),
     },
     "stars": {
-        "title": "РљР°Рє СЂР°Р±РѕС‚Р°РµС‚ Telegram Stars?",
+        "title": "Как работает Telegram Stars?",
         "text": (
-            "<b>в­ђ РљР°Рє СЂР°Р±РѕС‚Р°РµС‚ Telegram Stars?</b>\n\n"
-            "РћРїР»Р°С‚Р° Telegram Stars РґРѕСЃС‚СѓРїРЅР° С‚РѕР»СЊРєРѕ РґР»СЏ С‚РѕРІР°СЂРѕРІ, "
-            "РєРѕС‚РѕСЂС‹Рµ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ СЃРїРµС†РёР°Р»СЊРЅРѕ РЅР°СЃС‚СЂРѕРёР» РґР»СЏ РѕРїР»Р°С‚С‹ "
-            "РІ РєР°С‚РµРіРѕСЂРёРё В«Р”СЂСѓРіРёРµ С‚РѕРІР°СЂС‹В».\n\n"
-            "1. РћС‚РїСЂР°РІСЊС‚Рµ РєРѕРјР°РЅРґСѓ /stars.\n"
-            "2. Р’С‹Р±РµСЂРёС‚Рµ РґРѕСЃС‚СѓРїРЅС‹Р№ С‚РѕРІР°СЂ.\n"
-            "3. РџСЂРѕРІРµСЂСЊС‚Рµ СЃС‡С‘С‚ Telegram.\n"
-            "4. РџРѕРґС‚РІРµСЂРґРёС‚Рµ РѕРїР»Р°С‚Сѓ СЃСЂРµРґСЃС‚РІР°РјРё Telegram Stars.\n\n"
-            "РќРµ РѕРїР»Р°С‡РёРІР°Р№С‚Рµ СЃС‡С‘С‚, РµСЃР»Рё С‚РѕРІР°СЂ РёР»Рё СЃСѓРјРјР° СѓРєР°Р·Р°РЅС‹ РЅРµРІРµСЂРЅРѕ. "
-            "Telegram Premium Рё Gifts РѕС„РѕСЂРјР»СЏСЋС‚СЃСЏ РѕС‚РґРµР»СЊРЅРѕ С‡РµСЂРµР· Р·Р°СЏРІРєРё."
+            "<b>⭐ Как работает Telegram Stars?</b>\n\n"
+            "Оплата Telegram Stars доступна только для товаров, "
+            "которые администратор специально настроил для оплаты "
+            "в категории «Другие товары».\n\n"
+            "1. Отправьте команду /stars.\n"
+            "2. Выберите доступный товар.\n"
+            "3. Проверьте счёт Telegram.\n"
+            "4. Подтвердите оплату средствами Telegram Stars.\n\n"
+            "Не оплачивайте счёт, если товар или сумма указаны неверно. "
+            "Telegram Premium и Gifts оформляются отдельно через заявки."
         ),
     },
     "language": {
-        "title": "РљР°Рє РёР·РјРµРЅРёС‚СЊ СЏР·С‹Рє?",
+        "title": "Как изменить язык?",
         "text": (
-            "<b>рџЊђ РљР°Рє РёР·РјРµРЅРёС‚СЊ СЏР·С‹Рє?</b>\n\n"
-            "Р’С‹Р±РµСЂРёС‚Рµ СЏР·С‹Рє РёРЅС‚РµСЂС„РµР№СЃР° РІ СЂР°Р·РґРµР»Рµ В«рџЊђ РЇР·С‹РєВ» РІ РіР»Р°РІРЅРѕРј РјРµРЅСЋ вЂ” "
-            "РЅР°СЃС‚СЂРѕР№РєР° СЃРѕС…СЂР°РЅСЏРµС‚СЃСЏ РґР»СЏ РІР°С€РµРіРѕ Р°РєРєР°СѓРЅС‚Р°."
+            "<b>🌐 Как изменить язык?</b>\n\n"
+            "Выберите язык интерфейса в разделе «🌐 Язык» в главном меню — "
+            "настройка сохраняется для вашего аккаунта."
         ),
     },
 }
@@ -885,14 +885,14 @@ HELP_TOPICS = {
 
 def help_keyboard():
     return kb([
-        [btn("рџ›Ќ РљР°Рє РєСѓРїРёС‚СЊ С‚РѕРІР°СЂ?", "help:buy")],
-        [btn("рџ’і РљР°Рє РїРѕРїРѕР»РЅРёС‚СЊ Р±Р°Р»Р°РЅСЃ?", "help:topup")],
-        [btn("рџ“¦ Р“РґРµ РїРѕСЃРјРѕС‚СЂРµС‚СЊ СЃРІРѕР№ Р·Р°РєР°Р·?", "help:orders")],
-        [btn("рџЋЃ РљР°Рє РїРѕР»СѓС‡РёС‚СЊ Р±РѕРЅСѓСЃС‹?", "help:bonuses")],
-        [btn("в­ђ РљР°Рє СЂР°Р±РѕС‚Р°РµС‚ Telegram Stars?", "help:stars")],
-        [btn("рџЊђ РљР°Рє РёР·РјРµРЅРёС‚СЊ СЏР·С‹Рє?", "help:language")],
-        [btn("вќ“ Р”СЂСѓРіРѕР№ РІРѕРїСЂРѕСЃ", "help:other")],
-        [btn("рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ", "help:menu")],
+        [btn("🛍 Как купить товар?", "help:buy")],
+        [btn("💳 Как пополнить баланс?", "help:topup")],
+        [btn("📦 Где посмотреть свой заказ?", "help:orders")],
+        [btn("🎁 Как получить бонусы?", "help:bonuses")],
+        [btn("⭐ Как работает Telegram Stars?", "help:stars")],
+        [btn("🌐 Как изменить язык?", "help:language")],
+        [btn("❓ Другой вопрос", "help:other")],
+        [btn("🏠 Главное меню", "help:menu")],
     ])
 
 
@@ -902,18 +902,18 @@ def help_topic_keyboard(action=None):
     if action in ("buy", "topup", "orders") and config.WEBAPP_URL:
         markup.add(
             types.InlineKeyboardButton(
-                text="рџ›Ќ РћС‚РєСЂС‹С‚СЊ РјР°РіР°Р·РёРЅ",
+                text="🛍 Открыть магазин",
                 web_app=types.WebAppInfo(url=config.WEBAPP_URL),
             )
         )
 
     markup.add(
         types.InlineKeyboardButton(
-            text="в¬…пёЏ РќР°Р·Р°Рґ Рє РІРѕРїСЂРѕСЃР°Рј",
+            text="⬅️ Назад к вопросам",
             callback_data="help:questions",
         ),
         types.InlineKeyboardButton(
-            text="рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ",
+            text="🏠 Главное меню",
             callback_data="help:menu",
         ),
     )
@@ -923,15 +923,15 @@ def help_topic_keyboard(action=None):
 def other_help_keyboard():
     return types.InlineKeyboardMarkup(row_width=1).add(
         types.InlineKeyboardButton(
-            text="рџ’¬ РќР°РїРёСЃР°С‚СЊ РІ РїРѕРґРґРµСЂР¶РєСѓ",
+            text="💬 Написать в поддержку",
             url="https://t.me/GoldStar_help",
         ),
         types.InlineKeyboardButton(
-            text="рџ”™ РќР°Р·Р°Рґ Рє РІРѕРїСЂРѕСЃР°Рј",
+            text="🔙 Назад к вопросам",
             callback_data="help:questions",
         ),
         types.InlineKeyboardButton(
-            text="рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ",
+            text="🏠 Главное меню",
             callback_data="menu:home",
         ),
     )
@@ -941,10 +941,10 @@ def send_help_menu(chat_id):
     bot.send_message(
         chat_id,
         (
-            "<b>вќ“ РџРѕРјРѕС‰СЊ Gold Star</b>\n\n"
-            "Р’С‹Р±РµСЂРёС‚Рµ РІРѕРїСЂРѕСЃ, С‡С‚РѕР±С‹ РѕС‚РєСЂС‹С‚СЊ РїРѕРґСЂРѕР±РЅСѓСЋ РёРЅСЃС‚СЂСѓРєС†РёСЋ.\n\n"
-            "Р•СЃР»Рё РЅРµ РЅР°С€Р»Рё РЅСѓР¶РЅС‹Р№ РѕС‚РІРµС‚, РЅР°Р¶РјРёС‚Рµ "
-            "В«вќ“ Р”СЂСѓРіРѕР№ РІРѕРїСЂРѕСЃВ»."
+            "<b>❓ Помощь Gold Star</b>\n\n"
+            "Выберите вопрос, чтобы открыть подробную инструкцию.\n\n"
+            "Если не нашли нужный ответ, нажмите "
+            "«❓ Другой вопрос»."
         ),
         reply_markup=help_keyboard(),
         disable_web_page_preview=True,
@@ -958,7 +958,7 @@ def send_help_menu(chat_id):
 def main_menu_callback(call):
     try:
         if not call.message:
-            safe_answer(call.id, "РЎРѕРѕР±С‰РµРЅРёРµ РЅРµРґРѕСЃС‚СѓРїРЅРѕ", True)
+            safe_answer(call.id, "Сообщение недоступно", True)
             return
 
         action = call.data.split(":", 1)[1]
@@ -966,7 +966,7 @@ def main_menu_callback(call):
         chat_id = call.message.chat.id
 
         if not user_has_required_subscription(user_id):
-            safe_answer(call.id, "РЎРЅР°С‡Р°Р»Р° РїРѕРґРїРёС€РёС‚РµСЃСЊ РЅР° РѕР±СЏР·Р°С‚РµР»СЊРЅС‹Р№ РєР°РЅР°Р»", True)
+            safe_answer(call.id, "Сначала подпишитесь на обязательный канал", True)
             send_subscription_required(chat_id)
             return
 
@@ -974,7 +974,7 @@ def main_menu_callback(call):
             show(
                 call,
                 (
-                    f"в­ђ <b>{h(config.BRAND)}</b>\n\n"
+                    f"⭐ <b>{h(config.BRAND)}</b>\n\n"
                     f"{tr(user_id, 'home_title')}\n\n"
                     f"{tr(user_id, 'home_choose')}"
                 ),
@@ -985,13 +985,13 @@ def main_menu_callback(call):
 
         if action == "language":
             current_language = get_preferred_language(user_id)
-            language_names = {"ru": "Р СѓСЃСЃРєРёР№", "uz": "OвЂzbekcha", "en": "English"}
+            language_names = {"ru": "Русский", "uz": "O‘zbekcha", "en": "English"}
             labels = LANGUAGE_TEXT.get(current_language, LANGUAGE_TEXT["ru"])
             show(
                 call,
                 (
                     f"<b>{labels['language_title']}</b>\n\n"
-                    f"{labels['current']} <b>{language_names.get(current_language, 'Р СѓСЃСЃРєРёР№')}</b>\n"
+                    f"{labels['current']} <b>{language_names.get(current_language, 'Русский')}</b>\n"
                     f"{labels['choose']}"
                 ),
                 language_keyboard(user_id),
@@ -1003,8 +1003,8 @@ def main_menu_callback(call):
             show(
                 call,
                 (
-                    "<b>вќ“ РџРѕРјРѕС‰СЊ Gold Star</b>\n\n"
-                    "Р’С‹Р±РµСЂРёС‚Рµ РІРѕРїСЂРѕСЃ, С‡С‚РѕР±С‹ РѕС‚РєСЂС‹С‚СЊ РїРѕРґСЂРѕР±РЅСѓСЋ РёРЅСЃС‚СЂСѓРєС†РёСЋ."
+                    "<b>❓ Помощь Gold Star</b>\n\n"
+                    "Выберите вопрос, чтобы открыть подробную инструкцию."
                 ),
                 help_keyboard(),
             )
@@ -1018,7 +1018,7 @@ def main_menu_callback(call):
             wallet = db.get_wallet(user_id)
 
             if not user:
-                safe_answer(call.id, "РџСЂРѕС„РёР»СЊ РЅРµ РЅР°Р№РґРµРЅ", True)
+                safe_answer(call.id, "Профиль не найден", True)
                 return
 
             balance = wallet["balance_uzs"] if wallet else 0
@@ -1056,7 +1056,7 @@ def main_menu_callback(call):
                 ),
                 kb([
                     [btn(tr(user_id, "invite_button"), "menu:invite")],
-                    [btn("рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ", "menu:home")],
+                    [btn("🏠 Главное меню", "menu:home")],
                 ]),
             )
             safe_answer(call.id)
@@ -1064,7 +1064,7 @@ def main_menu_callback(call):
 
         if action == "invite":
             link = referral_link(user_id)
-            share_text = "РџСЂРёСЃРѕРµРґРёРЅСЏР№СЃСЏ Рє Gold Star! РџРµСЂРµС…РѕРґРё РїРѕ РјРѕРµР№ СЃСЃС‹Р»РєРµ:"
+            share_text = "Присоединяйся к Gold Star! Переходи по моей ссылке:"
             share_url = (
                 "https://t.me/share/url?url="
                 + urllib.parse.quote(link, safe="")
@@ -1073,29 +1073,29 @@ def main_menu_callback(call):
             )
             markup = types.InlineKeyboardMarkup(row_width=1)
             markup.add(
-                types.InlineKeyboardButton(text="рџ“Ё Р’С‹Р±СЂР°С‚СЊ РґСЂСѓРіР°", url=share_url),
-                types.InlineKeyboardButton(text="рџ”— РњРѕСЏ СЂРµС„РµСЂР°Р»СЊРЅР°СЏ СЃСЃС‹Р»РєР°", url=link),
-                types.InlineKeyboardButton(text="в¬…пёЏ РќР°Р·Р°Рґ Рє Р±РѕРЅСѓСЃР°Рј", callback_data="menu:bonuses"),
+                types.InlineKeyboardButton(text="📨 Выбрать друга", url=share_url),
+                types.InlineKeyboardButton(text="🔗 Моя реферальная ссылка", url=link),
+                types.InlineKeyboardButton(text="⬅️ Назад к бонусам", callback_data="menu:bonuses"),
             )
             show(
                 call,
                 (
-                    "<b>рџЋЃ Р‘РѕРЅСѓСЃС‹ Рё РїСЂРёРіР»Р°С€РµРЅРёСЏ</b>\n\n"
-                    "Р’Р°С€Р° РїРµСЂСЃРѕРЅР°Р»СЊРЅР°СЏ СЃСЃС‹Р»РєР°:\n"
+                    "<b>🎁 Бонусы и приглашения</b>\n\n"
+                    "Ваша персональная ссылка:\n"
                     f"<code>{h(link)}</code>\n\n"
-                    "вЂў <b>+250 СЃСѓРј</b> вЂ” РїРѕСЃР»Рµ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ РїРѕРґРїРёСЃРєРё РґСЂСѓРіРѕРј.\n"
-                    "вЂў <b>+500 СЃСѓРј</b> вЂ” РїРѕСЃР»Рµ РїРµСЂРІРѕРіРѕ СѓСЃРїРµС€РЅРѕРіРѕ РїРѕРїРѕР»РЅРµРЅРёСЏ РїСЂРёРіР»Р°С€С‘РЅРЅС‹Рј РґСЂСѓРіРѕРј."
+                    "• <b>+250 сум</b> — после подтверждения подписки другом.\n"
+                    "• <b>+500 сум</b> — после первого успешного пополнения приглашённым другом."
                 ),
                 markup,
             )
             safe_answer(call.id)
             return
 
-        safe_answer(call.id, "Р Р°Р·РґРµР» РЅРµ РЅР°Р№РґРµРЅ", True)
+        safe_answer(call.id, "Раздел не найден", True)
 
     except Exception:
-        logger.exception("РћС€РёР±РєР° РіР»Р°РІРЅРѕРіРѕ РјРµРЅСЋ")
-        safe_answer(call.id, "РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РєСЂС‹С‚СЊ СЂР°Р·РґРµР»", True)
+        logger.exception("Ошибка главного меню")
+        safe_answer(call.id, "Не удалось открыть раздел", True)
 
 
 @bot.callback_query_handler(
@@ -1104,13 +1104,13 @@ def main_menu_callback(call):
 def language_callback(call):
     try:
         if not user_has_required_subscription(call.from_user.id):
-            safe_answer(call.id, "РЎРЅР°С‡Р°Р»Р° РїРѕРґРїРёС€РёС‚РµСЃСЊ РЅР° РѕР±СЏР·Р°С‚РµР»СЊРЅС‹Р№ РєР°РЅР°Р»", True)
+            safe_answer(call.id, "Сначала подпишитесь на обязательный канал", True)
             send_subscription_required(call.message.chat.id)
             return
         language_code = call.data.split(":", 1)[1]
-        language_names = {"ru": "Р СѓСЃСЃРєРёР№", "uz": "OвЂzbekcha", "en": "English"}
+        language_names = {"ru": "Русский", "uz": "O‘zbekcha", "en": "English"}
         if language_code not in language_names:
-            safe_answer(call.id, "РќРµРёР·РІРµСЃС‚РЅС‹Р№ СЏР·С‹Рє", True)
+            safe_answer(call.id, "Неизвестный язык", True)
             return
         save_preferred_language(call.from_user.id, language_code)
         labels = LANGUAGE_TEXT[language_code]
@@ -1123,10 +1123,10 @@ def language_callback(call):
             ),
             main_keyboard(call.from_user.id),
         )
-        safe_answer(call.id, "РЇР·С‹Рє СЃРѕС…СЂР°РЅС‘РЅ")
+        safe_answer(call.id, "Язык сохранён")
     except Exception:
-        logger.exception("РћС€РёР±РєР° РёР·РјРµРЅРµРЅРёСЏ СЏР·С‹РєР°")
-        safe_answer(call.id, "РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕС…СЂР°РЅРёС‚СЊ СЏР·С‹Рє", True)
+        logger.exception("Ошибка изменения языка")
+        safe_answer(call.id, "Не удалось сохранить язык", True)
 
 
 @bot.callback_query_handler(
@@ -1143,7 +1143,7 @@ def start_handler(message):
         user_id = message.from_user.id
 
         logger.info(
-            "START_HANDLER РІС‹Р·РІР°РЅ: user_id=%s, text=%r",
+            "START_HANDLER вызван: user_id=%s, text=%r",
             user_id,
             message.text,
         )
@@ -1167,7 +1167,7 @@ def start_handler(message):
             if not topup_id or topup_id <= 0:
                 bot.send_message(
                     message.chat.id,
-                    "РќРµРєРѕСЂСЂРµРєС‚РЅР°СЏ СЃСЃС‹Р»РєР° РЅР° Р·Р°СЏРІРєСѓ.",
+                    "Некорректная ссылка на заявку.",
                     reply_markup=home_keyboard(),
                 )
                 return
@@ -1177,7 +1177,7 @@ def start_handler(message):
             if not topup or int(topup["user_id"]) != user_id:
                 bot.send_message(
                     message.chat.id,
-                    "Р—Р°СЏРІРєР° РЅРµ РЅР°Р№РґРµРЅР°.",
+                    "Заявка не найдена.",
                     reply_markup=home_keyboard(),
                 )
                 return
@@ -1185,7 +1185,7 @@ def start_handler(message):
             if str(topup["status"]).lower() != "pending":
                 bot.send_message(
                     message.chat.id,
-                    "Р­С‚Р° Р·Р°СЏРІРєР° СѓР¶Рµ РѕР±СЂР°Р±РѕС‚Р°РЅР° РёР»Рё РѕС‚РјРµРЅРµРЅР°.",
+                    "Эта заявка уже обработана или отменена.",
                     reply_markup=home_keyboard(),
                 )
                 return
@@ -1205,7 +1205,7 @@ def start_handler(message):
 
             if referral_registered:
                 logger.info(
-                    "Р РµС„РµСЂР°Р» Р·Р°СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°РЅ: inviter=%s invitee=%s",
+                    "Реферал зарегистрирован: inviter=%s invitee=%s",
                     inviter_id,
                     user_id,
                 )
@@ -1235,37 +1235,37 @@ def start_handler(message):
                 bot.send_message(
                     message.chat.id,
                     (
-                        "рџЋЃ <b>Р’Р°СЃ РїСЂРёРіР»Р°СЃРёР»Рё РІ Gold Star!</b>\n\n"
-                        "РљРѕРіРґР° РІС‹ Р·Р°РїСѓСЃС‚РёС‚Рµ Р±РѕС‚Р° Рё РїРѕРґС‚РІРµСЂРґРёС‚Рµ РїРѕРґРїРёСЃРєСѓ "
-                        "РЅР° @GoldStarUz_News, РїСЂРёРіР»Р°СЃРёРІС€РµРјСѓ РЅР°С‡РёСЃР»РёС‚СЃСЏ 250 СЃСѓРј. "
-                        "РџРѕСЃР»Рµ РІР°С€РµРіРѕ РїРµСЂРІРѕРіРѕ "
-                        "СѓСЃРїРµС€РЅРѕРіРѕ РїРѕРїРѕР»РЅРµРЅРёСЏ вЂ” РµС‰С‘ 500 СЃСѓРј."
+                        "🎁 <b>Вас пригласили в Gold Star!</b>\n\n"
+                        "Когда вы запустите бота и подтвердите подписку "
+                        "на @GoldStarUz_News, пригласившему начислится 250 сум. "
+                        "После вашего первого "
+                        "успешного пополнения — ещё 500 сум."
                     ),
                     disable_web_page_preview=True,
                 )
 
         logger.info(
-            "РћС‚РІРµС‚ /start РѕС‚РїСЂР°РІР»РµРЅ: user_id=%s",
+            "Ответ /start отправлен: user_id=%s",
             user_id,
         )
 
     except Exception:
-        logger.exception("РћС€РёР±РєР° РєРѕРјР°РЅРґС‹ start")
+        logger.exception("Ошибка команды start")
 
         try:
             bot.send_message(
                 message.chat.id,
-                "РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РєСЂС‹С‚СЊ РјР°РіР°Р·РёРЅ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РїРѕР·Р¶Рµ.",
+                "Не удалось открыть магазин. Попробуйте позже.",
             )
         except Exception:
             logger.exception(
-                "РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РїСЂР°РІРёС‚СЊ СЃРѕРѕР±С‰РµРЅРёРµ РѕР± РѕС€РёР±РєРµ /start"
+                "Не удалось отправить сообщение об ошибке /start"
             )
 
 
 @bot.message_handler(
     func=lambda m: bool(m.text)
-    and m.text.strip() == "рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ"
+    and m.text.strip() == "🏠 Главное меню"
 )
 def main_menu_text_handler(message):
     try:
@@ -1276,14 +1276,14 @@ def main_menu_text_handler(message):
             return
         bot.send_message(
             message.chat.id,
-            "Р’С‹Р±РµСЂРёС‚Рµ РЅСѓР¶РЅС‹Р№ СЂР°Р·РґРµР»:",
+            "Выберите нужный раздел:",
             reply_markup=main_keyboard(user_id),
         )
     except Exception:
-        logger.exception("РћС€РёР±РєР° РІРѕР·РІСЂР°С‚Р° РІ РіР»Р°РІРЅРѕРµ РјРµРЅСЋ")
+        logger.exception("Ошибка возврата в главное меню")
         bot.send_message(
             message.chat.id,
-            "РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РєСЂС‹С‚СЊ РіР»Р°РІРЅРѕРµ РјРµРЅСЋ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·.",
+            "Не удалось открыть главное меню. Попробуйте ещё раз.",
             reply_markup=home_keyboard(),
         )
 
@@ -1298,7 +1298,7 @@ def help_handler(message):
 
 @bot.message_handler(
     func=lambda m: bool(m.text)
-    and m.text.strip() in ("вќ“ РџРѕРјРѕС‰СЊ", "РџРѕРјРѕС‰СЊ")
+    and m.text.strip() in ("❓ Помощь", "Помощь")
 )
 def help_button_handler(message):
     if not user_has_required_subscription(message.from_user.id):
@@ -1314,14 +1314,14 @@ def help_button_handler(message):
 def help_callback(call):
     try:
         if not call.message:
-            safe_answer(call.id, "РЎРѕРѕР±С‰РµРЅРёРµ РЅРµРґРѕСЃС‚СѓРїРЅРѕ", True)
+            safe_answer(call.id, "Сообщение недоступно", True)
             return
 
         user_id = call.from_user.id
         action = call.data.split(":", 1)[1]
 
         if not user_has_required_subscription(user_id):
-            safe_answer(call.id, "РЎРЅР°С‡Р°Р»Р° РїРѕРґРїРёС€РёС‚РµСЃСЊ РЅР° РѕР±СЏР·Р°С‚РµР»СЊРЅС‹Р№ РєР°РЅР°Р»", True)
+            safe_answer(call.id, "Сначала подпишитесь на обязательный канал", True)
             send_subscription_required(call.message.chat.id)
             return
 
@@ -1329,10 +1329,10 @@ def help_callback(call):
             show(
                 call,
                 (
-                    "<b>вќ“ РџРѕРјРѕС‰СЊ Gold Star</b>\n\n"
-                    "Р’С‹Р±РµСЂРёС‚Рµ РІРѕРїСЂРѕСЃ, С‡С‚РѕР±С‹ РѕС‚РєСЂС‹С‚СЊ РїРѕРґСЂРѕР±РЅСѓСЋ РёРЅСЃС‚СЂСѓРєС†РёСЋ.\n\n"
-                    "Р•СЃР»Рё РЅРµ РЅР°С€Р»Рё РЅСѓР¶РЅС‹Р№ РѕС‚РІРµС‚, РЅР°Р¶РјРёС‚Рµ "
-                    "В«вќ“ Р”СЂСѓРіРѕР№ РІРѕРїСЂРѕСЃВ»."
+                    "<b>❓ Помощь Gold Star</b>\n\n"
+                    "Выберите вопрос, чтобы открыть подробную инструкцию.\n\n"
+                    "Если не нашли нужный ответ, нажмите "
+                    "«❓ Другой вопрос»."
                 ),
                 help_keyboard(),
             )
@@ -1343,11 +1343,11 @@ def help_callback(call):
             show(
                 call,
                 (
-                    "<b>вќ“ Р”СЂСѓРіРѕР№ РІРѕРїСЂРѕСЃ</b>\n\n"
-                    "Р•СЃР»Рё РІС‹ РЅРµ РЅР°С€Р»Рё РїРѕРґС…РѕРґСЏС‰РёР№ РѕС‚РІРµС‚ РІ СЂР°Р·РґРµР»Рµ РїРѕРјРѕС‰Рё, "
-                    "РЅР°РїРёС€РёС‚Рµ РЅР°Рј РІ Р»РёС‡РЅС‹Рµ СЃРѕРѕР±С‰РµРЅРёСЏ.\n\n"
-                    "рџ’¬ РџРѕРґРґРµСЂР¶РєР°: @GoldStar_help\n\n"
-                    "РњС‹ РїРѕСЃС‚Р°СЂР°РµРјСЃСЏ РїРѕРјРѕС‡СЊ РІР°Рј."
+                    "<b>❓ Другой вопрос</b>\n\n"
+                    "Если вы не нашли подходящий ответ в разделе помощи, "
+                    "напишите нам в личные сообщения.\n\n"
+                    "💬 Поддержка: @GoldStar_help\n\n"
+                    "Мы постараемся помочь вам."
                 ),
                 other_help_keyboard(),
             )
@@ -1358,7 +1358,7 @@ def help_callback(call):
             show(
                 call,
                 (
-                    f"в­ђ <b>{h(config.BRAND)}</b>\n\n"
+                    f"⭐ <b>{h(config.BRAND)}</b>\n\n"
                     f"{tr(user_id, 'home_title')}\n\n"
                     f"{tr(user_id, 'home_choose')}"
                 ),
@@ -1370,7 +1370,7 @@ def help_callback(call):
         topic = HELP_TOPICS.get(action)
 
         if not topic:
-            safe_answer(call.id, "Р Р°Р·РґРµР» РЅРµ РЅР°Р№РґРµРЅ", True)
+            safe_answer(call.id, "Раздел не найден", True)
             return
 
         show(
@@ -1382,8 +1382,8 @@ def help_callback(call):
         safe_answer(call.id)
 
     except Exception:
-        logger.exception("РћС€РёР±РєР° СЂР°Р·РґРµР»Р° РїРѕРјРѕС‰Рё")
-        safe_answer(call.id, "РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РєСЂС‹С‚СЊ СЂР°Р·РґРµР»", True)
+        logger.exception("Ошибка раздела помощи")
+        safe_answer(call.id, "Не удалось открыть раздел", True)
 
 
 @bot.message_handler(commands=["profile"])
@@ -1425,7 +1425,7 @@ def profile_handler(message):
         )
 
     except Exception:
-        logger.exception("РћС€РёР±РєР° РїСЂРѕС„РёР»СЏ")
+        logger.exception("Ошибка профиля")
 
         bot.send_message(
             message.chat.id,
@@ -1436,7 +1436,7 @@ def profile_handler(message):
 
 @bot.message_handler(
     func=lambda m: bool(m.text)
-    and m.text == "РњРѕР№ РїСЂРѕС„РёР»СЊ"
+    and m.text == "Мой профиль"
 )
 def profile_button_handler(message):
     profile_handler(message)
@@ -1445,7 +1445,7 @@ def profile_button_handler(message):
 @bot.message_handler(commands=["topup"])
 @bot.message_handler(
     func=lambda m: bool(m.text)
-    and m.text == "РџРѕРїРѕР»РЅРёС‚СЊ РєРѕС€РµР»С‘Рє"
+    and m.text == "Пополнить кошелёк"
 )
 def topup_start_handler(message):
     try:
@@ -1459,11 +1459,11 @@ def topup_start_handler(message):
         send_topup_choice(message.chat.id, message.from_user.id)
 
     except Exception:
-        logger.exception("РћС€РёР±РєР° РЅР°С‡Р°Р»Р° РїРѕРїРѕР»РЅРµРЅРёСЏ")
+        logger.exception("Ошибка начала пополнения")
 
         bot.send_message(
             message.chat.id,
-            "РќРµ СѓРґР°Р»РѕСЃСЊ РЅР°С‡Р°С‚СЊ РїРѕРїРѕР»РЅРµРЅРёРµ.",
+            "Не удалось начать пополнение.",
             reply_markup=home_keyboard(),
         )
 
@@ -1471,22 +1471,22 @@ def topup_start_handler(message):
 def process_topup_amount(message):
     text_value = (message.text or "").strip()
     user_id = message.from_user.id
-    if text_value == "рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ":
+    if text_value == "🏠 Главное меню":
         bot.clear_step_handler_by_chat_id(message.chat.id)
         bot.send_message(
             message.chat.id,
-            "Р’С‹Р±РµСЂРёС‚Рµ РЅСѓР¶РЅС‹Р№ СЂР°Р·РґРµР»:",
+            "Выберите нужный раздел:",
             reply_markup=main_keyboard(user_id),
         )
         return
-    if text_value in ("вќЊ РћС‚РјРµРЅРёС‚СЊ", "/cancel"):
+    if text_value in ("❌ Отменить", "/cancel"):
         cancel_handler(message)
         return
 
     if not message.text:
         bot.send_message(
             message.chat.id,
-            "РћС‚РїСЂР°РІСЊС‚Рµ СЃСѓРјРјСѓ РѕР±С‹С‡РЅС‹Рј С‚РµРєСЃС‚РѕРј.",
+            "Отправьте сумму обычным текстом.",
             reply_markup=home_keyboard(),
         )
         return
@@ -1504,7 +1504,7 @@ def process_topup_amount(message):
             <= config.TOPUP_MAX_UZS
         ):
             raise ValueError(
-                "РЎСѓРјРјР° РІРЅРµ РґРѕРїСѓСЃС‚РёРјРѕРіРѕ РґРёР°РїР°Р·РѕРЅР°"
+                "Сумма вне допустимого диапазона"
             )
 
         db.upsert_user(
@@ -1522,12 +1522,12 @@ def process_topup_amount(message):
         bot.send_message(
             message.chat.id,
             (
-                f"<b>Р—Р°СЏРІРєР° в„–{topup_id}</b>\n\n"
-                f"РЎСѓРјРјР°: <b>{uzs(amount)}</b>\n\n"
-                "<b>Р РµРєРІРёР·РёС‚С‹ РґР»СЏ РѕРїР»Р°С‚С‹:</b>\n"
+                f"<b>Заявка №{topup_id}</b>\n\n"
+                f"Сумма: <b>{uzs(amount)}</b>\n\n"
+                "<b>Реквизиты для оплаты:</b>\n"
                 f"{h(config.TOPUP_REQUISITES)}\n\n"
-                "РџРѕСЃР»Рµ РїРµСЂРµРІРѕРґР° РЅР°Р¶РјРёС‚Рµ В«РЇ РѕРїР»Р°С‚РёР»В». Р—Р°С‚РµРј Сѓ РІР°СЃ Р±СѓРґРµС‚ 15 РјРёРЅСѓС‚, С‡С‚РѕР±С‹ РѕС‚РїСЂР°РІРёС‚СЊ С„РѕС‚РѕРіСЂР°С„РёСЋ РёР»Рё С„Р°Р№Р» С‡РµРєР°.\n\n"
-                "Р•СЃР»Рё С‡РµРє РЅРµ РїРѕСЃС‚СѓРїРёС‚ Р·Р° 15 РјРёРЅСѓС‚, Р·Р°СЏРІРєР° Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё РѕС‚РјРµРЅРёС‚СЃСЏ. Р‘Р°Р»Р°РЅСЃ РїРѕРїРѕР»РЅСЏРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ РїСЂРѕРІРµСЂРєРё РїР»Р°С‚РµР¶Р° Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂРѕРј."
+                "После перевода нажмите «Я оплатил». Затем у вас будет 15 минут, чтобы отправить фотографию или файл чека.\n\n"
+                "Если чек не поступит за 15 минут, заявка автоматически отменится. Баланс пополняется только после проверки платежа администратором."
             ),
             reply_markup=topup_payment_keyboard(topup_id),
         )
@@ -1536,8 +1536,8 @@ def process_topup_amount(message):
         prompt = bot.send_message(
             message.chat.id,
             (
-                f"РћС€РёР±РєР°: {h(exc)}\n\n"
-                "Р’РІРµРґРёС‚Рµ РєРѕСЂСЂРµРєС‚РЅСѓСЋ СЃСѓРјРјСѓ."
+                f"Ошибка: {h(exc)}\n\n"
+                "Введите корректную сумму."
             ),
             reply_markup=topup_cancel_keyboard(),
         )
@@ -1548,11 +1548,11 @@ def process_topup_amount(message):
         )
 
     except Exception:
-        logger.exception("РћС€РёР±РєР° СЃРѕР·РґР°РЅРёСЏ РїРѕРїРѕР»РЅРµРЅРёСЏ")
+        logger.exception("Ошибка создания пополнения")
 
         bot.send_message(
             message.chat.id,
-            "РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕР·РґР°С‚СЊ Р·Р°СЏРІРєСѓ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РїРѕР·Р¶Рµ.",
+            "Не удалось создать заявку. Попробуйте позже.",
             reply_markup=home_keyboard(),
         )
 
@@ -1563,37 +1563,37 @@ def topup_paid_callback(call):
         topup_id = safe_int(call.data.rsplit(":", 1)[-1])
         user_id = int(call.from_user.id)
         if not topup_id:
-            safe_answer(call.id, "РќРµРєРѕСЂСЂРµРєС‚РЅР°СЏ Р·Р°СЏРІРєР°", True)
+            safe_answer(call.id, "Некорректная заявка", True)
             return
         payments.start_topup_receipt_window(topup_id, user_id, minutes=15)
-        safe_answer(call.id, "РЈ РІР°СЃ 15 РјРёРЅСѓС‚ РґР»СЏ РѕС‚РїСЂР°РІРєРё С‡РµРєР°")
+        safe_answer(call.id, "У вас 15 минут для отправки чека")
         prompt = bot.send_message(
             call.message.chat.id,
-            f"вњ… Р—Р°СЏРІРєР° в„–{topup_id}: РѕС‚РјРµС‚РєР° РѕР± РѕРїР»Р°С‚Рµ РїСЂРёРЅСЏС‚Р°.\n\n"
-            "РўРµРїРµСЂСЊ РѕС‚РїСЂР°РІСЊС‚Рµ С„РѕС‚РѕРіСЂР°С„РёСЋ РёР»Рё С„Р°Р№Р» С‡РµРєР° РІ С‚РµС‡РµРЅРёРµ <b>15 РјРёРЅСѓС‚</b>. "
-            "Р•СЃР»Рё С‡РµРє РЅРµ РїРѕСЃС‚СѓРїРёС‚ РІРѕРІСЂРµРјСЏ, Р·Р°СЏРІРєР° Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё РѕС‚РјРµРЅРёС‚СЃСЏ.",
+            f"✅ Заявка №{topup_id}: отметка об оплате принята.\n\n"
+            "Теперь отправьте фотографию или файл чека в течение <b>15 минут</b>. "
+            "Если чек не поступит вовремя, заявка автоматически отменится.",
             reply_markup=topup_receipt_keyboard(),
         )
         bot.register_next_step_handler(prompt, process_topup_receipt, topup_id)
     except payments.PaymentError as exc:
         safe_answer(call.id, str(exc), True)
     except Exception:
-        logger.exception("РћС€РёР±РєР° РЅР°Р¶Р°С‚РёСЏ В«РЇ РѕРїР»Р°С‚РёР»В»")
-        safe_answer(call.id, "РќРµ СѓРґР°Р»РѕСЃСЊ РЅР°С‡Р°С‚СЊ РѕС‚РїСЂР°РІРєСѓ С‡РµРєР°. РћР±СЂР°С‚РёС‚РµСЃСЊ РІ РїРѕРґРґРµСЂР¶РєСѓ.", True)
+        logger.exception("Ошибка нажатия «Я оплатил»")
+        safe_answer(call.id, "Не удалось начать отправку чека. Обратитесь в поддержку.", True)
 
 
 def process_topup_receipt(message, topup_id):
     text_value = (message.text or "").strip()
     user_id = message.from_user.id
-    if text_value == "рџЏ  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ":
+    if text_value == "🏠 Главное меню":
         bot.clear_step_handler_by_chat_id(message.chat.id)
         bot.send_message(
             message.chat.id,
-            "Р—Р°СЏРІРєР° РѕСЃС‚Р°С‘С‚СЃСЏ РѕР¶РёРґР°СЋС‰РµР№ РїСЂРѕРІРµСЂРєРё. Р’С‹Р±РµСЂРёС‚Рµ РЅСѓР¶РЅС‹Р№ СЂР°Р·РґРµР»:",
+            "Заявка остаётся ожидающей проверки. Выберите нужный раздел:",
             reply_markup=main_keyboard(user_id),
         )
         return
-    if text_value in ("вќЊ РћС‚РјРµРЅРёС‚СЊ", "/cancel"):
+    if text_value in ("❌ Отменить", "/cancel"):
         try:
             payments.cancel_user_topup(
                 topup_id=topup_id,
@@ -1601,7 +1601,7 @@ def process_topup_receipt(message, topup_id):
             )
             bot.send_message(
                 message.chat.id,
-                f"Р—Р°СЏРІРєР° в„–{topup_id} РѕС‚РјРµРЅРµРЅР°.\nРќРѕРІР°СЏ Р·Р°СЏРІРєР° Р±РѕР»СЊС€Рµ РЅРµ Р±Р»РѕРєРёСЂСѓРµС‚СЃСЏ.",
+                f"Заявка №{topup_id} отменена.\nНовая заявка больше не блокируется.",
                 reply_markup=types.ReplyKeyboardRemove(),
             )
         except payments.PaymentError as exc:
@@ -1611,10 +1611,10 @@ def process_topup_receipt(message, topup_id):
                 reply_markup=types.ReplyKeyboardRemove(),
             )
         except Exception:
-            logger.exception("РћС€РёР±РєР° РѕС‚РјРµРЅС‹ Р·Р°СЏРІРєРё РЅР° РїРѕРїРѕР»РЅРµРЅРёРµ #%s", topup_id)
+            logger.exception("Ошибка отмены заявки на пополнение #%s", topup_id)
             bot.send_message(
                 message.chat.id,
-                "РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РјРµРЅРёС‚СЊ Р·Р°СЏРІРєСѓ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·.",
+                "Не удалось отменить заявку. Попробуйте ещё раз.",
                 reply_markup=types.ReplyKeyboardRemove(),
             )
         cancel_handler(message)
@@ -1644,16 +1644,16 @@ def process_topup_receipt(message, topup_id):
         )
 
         text = (
-            "<b>РџРѕР»СѓС‡РµРЅ С‡РµРє РїРѕРїРѕР»РЅРµРЅРёСЏ</b>\n\n"
-            f"Р—Р°СЏРІРєР°: #{topup_id}\n"
-            f"РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ: {user_id}\n"
-            f"РЎСѓРјРјР°: {uzs(topup['amount_uzs'])}\n\n"
-            "РџСЂРѕРІРµСЂСЊС‚Рµ С„Р°РєС‚РёС‡РµСЃРєРѕРµ РїРѕСЃС‚СѓРїР»РµРЅРёРµ РґРµРЅРµРі."
+            "<b>Получен чек пополнения</b>\n\n"
+            f"Заявка: #{topup_id}\n"
+            f"Пользователь: {user_id}\n"
+            f"Сумма: {uzs(topup['amount_uzs'])}\n\n"
+            "Проверьте фактическое поступление денег."
         )
 
         markup = kb([[
-            btn("РџРѕРґС‚РІРµСЂРґРёС‚СЊ", f"topup:approve:{topup_id}"),
-            btn("РћС‚РєР»РѕРЅРёС‚СЊ", f"topup:reject:{topup_id}"),
+            btn("Подтвердить", f"topup:approve:{topup_id}"),
+            btn("Отклонить", f"topup:reject:{topup_id}"),
         ]])
 
         sent = 0
