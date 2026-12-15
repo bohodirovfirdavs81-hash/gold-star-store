@@ -517,6 +517,26 @@ Object.assign(TRANSLATIONS.en, {
   "Дата не указана": "Date not specified",
   "Покупка": "Purchase",
   "Открыть подробности": "View details"
+  Object.assign(TRANSLATIONS.uz, {
+  "Рейтинг покупателей": "Xaridorlar reytingi",
+  "ПОПУЛЯРНОЕ": "OMMABOP",
+  "Другая сумма Stars": "Boshqa miqdorda Stars",
+  "Сумма": "Miqdor",
+  "Например, 75": "Masalan, 75",
+  "От 50 до 10 000 Stars": "50 dan 10 000 Stars gacha",
+  "Продолжить": "Davom etish",
+  "Бонусы и приглашения": "Bonuslar va takliflar"
+});
+
+Object.assign(TRANSLATIONS.en, {
+  "Рейтинг покупателей": "Customer Rankings",
+  "ПОПУЛЯРНОЕ": "POPULAR",
+  "Другая сумма Stars": "Custom Stars Amount",
+  "Сумма": "Amount",
+  "Например, 75": "For example, 75",
+  "От 50 до 10 000 Stars": "From 50 to 10,000 Stars",
+  "Продолжить": "Continue",
+  "Бонусы и приглашения": "Bonuses and Referrals"
 });
   
   function t(text) {
