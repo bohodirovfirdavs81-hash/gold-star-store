@@ -540,9 +540,41 @@ Object.assign(TRANSLATIONS.en, {
   "Бонусы и приглашения": "Bonuses and Referrals"
 });
   
+  Object.assign(TRANSLATIONS.uz, {
+    "Gifts": "Sovg‘alar", "Telegram Gifts": "Telegram sovg‘alari",
+    "Heart": "Yurak", "Hearts": "Yuraklar", "Teddy": "Ayiqcha",
+    "Gift": "Sovg‘a", "Rose": "Atirgul", "Cake": "Tort",
+    "Bouquet": "Guldasta", "Rocket": "Raketa", "Champagne": "Shampan",
+    "Trophy": "Kubok", "Ring": "Uzuk", "Diamond": "Olmos",
+    "Другая сумма Stars": "Boshqa miqdordagi Stars", "Другое количество Stars": "Boshqa miqdordagi Stars", "Количество": "Miqdor", "Сумма": "Miqdor",
+    "Например, 75": "Masalan, 75", "Подарки": "Sovg‘alar",
+    "Do'kon obunasi faol emas": "Do‘kon obunasi faol emas. TolovAPI provayderi do‘kon obunasini faollashtirishi kerak."
+  });
+  Object.assign(TRANSLATIONS.en, {
+    "Gifts": "Gifts", "Telegram Gifts": "Telegram Gifts",
+    "Heart": "Heart", "Hearts": "Hearts", "Teddy": "Teddy Bear",
+    "Gift": "Gift", "Rose": "Rose", "Cake": "Cake",
+    "Bouquet": "Bouquet", "Rocket": "Rocket", "Champagne": "Champagne",
+    "Trophy": "Trophy", "Ring": "Ring", "Diamond": "Diamond",
+    "Другая сумма Stars": "Other Stars quantity", "Другое количество Stars": "Other Stars quantity", "Количество": "Quantity", "Сумма": "Quantity",
+    "Например, 75": "For example, 75", "Подарки": "Gifts",
+    "Do'kon obunasi faol emas": "The shop subscription is inactive. The TolovAPI provider must activate the shop subscription."
+  });
+
+  const RU_TRANSLATIONS = {
+    "Gifts": "Подарки", "Telegram Gifts": "Подарки Telegram",
+    "Heart": "Сердце", "Hearts": "Сердца", "Teddy": "Мишка",
+    "Gift": "Подарок", "Rose": "Роза", "Cake": "Торт",
+    "Bouquet": "Букет", "Rocket": "Ракета", "Champagne": "Шампанское",
+    "Trophy": "Кубок", "Ring": "Кольцо", "Diamond": "Алмаз",
+    "Другое количество Stars": "Другое количество Stars",
+    "Количество": "Количество", "Другая сумма Stars": "Другое количество Stars",
+    "Do'kon obunasi faol emas": "Подписка магазина TolovAPI не активна. Обратитесь к провайдеру TolovAPI для её включения."
+  };
+
   function t(text) {
     const value = String(text ?? "");
-    return TRANSLATIONS[state.language]?.[value] || value;
+    return (state.language === "ru" ? RU_TRANSLATIONS[value] : TRANSLATIONS[state.language]?.[value]) || value;
   }
 
   const originalTextNodes = new WeakMap();
@@ -1259,7 +1291,7 @@ if (languageButton) {
     }
 
     container.innerHTML = visibleProducts.map((product, index) => {
-      const title = productTitle(product);
+      const title = t(productTitle(product));
       const quantity = productQuantity(product);
       const price = productPrice(product);
       const numericQuantity = Number(String(quantity || title).replace(/[^0-9]/g, ""));
@@ -1328,10 +1360,10 @@ if (languageButton) {
       const firstStarsProduct = visibleProducts[0];
       container.insertAdjacentHTML("beforeend", `
         <div class="custom-stars-catalog" id="customStarsCatalog">
-          <div class="custom-stars-title">Другая сумма Stars</div>
-          <label for="customStarsCatalogQuantity">Сумма</label>
+          <div class="custom-stars-title">${escapeHTML(t("Другое количество Stars"))}</div>
+          <label for="customStarsCatalogQuantity">${escapeHTML(t("Количество"))}</label>
           <input id="customStarsCatalogQuantity" type="number" inputmode="numeric"
-            min="50" max="10000" step="1" placeholder="Например, 75">
+            min="50" max="10000" step="1" placeholder="${escapeHTML(t("Например, 75"))}">
           <p class="custom-stars-hint">От 50 до 10 000 Stars</p>
           <button class="primary-button custom-stars-continue" id="customStarsCatalogContinue" type="button">Продолжить</button>
         </div>
@@ -1670,7 +1702,7 @@ const animationPath = productDetailAnimationPath(product);
         shortageEl.textContent =
           isPayStars || total == null || enough
             ? ""
-            : "Не хватает: " + money(total - balance) + " сум";
+: "Не хватает: " + money(total - balance) + " сум";
       }
 
       if (buyButton) {
@@ -2170,7 +2202,11 @@ if (orderId != null) {
           return;
         }
         hapticNotice("error");
-        toast(error.message || "Не удалось создать заявку.");
+        const rawMessage = String(error.message || "Не удалось создать заявку.");
+        const providerInactive = /do.?kon obunasi faol emas/i.test(rawMessage);
+        toast(providerInactive
+          ? t("Do'kon obunasi faol emas")
+          : rawMessage);
       }
     };
 
@@ -3323,25 +3359,33 @@ function bindEvents() {
     }
 
     try {
-      const publicConfig = await api("/public-config");
-      const botUsername = String(publicConfig?.bot_username || "")
-        .trim()
-        .replace(/^@/, "");
+      const publicConfigPromise = api("/public-config").catch(error => {
+        console.warn("Не удалось загрузить публичные настройки Gold Star:", error);
+        return null;
+      });
+      const profilePromise = loadProfile();
+      const productsPromise = api("/products?category=" + encodeURIComponent(state.category));
+      const [publicConfig, profileResult, productsResult] = await Promise.all([
+        publicConfigPromise, profilePromise, productsPromise
+      ]);
+      const botUsername = String(publicConfig?.bot_username || "").trim().replace(/^@/, "");
       if (botUsername) window.GOLD_STAR_BOT_USERNAME = botUsername;
+      state.products = Array.isArray(productsResult) ? productsResult : (productsResult.items || productsResult.products || []);
+      renderProducts();
+      showPage("shopSection");
+      document.documentElement.classList.add("app-ready");
     } catch (error) {
       console.warn("Не удалось загрузить публичные настройки Gold Star:", error);
     }
 
     try {
-      await loadProfile();
       const serverLanguage = state.profile?.language_code;
       if (LANGUAGES[serverLanguage] && serverLanguage !== state.language) {
         state.language = serverLanguage;
         try { localStorage.setItem("gold_star_language", serverLanguage); } catch (_) {}
         translateStaticDOM();
+        renderProducts();
       }
-      await loadProducts();
-      showPage("shopSection");
 
     } catch (error) {
       if (error.subscription) {
