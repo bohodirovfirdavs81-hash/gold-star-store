@@ -3943,6 +3943,130 @@ margin: 10px auto 12px;
   color: #ff7777;
 }
   
+/* GOLD STAR — AUTO PAYMENT CARD */
+
+.atp-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.atp-card-network {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: rgba(255,255,255,.13);
+  border: 1px solid rgba(255,255,255,.2);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.atp-card-brand {
+  color: #ffe5a0;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.atp-card-holder {
+  display: block;
+  margin-top: 12px;
+  color: rgba(255,255,255,.75);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+
+.atp-copy-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 10px;
+  background: rgba(255,255,255,.07);
+  color: #ffe5a0;
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+
+.atp-copy-icon:active {
+  transform: scale(.93);
+  background: rgba(255,255,255,.16);
+}
+
+.atp-copy-icon svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+}
+
+.atp-credit-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 11px 13px;
+  border: 1px solid rgba(76,220,145,.2);
+  border-radius: 12px;
+  background: rgba(40,190,115,.09);
+  color: #83e6ae;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.atp-credit-row svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  stroke: currentColor;
+}
+
+.atp-card-uzcard {
+  background:
+    radial-gradient(130% 150% at 100% 0%, rgba(155,85,255,.35), transparent 55%),
+    linear-gradient(135deg, #21152f, #171020 58%, #0b0713);
+}
+
+.atp-card-humo {
+  background:
+    radial-gradient(130% 150% at 100% 0%, rgba(193,138,255,.35), transparent 55%),
+    linear-gradient(135deg, #302044, #171020 58%, #0b0713);
+}
+
+.atp-card3d {
+  position: relative;
+  overflow: hidden;
+}
+
+.atp-card3d .atp-shine {
+  pointer-events: none;
+}
+
+.atp-timer.is-urgent {
+  border-color: rgba(255,110,110,.4);
+}
+
+.atp-timer.is-urgent .bar {
+  stroke: #ff6b6b;
+  filter: drop-shadow(0 0 4px rgba(255,107,107,.5));
+}
+
+.atp-timer.is-urgent .atp-clock {
+  color: #ff9a9a;
+  animation: atpBeat 1s ease-in-out infinite;
+}
+
 </style>
 </head>
 <body>
