@@ -2273,24 +2273,45 @@ if (orderId != null) {
     $("#atpCopyCard")?.addEventListener("click", () => copyText(digitsOf(number), ""));
 
     const bar = $("#atpRingBar");
-    const clock = $("#atpClock");
-    const timerBox = $("#atpTimer");
-    const tick = () => {
-      if (session !== autoState.session) return;
-      const left = Math.max(0, Math.ceil((autoState.deadline - Date.now()) / 1000));
-      if (clock) clock.textContent = clockText(left);
-      if (bar) bar.style.strokeDashoffset = (circle * (1 - left / autoState.total)).toFixed(2);
-     ", left <= 30);
-      if (left <= 0) {
-        clearInterval(autoState.timer);
-        autoState.timer = 0;
-        clearTimeout(autoState.poll);
-        pollAuto(session);
-      }
-    };
-    tick();
-    autoState.timer = setInterval(tick, 1000);
-    autoState.poll = setTimeout(() => pollAuto(session), 2500);
+  const clock = $("#atpClock");
+  const timerBox = $("#atpTimer");
+
+  const tick = () => {
+    if (session !== autoState.session) return;
+
+    const left = Math.max(
+      0,
+      Math.ceil((autoState.deadline - Date.now()) / 1000)
+    );
+
+    if (clock) {
+      clock.textContent = clockText(left);
+    }
+
+    if (bar) {
+      bar.style.strokeDashoffset = (
+        circle * (1 - left / autoState.total)
+      ).toFixed(2);
+    }
+
+    timerBox?.classList.toggle("is-urgent", left <= 10);
+
+    if (left <= 0) {
+      clearInterval(autoState.timer);
+      autoState.timer = 0;
+
+      clearTimeout(autoState.poll);
+      pollAuto(session);
+    }
+  };
+
+  tick();
+
+  autoState.timer = setInterval(tick, 1000);
+
+  autoState.poll = setTimeout(() => {
+    pollAuto(session);
+  }, 2500);
 
     const cancelButton = $("#atpCancel");
     cancelButton?.addEventListener("click", async () => {
