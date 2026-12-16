@@ -12,7 +12,7 @@ logger = logging.getLogger("goldstar.tolovapi")
 API_URL = (os.getenv("TOLOV_API_URL") or "https://tolovapi.uz/api/").rstrip("/") + "/"
 SHOP_ID = (os.getenv("TOLOV_SHOP_ID") or "").strip()
 SHOP_KEY = (os.getenv("TOLOV_SHOP_KEY") or "").strip()
-WINDOW_SEC = 300
+WINDOW_SEC = 240
 
 class TolovApiError(Exception):
     def __init__(self, message, error_code=None, suggested_amount=None):
