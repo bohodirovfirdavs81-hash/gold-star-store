@@ -2297,7 +2297,7 @@ margin-top: 2px;
   top: 50%;
   transform: translate(-50%, -43%);
   padding: 5px;
-  background: #fff;
+background: #fff;
   border-radius: 9px;
   line-height: 0;
 }
@@ -3471,15 +3471,9 @@ margin: 10px auto 12px;
       border: 1px solid rgba(255, 229, 160, .7) !important;
       box-shadow: 0 5px 16px rgba(239, 189, 78, .20) !important;
     }
-    /* Опускаем кнопку выбора языка */
-#languageButton {
-  transform: translateY(6px);
-}
-
-/* Опускаем надпись Premium в главном меню */
-.category-premium .category-card-title {
-  transform: translateY(8px);
-}
+    /* Выравнивание кнопки языка и заголовка Premium по соседним элементам */
+#languageButton { transform: none !important; align-self: center; }
+.category-premium .category-card-title { margin-top: auto !important; transform: none !important; }
   </style>
 
 
@@ -3606,6 +3600,8 @@ margin: 10px auto 12px;
 
 #products #customStarsCatalog #customStarsCatalogQuantity {
   display: block !important;
+  font-size: 16px !important;
+  line-height: 1.35 !important;
   width: 100% !important;
   min-width: 0 !important;
   height: 52px !important;
@@ -4068,8 +4064,25 @@ margin: 10px auto 12px;
 }
 
 </style>
+
+  <style>
+    .goldstar-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 38%,rgba(115,55,175,.28),transparent 48%),#0b0713;transition:opacity .22s ease,visibility .22s ease}
+    .goldstar-splash-mark{width:76px;height:76px;display:grid;place-items:center;border-radius:24px;color:#25172c;font-size:48px;background:linear-gradient(145deg,#fff0b7,#e5ad45 60%,#96601e);box-shadow:0 0 34px rgba(244,198,94,.25)}
+    .goldstar-splash-name{font-weight:800;letter-spacing:3px;color:#ffe5a0;font-size:15px}
+    .goldstar-splash-loader{width:92px;height:3px;border-radius:9px;overflow:hidden;background:#33243f}
+    .goldstar-splash-loader span{display:block;width:40%;height:100%;border-radius:9px;background:#f4c65e;animation:gssLoad 1s ease-in-out infinite alternate}
+    @keyframes gssLoad{from{transform:translateX(-5%)}to{transform:translateX(155%)}}
+    html.app-ready .goldstar-splash{opacity:0;visibility:hidden;pointer-events:none}
+    @media(prefers-reduced-motion:reduce){.goldstar-splash-loader span{animation:none;width:100%}}
+  </style>
+
 </head>
 <body>
+  <div id="goldStarSplash" class="goldstar-splash" aria-label="Gold Star loading">
+    <div class="goldstar-splash-mark">★</div>
+    <div class="goldstar-splash-name">GOLD STAR</div>
+    <div class="goldstar-splash-loader"><span></span></div>
+  </div>
   <div class="app">
 
     <header class="header">
@@ -4172,8 +4185,8 @@ margin: 10px auto 12px;
 
           <button class="category-card category-gifts" data-category="gifts" type="button">
   <span class="category-art">🧸</span>
-  <span class="category-card-title">Gifts</span>
-  <span class="category-card-description">Telegram Gifts</span>
+  <span class="category-card-title" data-i18n="Gifts">Gifts</span>
+  <span class="category-card-description" data-i18n="Telegram Gifts">Telegram Gifts</span>
   <span class="category-card-arrow">↗</span>
           </button>
 
@@ -4434,7 +4447,8 @@ margin: 10px auto 12px;
   </div>
 
 
-  <script src="/static/script.js?v=33"></script>
+  <script>window.setTimeout(function(){document.documentElement.classList.add("app-ready")},12000);</script>
+  <script src="/static/script.js?v=34"></script>
   <script>
     (() => {
       "use strict";
