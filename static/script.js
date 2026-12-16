@@ -1963,7 +1963,7 @@ if (orderId != null) {
       area.remove();
     }
     hapticTap();
-    toast(message);
+    if (message) toast(message);
   }
 
   function autoLimits() {
