@@ -515,9 +515,10 @@ Object.assign(TRANSLATIONS.en, {
   "Ошибка": "Error",
   "Статус не указан": "Status not specified",
   "Дата не указана": "Date not specified",
-  "Покупка": "Purchase",
   "Открыть подробности": "View details"
-  Object.assign(TRANSLATIONS.uz, {
+});
+
+Object.assign(TRANSLATIONS.uz, {
   "Рейтинг покупателей": "Xaridorlar reytingi",
   "ПОПУЛЯРНОЕ": "OMMABOP",
   "Другая сумма Stars": "Boshqa miqdorda Stars",
