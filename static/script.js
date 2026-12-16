@@ -2269,8 +2269,13 @@ if (orderId != null) {
     autoState.deadline = Date.now() + Number(data.seconds_left || 0) * 1000;
 
     bindCardTilt($("#atpStage"));
-    $("#atpCopyAmount")?.addEventListener("click", () => copyText(transferAmount, ""));
-    $("#atpCopyCard")?.addEventListener("click", () => copyText(digitsOf(number), ""));
+   $("#atpCopyAmount")?.addEventListener("click", async () => {
+  await copyText(transferAmount, "");
+});
+
+$("#atpCopyCard")?.addEventListener("click", async () => {
+  await copyText(digitsOf(number), "");
+});
 
     const bar = $("#atpRingBar");
   const clock = $("#atpClock");
