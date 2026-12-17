@@ -4119,79 +4119,92 @@ margin: 10px auto 12px;
       pointer-events: none;
     }
     .goldstar-splash-mark {
-      position: relative;
-      z-index: 2;
-      width: 43%;
-      height: 43%;
-      overflow: visible;
-      filter: drop-shadow(0 8px 0 rgba(139,76,17,.48)) drop-shadow(0 0 18px rgba(255,190,55,.48));
-      backface-visibility: hidden;
-      transform-origin: 50% 50%;
-      animation: gssSpinBurst 3.8s cubic-bezier(.25,.8,.25,1) infinite;
-    }
-    .goldstar-splash-mark svg { display:block; width:100%; height:100%; overflow:visible; }
-    .goldstar-splash-name {
-      font-weight: 850;
-      letter-spacing: 2.2px;
-      color: #fff0c2;
-      font-size: clamp(23px, 6vw, 31px);
-      text-shadow: 0 2px 20px rgba(244,198,94,.2);
-    }
-    .goldstar-splash-tagline {
-      margin-top: -9px;
-      color: #c7bfd0;
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: .15px;
-    }
-    .goldstar-splash-status {
-      min-height: 19px;
-      margin-top: 15px;
-      color: #eee4f5;
-      font-size: 13px;
-      font-weight: 600;
-      text-align: center;
-    }
-    .goldstar-splash-progress {
-      width: min(66vw, 230px);
-      height: 5px;
-      overflow: hidden;
-      border-radius: 99px;
-      background: rgba(255,255,255,.12);
-      box-shadow: inset 0 1px 2px rgba(0,0,0,.35);
-    }
-    .goldstar-splash-progress span {
-      display: block;
-      width: 8%;
-      height: 100%;
-      border-radius: inherit;
-      background: linear-gradient(90deg,#bd7c27,#ffe5a0,#f4c65e);
-      box-shadow: 0 0 12px rgba(244,198,94,.55);
-      transition: width .45s ease;
-    }
-    .goldstar-splash-count {
-      min-height: 16px;
-      color: #92879e;
-      font-size: 11px;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-    }
-    @keyframes gssSpinBurst {
-      0% { transform: rotate(0deg) scale(1); }
-      14% { transform: rotate(360deg) scale(1.06); }
-      39% { transform: rotate(360deg) scale(1); }
-      53% { transform: rotate(720deg) scale(1.06); }
-      68%,100% { transform: rotate(720deg) scale(1); }
-    }
-    @keyframes gssRipple {
-      0% { transform: scale(.58); opacity: 0; }
-      20% { opacity: .72; }
-      100% { transform: scale(1.48); opacity: 0; }
-    }
-    @keyframes gssGlow {
-      0%,100% { transform: scale(.86); opacity: .55; }
-      50% { transform: scale(1.18); opacity: 1; }
-    }
+  position: relative;
+  z-index: 2;
+  width: 45%;
+  height: 45%;
+  overflow: visible;
+  transform-origin: 50% 50%;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, filter;
+
+  filter:
+    drop-shadow(0 3px 0 rgba(255,239,177,.72))
+    drop-shadow(0 8px 0 rgba(139,76,17,.58))
+    drop-shadow(0 13px 15px rgba(0,0,0,.38))
+    drop-shadow(0 0 22px rgba(255,190,55,.58));
+
+  animation: gssSpinBurst 3.6s cubic-bezier(.18,.78,.22,1) infinite;
+}
+
+.goldstar-splash-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Два оборота звезды с паузами */
+@keyframes gssSpinBurst {
+  0% {
+    transform: perspective(700px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1);
+    filter: drop-shadow(0 3px 0 rgba(255,239,177,.72)) drop-shadow(0 8px 0 rgba(139,76,17,.58)) drop-shadow(0 13px 15px rgba(0,0,0,.38)) drop-shadow(0 0 22px rgba(255,190,55,.58));
+  }
+
+  16% {
+    transform: perspective(700px) rotateX(5deg) rotateY(0deg) rotateZ(360deg) scale(1.09);
+    filter: drop-shadow(0 3px 0 rgba(255,239,177,.85)) drop-shadow(0 10px 0 rgba(139,76,17,.62)) drop-shadow(0 15px 18px rgba(0,0,0,.34)) drop-shadow(0 0 30px rgba(255,210,95,.82));
+  }
+
+  38% {
+    transform: perspective(700px) rotateX(0deg) rotateY(0deg) rotateZ(360deg) scale(1);
+  }
+
+  54% {
+    transform: perspective(700px) rotateX(-5deg) rotateY(0deg) rotateZ(720deg) scale(1.09);
+    filter: drop-shadow(0 3px 0 rgba(255,239,177,.85)) drop-shadow(0 10px 0 rgba(139,76,17,.62)) drop-shadow(0 15px 18px rgba(0,0,0,.34)) drop-shadow(0 0 30px rgba(255,210,95,.82));
+  }
+
+  100% {
+    transform: perspective(700px) rotateX(0deg) rotateY(0deg) rotateZ(720deg) scale(1);
+    filter: drop-shadow(0 3px 0 rgba(255,239,177,.72)) drop-shadow(0 8px 0 rgba(139,76,17,.58)) drop-shadow(0 13px 15px rgba(0,0,0,.38)) drop-shadow(0 0 22px rgba(255,190,55,.58));
+  }
+}
+
+/* Расширяющиеся световые кольца */
+@keyframes gssRipple {
+  0% {
+    transform: scale(.54);
+    opacity: 0;
+  }
+
+  18% {
+    opacity: .68;
+  }
+
+  72% {
+    opacity: .22;
+  }
+
+  100% {
+    transform: scale(1.62);
+    opacity: 0;
+  }
+}
+
+/* Пульсация золотого свечения */
+@keyframes gssGlow {
+  0%, 100% {
+    transform: scale(.82);
+    opacity: .48;
+  }
+
+  50% {
+    transform: scale(1.22);
+    opacity: .96;
+  }
+}
     html.app-ready .goldstar-splash { opacity: 0; visibility: hidden; pointer-events: none; }
     @media (prefers-reduced-motion: reduce) {
       .goldstar-splash-ring,.goldstar-splash-halo,.goldstar-splash-mark { animation: none; }
