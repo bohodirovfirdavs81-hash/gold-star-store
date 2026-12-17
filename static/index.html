@@ -2395,6 +2395,34 @@ background: #fff;
 }
 .purchase-visual img {
   display: block;
+color:#5ce49b; background:rgba(50,210,125,.10); border:1px solid rgba(50,210,125,.24);
+}
+.topup-credit-check {
+  display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px;
+  border-radius:50%; color:#092617; background:#55df98; font-weight:900;
+}
+.topup-credit-confirmation div { display:flex; flex-direction:column; gap:3px; font-size:11px; }
+.topup-credit-confirmation b { font-size:16px; }
+.topup-payment-note, .topup-receipt-instruction { margin:0; color:#b9abc9; font-size:11px; line-height:1.55; }
+.topup-click-link {
+  display:block; padding:13px; border-radius:13px; text-align:center; text-decoration:none;
+  color:#fff; background:linear-gradient(135deg,#2688e8,#1264bd); font-size:13px; font-weight:800;
+}
+.topup-receipt-button, .topup-close-button { width:100%; }
+
+
+.purchase-visual {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 176px;
+  margin: 0 auto 12px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 42%, rgba(155,85,255,.20), rgba(23,16,32,.05) 68%);
+}
+.purchase-visual img {
+  display: block;
   width: min(100%, 210px);
   height: 176px;
   object-fit: contain;
