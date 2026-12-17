@@ -4066,21 +4066,162 @@ margin: 10px auto 12px;
 </style>
 
   <style>
-    .goldstar-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 38%,rgba(115,55,175,.28),transparent 48%),#0b0713;transition:opacity .22s ease,visibility .22s ease}
-    .goldstar-splash-mark{width:76px;height:76px;display:grid;place-items:center;border-radius:24px;color:#25172c;font-size:48px;background:linear-gradient(145deg,#fff0b7,#e5ad45 60%,#96601e);box-shadow:0 0 34px rgba(244,198,94,.25)}
-    .goldstar-splash-name{font-weight:800;letter-spacing:3px;color:#ffe5a0;font-size:15px}
-    .goldstar-splash-loader{width:92px;height:3px;border-radius:9px;overflow:hidden;background:#33243f}
-    .goldstar-splash-loader span{display:block;width:40%;height:100%;border-radius:9px;background:#f4c65e;animation:gssLoad 1s ease-in-out infinite alternate}
-    @keyframes gssLoad{from{transform:translateX(-5%)}to{transform:translateX(155%)}}
-    html.app-ready .goldstar-splash{opacity:0;visibility:hidden;pointer-events:none}
-    @media(prefers-reduced-motion:reduce){.goldstar-splash-loader span{animation:none;width:100%}}
+    /* Gold Star animated splash screen */
+    .goldstar-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 39%, rgba(113,61,169,.34), transparent 43%),
+        radial-gradient(ellipse at 18% 78%, rgba(26,86,125,.22), transparent 42%),
+        #0b0713;
+      transition: opacity .32s ease, visibility .32s ease;
+    }
+
+    .goldstar-splash-art {
+      position: relative;
+      width: min(74vw, 330px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      margin-bottom: -2px;
+    }
+
+    .goldstar-splash-ring {
+      position: absolute;
+      inset: 15%;
+      border: 2px solid rgba(244,198,94,.55);
+      border-radius: 50%;
+      opacity: 0;
+      animation: gssRipple 2.8s ease-out infinite;
+      pointer-events: none;
+    }
+
+    .goldstar-splash-ring:nth-child(2) {
+      animation-delay: .92s;
+    }
+
+    .goldstar-splash-ring:nth-child(3) {
+      inset: 27%;
+      border-color: rgba(255,229,160,.52);
+      animation-delay: 1.84s;
+    }
+
+    .goldstar-splash-halo {
+      position: absolute;
+      width: 45%;
+      height: 45%;
+      border-radius: 50%;
+      background: rgba(244,174,55,.15);
+      filter: blur(28px);
+      animation: gssGlow 2.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .goldstar-splash-mark {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      color: #ffcf45;
+      font-size: clamp(86px, 24vw, 132px);
+      line-height: 1;
+      text-shadow: 0 3px 0 #b76b16, 0 0 16px rgba(255,190,55,.7);
+      filter: drop-shadow(0 0 13px rgba(244,198,94,.38));
+      animation: gssStar 2.4s ease-in-out infinite;
+    }
+
+    .goldstar-splash-name {
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #fff0c2;
+      font-size: clamp(22px, 6vw, 30px);
+      text-shadow: 0 2px 18px rgba(244,198,94,.16);
+    }
+
+    .goldstar-splash-tagline {
+      margin-top: -12px;
+      color: #c7bfd0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .goldstar-splash-loader {
+      width: 88px;
+      height: 3px;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #33243f;
+      margin-top: 5px;
+    }
+
+    .goldstar-splash-loader span {
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: 9px;
+      background: #f4c65e;
+      animation: gssLoad 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes gssRipple {
+      0% { transform: scale(.55); opacity: 0; }
+      18% { opacity: .8; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+
+    @keyframes gssStar {
+      0%, 100% { transform: translateY(0) rotate(-5deg) scale(.96); }
+      50% { transform: translateY(-9px) rotate(6deg) scale(1.06); }
+    }
+
+    @keyframes gssGlow {
+      0%, 100% { transform: scale(.85); opacity: .55; }
+      50% { transform: scale(1.2); opacity: 1; }
+    }
+
+    @keyframes gssLoad {
+      from { transform: translateX(-5%); }
+      to { transform: translateX(155%); }
+    }
+
+    html.app-ready .goldstar-splash {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .goldstar-splash-ring,
+      .goldstar-splash-halo,
+      .goldstar-splash-mark,
+      .goldstar-splash-loader span {
+        animation: none;
+      }
+      .goldstar-splash-loader span {
+        width: 100%;
+      }
+    }
   </style>
 
 </head>
 <body>
   <div id="goldStarSplash" class="goldstar-splash" aria-label="Gold Star loading">
-    <div class="goldstar-splash-mark">★</div>
+    <div class="goldstar-splash-art" aria-hidden="true">
+      <span class="goldstar-splash-ring"></span>
+      <span class="goldstar-splash-ring"></span>
+      <span class="goldstar-splash-ring"></span>
+      <span class="goldstar-splash-halo"></span>
+      <div class="goldstar-splash-mark">★</div>
+    </div>
     <div class="goldstar-splash-name">GOLD STAR</div>
+    <div class="goldstar-splash-tagline">Stars · Premium · Gifts</div>
     <div class="goldstar-splash-loader"><span></span></div>
   </div>
   <div class="app">
