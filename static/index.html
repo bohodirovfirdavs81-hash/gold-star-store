@@ -2395,36 +2395,8 @@ background: #fff;
 }
 .purchase-visual img {
   display: block;
-color:#5ce49b; background:rgba(50,210,125,.10); border:1px solid rgba(50,210,125,.24);
-}
-.topup-credit-check {
-  display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px;
-  border-radius:50%; color:#092617; background:#55df98; font-weight:900;
-}
-.topup-credit-confirmation div { display:flex; flex-direction:column; gap:3px; font-size:11px; }
-.topup-credit-confirmation b { font-size:16px; }
-.topup-payment-note, .topup-receipt-instruction { margin:0; color:#b9abc9; font-size:11px; line-height:1.55; }
-.topup-click-link {
-  display:block; padding:13px; border-radius:13px; text-align:center; text-decoration:none;
-  color:#fff; background:linear-gradient(135deg,#2688e8,#1264bd); font-size:13px; font-weight:800;
-}
-.topup-receipt-button, .topup-close-button { width:100%; }
-
-
-.purchase-visual {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  min-height: 176px;
-  margin: 0 auto 12px;
-  overflow: hidden;
-  border-radius: 20px;
-  background: radial-gradient(circle at 50% 42%, rgba(155,85,255,.20), rgba(23,16,32,.05) 68%);
-}
-.purchase-visual img {
-  display: block;
   width: min(100%, 210px);
-  height: 176px;
+height: 176px;
   object-fit: contain;
   filter: drop-shadow(0 12px 22px rgba(0,0,0,.28));
 }
@@ -4094,7 +4066,7 @@ margin: 10px auto 12px;
 </style>
 
   <style>
-    /* Gold Star animated splash screen */
+    /* Gold Star loading: centered spinning emblem + real loading stages */
     .goldstar-splash {
       position: fixed;
       inset: 0;
@@ -4103,154 +4075,161 @@ margin: 10px auto 12px;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 18px;
+      gap: 15px;
       overflow: hidden;
+      padding: 28px 22px calc(34px + env(safe-area-inset-bottom));
       background:
-        radial-gradient(ellipse at 50% 39%, rgba(113,61,169,.34), transparent 43%),
-        radial-gradient(ellipse at 18% 78%, rgba(26,86,125,.22), transparent 42%),
+        radial-gradient(ellipse at 50% 40%, rgba(112,62,170,.32), transparent 43%),
+        radial-gradient(ellipse at 15% 82%, rgba(28,91,132,.20), transparent 42%),
         #0b0713;
-      transition: opacity .32s ease, visibility .32s ease;
+      transition: opacity .38s ease, visibility .38s ease;
     }
-
     .goldstar-splash-art {
       position: relative;
-      width: min(74vw, 330px);
+      width: min(72vw, 310px);
       aspect-ratio: 1;
       display: grid;
       place-items: center;
-      margin-bottom: -2px;
+      margin-bottom: 2px;
+      isolation: isolate;
     }
-
     .goldstar-splash-ring {
       position: absolute;
-      inset: 15%;
-      border: 2px solid rgba(244,198,94,.55);
+      width: 68%;
+      height: 68%;
+      border: 1.5px solid rgba(244,198,94,.42);
       border-radius: 50%;
       opacity: 0;
-      animation: gssRipple 2.8s ease-out infinite;
+      animation: gssRipple 2.5s ease-out infinite;
       pointer-events: none;
     }
-
-    .goldstar-splash-ring:nth-child(2) {
-      animation-delay: .92s;
-    }
-
+    .goldstar-splash-ring:nth-child(2) { animation-delay: .83s; }
     .goldstar-splash-ring:nth-child(3) {
-      inset: 27%;
-      border-color: rgba(255,229,160,.52);
-      animation-delay: 1.84s;
+      width: 48%; height: 48%;
+      border-color: rgba(255,229,160,.48);
+      animation-delay: 1.66s;
     }
-
     .goldstar-splash-halo {
       position: absolute;
-      width: 45%;
-      height: 45%;
+      width: 48%; height: 48%;
       border-radius: 50%;
-      background: rgba(244,174,55,.15);
-      filter: blur(28px);
-      animation: gssGlow 2.2s ease-in-out infinite;
+      background: rgba(244,174,55,.20);
+      filter: blur(30px);
+      animation: gssGlow 2.1s ease-in-out infinite;
       pointer-events: none;
     }
-
     .goldstar-splash-mark {
       position: relative;
       z-index: 2;
-      display: grid;
-      place-items: center;
-      color: #ffcf45;
-      font-size: clamp(86px, 24vw, 132px);
-      line-height: 1;
-      text-shadow: 0 3px 0 #b76b16, 0 0 16px rgba(255,190,55,.7);
-      filter: drop-shadow(0 0 13px rgba(244,198,94,.38));
-      animation: gssStar 2.4s ease-in-out infinite;
+      width: 43%;
+      height: 43%;
+      overflow: visible;
+      filter: drop-shadow(0 8px 0 rgba(139,76,17,.48)) drop-shadow(0 0 18px rgba(255,190,55,.48));
+      backface-visibility: hidden;
+      transform-origin: 50% 50%;
+      animation: gssSpinBurst 3.8s cubic-bezier(.25,.8,.25,1) infinite;
     }
-
+    .goldstar-splash-mark svg { display:block; width:100%; height:100%; overflow:visible; }
     .goldstar-splash-name {
-      font-weight: 800;
-      letter-spacing: 2px;
+      font-weight: 850;
+      letter-spacing: 2.2px;
       color: #fff0c2;
-      font-size: clamp(22px, 6vw, 30px);
-      text-shadow: 0 2px 18px rgba(244,198,94,.16);
+      font-size: clamp(23px, 6vw, 31px);
+      text-shadow: 0 2px 20px rgba(244,198,94,.2);
     }
-
     .goldstar-splash-tagline {
-      margin-top: -12px;
+      margin-top: -9px;
       color: #c7bfd0;
       font-size: 14px;
       font-weight: 600;
+      letter-spacing: .15px;
     }
-
-    .goldstar-splash-loader {
-      width: 88px;
-      height: 3px;
-      border-radius: 9px;
+    .goldstar-splash-status {
+      min-height: 19px;
+      margin-top: 15px;
+      color: #eee4f5;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .goldstar-splash-progress {
+      width: min(66vw, 230px);
+      height: 5px;
       overflow: hidden;
-      background: #33243f;
-      margin-top: 5px;
+      border-radius: 99px;
+      background: rgba(255,255,255,.12);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,.35);
     }
-
-    .goldstar-splash-loader span {
+    .goldstar-splash-progress span {
       display: block;
-      width: 40%;
+      width: 8%;
       height: 100%;
-      border-radius: 9px;
-      background: #f4c65e;
-      animation: gssLoad 1s ease-in-out infinite alternate;
+      border-radius: inherit;
+      background: linear-gradient(90deg,#bd7c27,#ffe5a0,#f4c65e);
+      box-shadow: 0 0 12px rgba(244,198,94,.55);
+      transition: width .45s ease;
     }
-
+    .goldstar-splash-count {
+      min-height: 16px;
+      color: #92879e;
+      font-size: 11px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes gssSpinBurst {
+      0% { transform: rotate(0deg) scale(1); }
+      14% { transform: rotate(360deg) scale(1.06); }
+      39% { transform: rotate(360deg) scale(1); }
+      53% { transform: rotate(720deg) scale(1.06); }
+      68%,100% { transform: rotate(720deg) scale(1); }
+    }
     @keyframes gssRipple {
-      0% { transform: scale(.55); opacity: 0; }
-      18% { opacity: .8; }
-      100% { transform: scale(1.45); opacity: 0; }
+      0% { transform: scale(.58); opacity: 0; }
+      20% { opacity: .72; }
+      100% { transform: scale(1.48); opacity: 0; }
     }
-
-    @keyframes gssStar {
-      0%, 100% { transform: translateY(0) rotate(-5deg) scale(.96); }
-      50% { transform: translateY(-9px) rotate(6deg) scale(1.06); }
-    }
-
     @keyframes gssGlow {
-      0%, 100% { transform: scale(.85); opacity: .55; }
-      50% { transform: scale(1.2); opacity: 1; }
+      0%,100% { transform: scale(.86); opacity: .55; }
+      50% { transform: scale(1.18); opacity: 1; }
     }
-
-    @keyframes gssLoad {
-      from { transform: translateX(-5%); }
-      to { transform: translateX(155%); }
-    }
-
-    html.app-ready .goldstar-splash {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
+    html.app-ready .goldstar-splash { opacity: 0; visibility: hidden; pointer-events: none; }
     @media (prefers-reduced-motion: reduce) {
-      .goldstar-splash-ring,
-      .goldstar-splash-halo,
-      .goldstar-splash-mark,
-      .goldstar-splash-loader span {
-        animation: none;
-      }
-      .goldstar-splash-loader span {
-        width: 100%;
-      }
+      .goldstar-splash-ring,.goldstar-splash-halo,.goldstar-splash-mark { animation: none; }
+      .goldstar-splash-progress span { transition: none; }
     }
   </style>
 
 </head>
 <body>
-  <div id="goldStarSplash" class="goldstar-splash" aria-label="Gold Star loading">
+  <div id="goldStarSplash" class="goldstar-splash" role="status" aria-live="polite" aria-label="Загрузка Gold Star">
     <div class="goldstar-splash-art" aria-hidden="true">
       <span class="goldstar-splash-ring"></span>
       <span class="goldstar-splash-ring"></span>
       <span class="goldstar-splash-ring"></span>
       <span class="goldstar-splash-halo"></span>
-      <div class="goldstar-splash-mark">★</div>
+      <div class="goldstar-splash-mark">
+        <svg viewBox="0 0 120 120" role="img" aria-label="Звезда Gold Star">
+          <defs>
+            <linearGradient id="gssStarGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff4bd"/>
+              <stop offset=".48" stop-color="#ffd34f"/>
+              <stop offset="1" stop-color="#f49a22"/>
+            </linearGradient>
+            <linearGradient id="gssStarEdge" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffe89a"/>
+              <stop offset="1" stop-color="#d87919"/>
+            </linearGradient>
+          </defs>
+          <path d="M60 8 C64 8 67 11 69 16 L80 40 L106 43 C116 44 119 54 111 61 L91 79 L97 105 C99 115 90 121 81 116 L60 103 L38 116 C29 121 20 115 23 105 L29 79 L9 61 C1 54 4 44 14 43 L40 40 L51 16 C53 11 56 8 60 8Z" fill="url(#gssStarGold)" stroke="url(#gssStarEdge)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M57 19 L45 45 L18 49 M34 82 L29 103 L56 88" fill="none" stroke="#fff8d9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".88"/>
+        </svg>
+      </div>
     </div>
     <div class="goldstar-splash-name">GOLD STAR</div>
     <div class="goldstar-splash-tagline">Stars · Premium · Gifts</div>
-    <div class="goldstar-splash-loader"><span></span></div>
+    <div class="goldstar-splash-status" id="goldStarSplashStatus">Подключаем магазин…</div>
+    <div class="goldstar-splash-progress" aria-hidden="true"><span id="goldStarSplashProgress"></span></div>
+    <div class="goldstar-splash-count" id="goldStarSplashCount">Этап 1 из 3</div>
   </div>
   <div class="app">
 
@@ -4616,7 +4595,57 @@ margin: 10px auto 12px;
   </div>
 
 
-  <script>window.setTimeout(function(){document.documentElement.classList.add("app-ready")},12000);</script>
+  <script>
+    (() => {
+      const status = document.getElementById("goldStarSplashStatus");
+      const progress = document.getElementById("goldStarSplashProgress");
+      const count = document.getElementById("goldStarSplashCount");
+      const setStage = (percent, message, detail) => {
+        if (progress) progress.style.width = percent + "%";
+        if (status) status.textContent = message;
+        if (count) count.textContent = detail;
+      };
+      setStage(12, "Подключаем магазин…", "Этап 1 из 3");
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async (...args) => {
+        const requestUrl = String(args[0]?.url || args[0] || "");
+        if (/\/api\/products(?:[?/#]|$)/.test(requestUrl)) {
+          setStage(38, "Загружаем каталог товаров…", "Этап 2 из 3 · получаем список товаров");
+          try {
+            const response = await originalFetch(...args);
+            if (response.ok) {
+              const payload = await response.clone().json();
+              const items = Array.isArray(payload) ? payload : (payload.items || payload.products || []);
+              const total = Array.isArray(items) ? items.length : 0;
+              setStage(82, "Каталог почти готов…", total ? `Получено товаров: ${total}` : "Завершаем загрузку каталога");
+            }
+            return response;
+          } catch (error) {
+            setStage(72, "Завершаем подключение…", "Этап 3 из 3");
+            throw error;
+          }
+        }
+        return originalFetch(...args);
+      };
+      const observer = new MutationObserver(() => {
+        if (document.documentElement.classList.contains("app-ready")) {
+          setStage(100, "Gold Star готов к работе", "Загрузка завершена");
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+      window.setTimeout(() => {
+        if (!document.documentElement.classList.contains("app-ready")) {
+          setStage(90, "Почти готово…", "Ожидаем ответ сервера");
+        }
+      }, 10000);
+      window.setTimeout(() => {
+        if (!document.documentElement.classList.contains("app-ready")) {
+          setStage(100, "Не удалось завершить загрузку", "Проверьте подключение и обновите Mini App");
+        }
+      }, 30000);
+    })();
+  </script>
   <script src="/static/script.js?v=34"></script>
   <script>
     (() => {
