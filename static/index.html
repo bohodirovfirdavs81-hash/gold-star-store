@@ -2465,7 +2465,7 @@ cipient-input-row .self-recipient-button {
   .purchase-visual { min-height: 150px; }
   .purchase-visual img { height: 150px; }
   .purchase-visual span { font-size: 88px; }
-  .topup-card-value-row { align-items: flex-start; flex-direction: column; }
+.topup-card-value-row { align-items: flex-start; flex-direction: column; }
 }
 
 
@@ -4210,6 +4210,133 @@ margin: 10px auto 12px;
       .goldstar-splash-ring,.goldstar-splash-halo,.goldstar-splash-mark { animation: none; }
       .goldstar-splash-progress span { transition: none; }
     }
+
+
+    /* Gold Star — unified home screen refresh (visual-only, existing IDs/actions preserved) */
+    :root {
+      --bg: #10091b;
+      --panel: #1d1429;
+      --panel2: #261a36;
+      --gold: #f2c96b;
+      --gold2: #ffe7ad;
+      --purple: #9560e8;
+      --purple2: #c3a0ff;
+      --muted: #b7abc8;
+      --border: rgba(205, 180, 239, .15);
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(132, 83, 191, .22), transparent 48%),
+        linear-gradient(180deg, #10091b 0%, #130c20 58%, #10091b 100%);
+    }
+    .app { padding-top: 18px; }
+    .header { margin-bottom: 22px; }
+    .header-avatar {
+      width: 46px !important; height: 46px !important;
+      border-radius: 16px !important;
+      border: 1px solid rgba(255, 226, 164, .42) !important;
+      background: linear-gradient(145deg, #f9df9a, #c58a37) !important;
+      box-shadow: 0 5px 18px rgba(202, 148, 62, .17) !important;
+    }
+    .header-greeting-title { color: #b8a9cb !important; font-size: 11px !important; }
+    .header-greeting-name { color: #fff !important; font-size: 15px !important; font-weight: 800 !important; }
+    .language-button, .icon-button {
+      border: 1px solid rgba(211, 190, 238, .16) !important;
+      background: #21172f !important;
+      border-radius: 13px !important;
+      box-shadow: none !important;
+    }
+    .balance-card {
+      border: 1px solid rgba(209, 179, 245, .19) !important;
+      border-radius: 23px !important;
+      background: linear-gradient(145deg, #2c1d40 0%, #21152f 58%, #1b1328 100%) !important;
+      box-shadow: 0 12px 30px rgba(0,0,0,.19), inset 0 1px 0 rgba(255,255,255,.055) !important;
+      padding: 20px !important;
+    }
+    .balance-card::after { opacity: .22 !important; }
+    .muted-label, .balance-hint { color: #b9acc9 !important; }
+    .cashback {
+      border: 1px solid rgba(242,201,107,.22) !important;
+      border-radius: 999px !important;
+      background: rgba(242,201,107,.09) !important;
+      color: #f5d58f !important;
+    }
+    .balance-value strong { letter-spacing: -1.2px !important; }
+    .primary-button {
+      min-height: 48px !important;
+      border-radius: 14px !important;
+      background: linear-gradient(135deg, #ffe5a0, #edbd58) !important;
+      color: #281b2c !important;
+      box-shadow: 0 5px 14px rgba(205,157,65,.14) !important;
+    }
+    .advantages { gap: 8px !important; margin: 13px 0 17px !important; }
+    .advantage {
+      min-height: 42px !important;
+      border: 1px solid rgba(205,180,239,.12) !important;
+      border-radius: 13px !important;
+      background: rgba(35,24,49,.72) !important;
+      color: #c8bdd5 !important;
+    }
+    .advantage-icon { color: #e8c77e !important; }
+    .rating-preview {
+      border: 1px solid rgba(205,180,239,.15) !important;
+      border-radius: 17px !important;
+      background: #21172f !important;
+      box-shadow: none !important;
+    }
+    .catalog-intro { margin-top: 25px !important; margin-bottom: 13px !important; }
+    .catalog-intro .eyebrow, .invite-preview .eyebrow { color: #b99be6 !important; letter-spacing: 1.4px !important; }
+    .catalog-intro h2 { font-size: 21px !important; letter-spacing: -.55px !important; }
+    .category-showcase { gap: 10px !important; }
+    .category-card {
+      min-height: 132px !important;
+      border: 1px solid rgba(205,180,239,.15) !important;
+      border-radius: 18px !important;
+      background: linear-gradient(145deg, #281b38, #1d1429) !important;
+      box-shadow: 0 7px 18px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.035) !important;
+    }
+    .category-card::before { opacity: .12 !important; }
+    .category-art { filter: none !important; }
+    .category-card-title { font-size: 15px !important; font-weight: 800 !important; }
+    .category-card-description { color: #b8abc9 !important; }
+    .category-card-arrow { color: #e7c77e !important; }
+    .invite-preview {
+      margin-top: 17px !important;
+      border: 1px solid rgba(205,180,239,.16) !important;
+      border-radius: 19px !important;
+      background: linear-gradient(120deg, #281b39, #20152f) !important;
+      box-shadow: none !important;
+    }
+    .invite-preview h3 { font-size: 18px !important; }
+    .invite-preview p { color: #b8abc9 !important; }
+    .invite-preview-button {
+      min-height: 40px !important;
+      border: 1px solid rgba(195,160,255,.25) !important;
+      border-radius: 12px !important;
+      background: rgba(149,96,232,.15) !important;
+      color: #e5d5ff !important;
+    }
+    .bottom-nav {
+      border: 1px solid rgba(214,196,237,.17) !important;
+      border-radius: 20px !important;
+      background: rgba(29,20,42,.94) !important;
+      box-shadow: 0 9px 28px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.06) !important;
+      -webkit-backdrop-filter: blur(22px) !important;
+      backdrop-filter: blur(22px) !important;
+    }
+    .bottom-nav::before { display: none !important; }
+    .nav-item { color: #a99bb9 !important; }
+    .nav-item.active { color: #f2cf82 !important; }
+    .nav-item::before { background: rgba(149,96,232,.13) !important; border-color: rgba(195,160,255,.13) !important; }
+    @media (max-width: 380px) {
+      .app { padding-left: 12px; padding-right: 12px; }
+      .balance-card { padding: 17px !important; }
+      .category-card { min-height: 122px !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .category-card, .primary-button, .nav-item { transition: none !important; }
+    }
+
   </style>
 
 </head>
