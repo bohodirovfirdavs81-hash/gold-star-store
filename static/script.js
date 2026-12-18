@@ -961,73 +961,6 @@ if (languageButton) {
     }
   }
 
-  const ZVEZDIK_GUIDES = {
-    shopSection: {
-      title: "Добро пожаловать в Gold Star!",
-      text: "Выбирай Stars, подарки или Premium. Для начала можешь пополнить баланс — кнопка находится выше.",
-      emoji: "🐈‍⬛"
-    },
-    catalogSection: {
-      stars: { title: "Раздел Stars", text: "Выбирай готовый пакет или укажи своё количество в блоке «Другое количество Stars».", emoji: "⭐" },
-      gifts: { title: "Раздел Gifts", text: "Выбирай подарок для себя или близкого человека. Перед оформлением проверь получателя.", emoji: "🎁" },
-      premium: { title: "Раздел Premium", text: "Выбери подходящий срок подписки и проверь данные получателя перед покупкой.", emoji: "💎" }
-    },
-    ratingSection: {
-      title: "Рейтинг покупателей",
-      text: "Покупай в Gold Star и следи за своим местом в рейтинге. Три лидера недели получают бонусы.",
-      emoji: "🏆"
-    },
-    bonusesSection: {
-      title: "Бонусы за приглашения",
-      text: "Приглашай друзей по своей ссылке: получай 250 сум после запуска бота и подтверждения подписки, а ещё 500 сум после первого успешного пополнения друга.",
-      emoji: "🎁"
-    },
-    profileSection: {
-      title: "Твой профиль",
-      text: "Здесь находятся данные аккаунта, баланс, количество заказов, бонусы, история операций и поддержка.",
-      emoji: "👤"
-    },
-    historySection: {
-      title: "История операций",
-      text: "Здесь можно посмотреть прошлые покупки и операции. Открой запись, чтобы увидеть подробности.",
-      emoji: "🧾"
-    }
-  };
-
-  function updateZvezdikGuide(pageId) {
-    const page = document.getElementById(pageId);
-    if (!page) return;
-    let guide = page.querySelector(".zvezdik-guide");
-    if (!guide) {
-      guide = document.createElement("aside");
-      guide.className = "zvezdik-guide";
-      guide.setAttribute("aria-live", "polite");
-      guide.innerHTML = `
-        <div class="zvezdik-guide-avatar" aria-hidden="true">
-          <img src="/static/zvezdik.webp" alt="" onerror="this.remove()">
-          <span class="zvezdik-guide-fallback">🐈‍⬛</span>
-        </div>
-        <div class="zvezdik-guide-copy"><span class="zvezdik-guide-name">Звёздик · помощник</span><strong></strong><p></p></div>`;
-    }
-    let message = ZVEZDIK_GUIDES[pageId];
-    if (pageId === "catalogSection") message = message?.[state.category] || message?.stars;
-    if (!message) return;
-    guide.querySelector("strong").textContent = message.title;
-    guide.querySelector("p").textContent = message.text;
-    guide.querySelector(".zvezdik-guide-fallback").textContent = message.emoji || "🐈‍⬛";
-
-    if (pageId === "shopSection") {
-      const anchor = page.querySelector("#mainBalanceCard");
-      if (anchor && guide.nextElementSibling !== anchor) page.insertBefore(guide, anchor);
-    } else if (pageId === "catalogSection") {
-      const anchor = page.querySelector(".category-tabs") || page.querySelector("#products");
-      if (anchor && guide.nextElementSibling !== anchor) page.insertBefore(guide, anchor);
-    } else {
-      const anchor = page.querySelector(".page-heading, .section-heading");
-      if (anchor && anchor.nextElementSibling !== guide) anchor.insertAdjacentElement("afterend", guide);
-      else if (!anchor && !guide.parentElement) page.prepend(guide);
-    }
-  }
 
   function showPage(pageId) {
     const pages = [
@@ -1059,8 +992,6 @@ if (languageButton) {
     if (bottomNav && activeNavIndex >= 0) {
       bottomNav.style.setProperty("--nav-index", String(activeNavIndex));
     }
-
-    updateZvezdikGuide(pageId);
     if (pageId === "historySection") loadHistory();
   }
 
@@ -1514,8 +1445,6 @@ if (languageButton) {
     if (detailsButton && info) {
       detailsButton.textContent = t(info.title);
     }
-
-    updateZvezdikGuide("catalogSection");
     loadProducts();
   }
 
