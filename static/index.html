@@ -2465,7 +2465,7 @@ cipient-input-row .self-recipient-button {
   .purchase-visual { min-height: 150px; }
   .purchase-visual img { height: 150px; }
   .purchase-visual span { font-size: 88px; }
-.topup-card-value-row { align-items: flex-start; flex-direction: column; }
+  .topup-card-value-row { align-items: flex-start; flex-direction: column; }
 }
 
 
@@ -4336,6 +4336,224 @@ margin: 10px auto 12px;
     @media (prefers-reduced-motion: reduce) {
       .category-card, .primary-button, .nav-item { transition: none !important; }
     }
+
+
+    /* GOLD STAR — complete app visual system: every section, catalog, modal and form */
+    :root {
+      color-scheme: dark;
+      --bg: #171020;
+      --panel: #251a33;
+      --panel2: #30213f;
+      --purple: #9a6be8;
+      --purple2: #c5a7ff;
+      --gold: #d9b86d;
+      --gold2: #f0d99d;
+      --muted: #bdb2cb;
+      --border: rgba(207, 185, 235, .17);
+      --surface-shadow: 0 12px 30px rgba(5, 2, 10, .22);
+    }
+    html, body {
+      background: #171020 !important;
+      color: #f7f3fb !important;
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 50% -12%, rgba(139, 94, 190, .22), transparent 46%),
+        linear-gradient(180deg, #1b1325 0%, #171020 55%, #191222 100%) !important;
+    }
+    .app { color: #f7f3fb !important; }
+    h1, h2, h3, h4, strong, b { color: #fbf8ff; }
+    p, .section-description, .category-card-description,
+    .profile-handle, .profile-id, .muted-label, .balance-hint { color: var(--muted); }
+
+    /* Shared surfaces */
+    .content-section, .catalog-section { color: #f7f3fb; }
+    .page-heading, .section-heading, .products-heading { margin-bottom: 17px; }
+    .page-heading h2, .section-heading h2, .products-heading h2 {
+      color: #fbf8ff !important; letter-spacing: -.55px;
+    }
+    .eyebrow, .bonus-hero-label {
+      color: #c6a8f5 !important; letter-spacing: 1.5px !important;
+    }
+    .info-card, .profile-card, .profile-stats, .profile-menu,
+    .rating-preview, .rating-prizes, .prize-card, .bonus-hero,
+    .empty-state, .history-list, .products, .product-card,
+    .catalog-panel, .catalog-toolbar, .category-tabs,
+    .recipient-card, .payment-card, .order-card, .history-item,
+    .settings-card, .support-card, .faq-item {
+      background: linear-gradient(145deg, #30223f 0%, #251a33 100%) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 19px !important;
+      box-shadow: var(--surface-shadow) !important;
+      color: #f7f3fb !important;
+    }
+    .info-title, .rating-title, .profile-name, .bonus-hero h3,
+    .product-title, .product-name, .history-title { color: #fbf8ff !important; }
+
+    /* Buttons: purple is primary; gold is a restrained premium accent */
+    button, .primary-button, .details-button, .invite-preview-button,
+    .profile-action, .category-tab, .nav-item {
+      font-family: inherit !important;
+      transition: background .18s ease, border-color .18s ease, transform .18s ease;
+    }
+    .primary-button, button.primary-button, #topupButton, #inviteButton {
+      background: linear-gradient(135deg, #a77aef 0%, #8152cf 100%) !important;
+      color: #fff !important;
+      border: 1px solid rgba(218, 196, 255, .25) !important;
+      border-radius: 15px !important;
+      box-shadow: 0 8px 20px rgba(119, 73, 190, .25) !important;
+      font-weight: 800 !important;
+    }
+    .details-button, .invite-preview-button, .profile-action,
+    .category-tab, .icon-button, .language-button {
+      background: #38294a !important;
+      color: #e9def8 !important;
+      border: 1px solid rgba(203, 178, 235, .19) !important;
+      border-radius: 13px !important;
+      box-shadow: none !important;
+    }
+    .details-button:hover, .invite-preview-button:hover,
+    .profile-action:hover, .category-tab:hover {
+      background: #47325e !important;
+      border-color: rgba(195, 160, 255, .42) !important;
+    }
+    button:active, .category-tab:active, .profile-action:active { transform: scale(.985); }
+    button:disabled { opacity: .55; }
+
+    /* Catalog and product selection */
+    .category-tabs { padding: 5px !important; gap: 6px !important; }
+    .category-tab { background: transparent !important; color: #c5b8d4 !important; }
+    .category-tab.active {
+      background: linear-gradient(135deg, #9e70e4, #7548bd) !important;
+      color: #fff !important; border-color: transparent !important;
+      box-shadow: 0 5px 14px rgba(113, 67, 177, .22) !important;
+    }
+    .products { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+    .products-heading { color: #f7f3fb !important; }
+    .product-card {
+      background: linear-gradient(145deg, #332443, #251a33) !important;
+      border: 1px solid rgba(207,185,235,.18) !important;
+      border-radius: 18px !important;
+    }
+    .product-card:hover { border-color: rgba(195,160,255,.48) !important; }
+    .product-price, .price, .amount { color: #f4e5bd !important; }
+    .product-card button, .buy-button, .select-button {
+      background: linear-gradient(135deg, #9f71e6, #7d50c5) !important;
+      color: #fff !important; border: 0 !important; border-radius: 12px !important;
+    }
+
+    /* Bonus, rating, profile and history */
+    .bonus-hero { background: radial-gradient(circle at 85% 12%, rgba(157,112,222,.23), transparent 38%), linear-gradient(145deg,#332443,#251a33) !important; }
+    .bonus-hero-art, .rating-icon, .prize-icon { filter: saturate(.8); }
+    .rating-position, .rating-bonus, .profile-status { color: #e4c987 !important; }
+    .prize-card.prize-first { border-color: rgba(222,190,116,.4) !important; }
+    .profile-stats > div { background: rgba(255,255,255,.035); border-radius: 13px; }
+    .profile-action { width: 100%; text-align: left; }
+    .history-list { padding: 12px !important; }
+    .history-item { box-shadow: none !important; }
+
+    /* Modals, inputs, notices and loading states */
+    .modal { background: rgba(8, 5, 13, .76) !important; backdrop-filter: blur(9px); }
+    .modal-panel {
+      background: linear-gradient(150deg, #352644, #21172e) !important;
+      color: #f7f3fb !important;
+      border: 1px solid rgba(207,185,235,.22) !important;
+      border-radius: 23px !important;
+      box-shadow: 0 24px 70px rgba(0,0,0,.48) !important;
+    }
+    .modal-close { color: #d9c9ee !important; background: #443253 !important; }
+    input, textarea, select {
+      background: #1c1427 !important; color: #fbf8ff !important;
+      border: 1px solid rgba(207,185,235,.22) !important;
+      border-radius: 12px !important; outline: none;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: #a77aef !important;
+      box-shadow: 0 0 0 3px rgba(167,122,239,.13) !important;
+    }
+    input::placeholder, textarea::placeholder { color: #9385a4 !important; }
+    .toast { background: #39294b !important; color: #fff !important; border: 1px solid var(--border) !important; }
+    .loading { color: #c5b8d4 !important; }
+    .empty-state { color: #c5b8d4 !important; }
+
+    /* Persistent navigation and scroll controls */
+    .bottom-nav {
+      background: rgba(37, 26, 51, .96) !important;
+      border: 1px solid rgba(207,185,235,.2) !important;
+      box-shadow: 0 12px 34px rgba(0,0,0,.38) !important;
+    }
+    .nav-item { color: #b6a9c6 !important; }
+    .nav-item.active { color: #d5b9ff !important; }
+    .nav-item.active::before { background: rgba(157,112,222,.18) !important; }
+    .scroll-to-top { background: #8e60d0 !important; color: white !important; }
+
+    @media (max-width: 380px) {
+      .content-section, .catalog-section { padding-left: 0; padding-right: 0; }
+      .modal-panel { border-radius: 19px !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+
+
+    /* GOLD STAR — lighter, brighter and more welcoming palette */
+    :root {
+      --bg: #21152f;
+      --panel: #332344;
+      --panel2: #403052;
+      --purple: #b18aff;
+      --purple2: #d5bdff;
+      --gold: #e6c77e;
+      --gold2: #f5dfa8;
+      --muted: #d0c5dc;
+      --border: rgba(220, 202, 250, .24);
+      --surface-shadow: 0 12px 30px rgba(8, 3, 16, .18);
+    }
+    html, body { background: #21152f !important; }
+    body {
+      background:
+        radial-gradient(ellipse at 50% -12%, rgba(183, 139, 255, .30), transparent 48%),
+        linear-gradient(180deg, #2a1b3c 0%, #21152f 58%, #281a39 100%) !important;
+    }
+    .info-card, .profile-card, .profile-stats, .profile-menu,
+    .rating-preview, .rating-prizes, .prize-card, .bonus-hero,
+    .empty-state, .history-list, .product-card, .catalog-panel,
+    .catalog-toolbar, .category-tabs, .recipient-card, .payment-card,
+    .order-card, .history-item, .settings-card, .support-card, .faq-item {
+      background: linear-gradient(145deg, #403052 0%, #332344 100%) !important;
+      border-color: rgba(220, 202, 250, .25) !important;
+    }
+    .primary-button, button.primary-button, #topupButton, #inviteButton,
+    .product-card button, .buy-button, .select-button {
+      background: linear-gradient(135deg, #c5a5ff 0%, #a77bea 52%, #9365dc 100%) !important;
+      color: #211331 !important;
+      border: 1px solid rgba(239, 226, 255, .48) !important;
+      box-shadow: 0 8px 22px rgba(157, 111, 226, .30) !important;
+      font-weight: 850 !important;
+    }
+    .details-button, .invite-preview-button, .profile-action,
+    .category-tab, .icon-button, .language-button, .modal-close {
+      background: #514064 !important;
+      color: #f1e9ff !important;
+      border-color: rgba(224, 205, 255, .27) !important;
+    }
+    .details-button:hover, .invite-preview-button:hover,
+    .profile-action:hover, .category-tab:hover, .icon-button:hover,
+    .language-button:hover { background: #624c79 !important; }
+    .category-tab.active {
+      background: linear-gradient(135deg, #c4a3ff, #9d70e5) !important;
+      color: #211331 !important;
+      box-shadow: 0 5px 16px rgba(157, 112, 229, .28) !important;
+    }
+    .product-card { background: linear-gradient(145deg, #443254, #352647) !important; }
+    .product-card button, .buy-button, .select-button { color: #211331 !important; }
+    .modal-panel { background: linear-gradient(150deg, #453456, #30213f) !important; }
+    input, textarea, select { background: #2c1e3c !important; }
+    .bottom-nav { background: rgba(54, 38, 73, .97) !important; }
+    .nav-item.active { color: #d8c0ff !important; }
+    .scroll-to-top { background: linear-gradient(135deg, #c5a5ff, #9b6fe0) !important; color: #211331 !important; }
+    .eyebrow, .bonus-hero-label { color: #d7c1ff !important; }
+    .product-price, .price, .amount { color: #f5e7c6 !important; }
 
   </style>
 
