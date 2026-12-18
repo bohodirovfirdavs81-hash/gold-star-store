@@ -3,7 +3,7 @@
 
   const tg = window.Telegram?.WebApp;
   const API = "/api";
-  const SUPPORT_URL = "https://t.me/GoldStar_help";
+  const SUPPORT_URL = "https://t.me/GoldStar_Community";
   const readCache = new Map();
   const READ_CACHE_TTL = 60000;
 
