@@ -28,7 +28,7 @@
     language: "ru"
   };
 
-  const autoState = { session: 0, timer: 0, poll: 0, deadline: 0, total: 240, id: null, config: null };
+  const autoState = { session: 0, timer: 0, poll: 0, deadline: 0, total: 240, id: null, config: null, pending: null };
 
   const LANGUAGES = {
     ru: { name: "Русский", flag: "🇷🇺", short: "RU" },
@@ -961,7 +961,6 @@ if (languageButton) {
     }
   }
 
-
   function showPage(pageId) {
     const pages = [
       "shopSection",
@@ -992,6 +991,7 @@ if (languageButton) {
     if (bottomNav && activeNavIndex >= 0) {
       bottomNav.style.setProperty("--nav-index", String(activeNavIndex));
     }
+
     if (pageId === "historySection") loadHistory();
   }
 
@@ -1101,6 +1101,23 @@ if (languageButton) {
   async function loadProfile() {
     state.profile = await api("/me");
     renderProfile();
+    refreshPendingAutoTopup().catch(() => {});
+  }
+
+  async function refreshPendingAutoTopup() {
+    const button = $("#atpHomePending");
+    if (!button) return;
+    try {
+      const cfg = await api("/auto-topups/config");
+      autoState.config = cfg;
+      const active = cfg.active && ["pending", "creating"].includes(String(cfg.active.status || "").toLowerCase()) ? cfg.active : null;
+      autoState.pending = active;
+      button.classList.toggle("hidden", !active);
+      if (active) {
+        const label = $("#atpHomePendingAmount");
+        if (label) label.textContent = `${money(Number(active.amount_uzs || 0))} сум · заявка #${active.id}`;
+      }
+    } catch (_) {}
   }
 
   function productId(product) {
@@ -1445,6 +1462,7 @@ if (languageButton) {
     if (detailsButton && info) {
       detailsButton.textContent = t(info.title);
     }
+
     loadProducts();
   }
 
@@ -1712,7 +1730,7 @@ const animationPath = productDetailAnimationPath(product);
 
       if (topupButton) {
         topupButton.classList.toggle("hidden", isPayStars || total == null || enough);
-        if (!isPayStars && total != null && !enough) {
+if (!isPayStars && total != null && !enough) {
           topupButton.textContent =
             "Пополнить на " + money(total - balance) + " сум";
         }
@@ -2056,7 +2074,7 @@ if (orderId != null) {
         <div class="atp-float">
           <div class="atp-card3d atp-card-${kind}">
             <div class="atp-card-top">
-              <span class="atp-card-network">${escapeHTML(type === "HUMO" ? "HUMO" : "UZCARD")}</span>
+              <span class="atp-card-network">КАРТА</span>
               <span class="atp-card-brand">GOLD STAR</span>
             </div>
             ${body}
@@ -2256,30 +2274,26 @@ if (orderId != null) {
     openModal(t("Автопополнение") + " #" + data.id, `
       <div class="atp-sheet atp-invoice">
         ${cardFace(type, `
-          <div class="atp-card-number-row">
-            <div class="atp-card-number">${escapeHTML(number.replace(/(\d{4})(?=\d)/g, "$1 ").trim())}</div>
-            <button class="atp-copy-icon" id="atpCopyCard" type="button" aria-label="Скопировать карту">⧉</button>
-          </div>
+          <div class="atp-card-amount"><span>${money(amount)}</span> <small>${escapeHTML(t("сум"))}</small></div>
           <div class="atp-card-bottom">
-            <span class="atp-card-holder">
-              <small>ПОЛУЧАТЕЛЬ</small>
-              <b>${escapeHTML(holder || "Firdavs B.")}</b>
-            </span>
+            <span class="atp-card-holder"><small>ПОЛУЧАТЕЛЬ</small><b>${escapeHTML(holder || "Firdavs B.")}</b></span>
             <span>GOLD STAR</span>
           </div>
         `)}
         <div class="atp-pay-grid">
           <div class="atp-pay-row atp-amount-row">
-            <div>
-              <small>ПЕРЕВЕДИТЕ РОВНО ЭТУ СУММУ</small>
-              <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b>
-            </div>
-            <button class="atp-copy-icon" id="atpCopyAmount" type="button" aria-label="Скопировать сумму">⧉</button>
+            <div><small>ПЕРЕВЕДИТЕ РОВНО ЭТУ СУММУ</small>
+              <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b></div>
+            <button class="atp-copy-icon atp-round-copy" id="atpCopyAmount" type="button" aria-label="Скопировать сумму">▢</button>
           </div>
-          <div class="atp-credit-row">
-            <small>НА БАЛАНС ПОСТУПИТ РОВНО</small>
-            <b>${money(amount)} ${escapeHTML(t("сум"))}</b>
+          <p class="atp-warning">Не округляйте сумму до ${money(amount)} сум!</p>
+          <div class="atp-transfer-card">
+            <div><small>ПЕРЕВЕДИТЕ НА ЭТУ КАРТУ · ${escapeHTML(holder || "Firdavs B.")}</small>
+              <b>${escapeHTML(number.replace(/(\d{4})(?=\d)/g, "$1 ").trim())}</b></div>
+            <button class="atp-copy-icon atp-round-copy" id="atpCopyCard" type="button" aria-label="Скопировать номер карты">▢</button>
           </div>
+          <div class="atp-credit-row"><small>НА БАЛАНС ПОСТУПИТ РОВНО</small>
+            <b>${money(amount)} ${escapeHTML(t("сум"))}</b></div>
         </div>
         <div class="atp-timer" id="atpTimer">
           <div class="atp-ring">
@@ -2292,26 +2306,33 @@ if (orderId != null) {
           </div>
           <div class="atp-status">
             <b><span class="atp-dots"><i></i><i></i><i></i></span>${escapeHTML(t("Ожидаем перевод"))}</b>
-            <small>${escapeHTML(t("После проверки чека баланс будет пополнен."))}</small>
+            <small>Проверяем перевод автоматически. Если за минуту не поступит — попросим чек в Telegram.</small>
           </div>
         </div>
-        <button class="topup-cancel-button" id="atpCancel" type="button">${escapeHTML(t("Отменить заявку"))}</button>
+        <button class="atp-paid-action" id="atpPaid" type="button">Я оплатил</button>
+        <p class="atp-receipt-warning">Поддельные чеки запрещены. За отправку поддельного чека аккаунт может быть заблокирован.</p>
       </div>
     `);
 
     const session = autoState.session;
     autoState.id = data.id;
-    autoState.total = Math.max(1, Number(data.window_sec || 240));
-    autoState.deadline = Date.now() + Number(data.seconds_left || 0) * 1000;
+    autoState.pending = data;
+    $("#atpHomePending")?.classList.remove("hidden");
+    const homeAmount = $("#atpHomePendingAmount");
+    if (homeAmount) homeAmount.textContent = `${money(amount)} сум · заявка #${data.id}`;
+    autoState.total = 240;
+    const serverDeadline = data.expires_at ? Date.parse(data.expires_at) : NaN;
+    autoState.deadline = Number.isFinite(serverDeadline)
+      ? serverDeadline
+      : Date.now() + Math.max(0, Number(data.seconds_left ?? 240)) * 1000;
 
     bindCardTilt($("#atpStage"));
-   $("#atpCopyAmount")?.addEventListener("click", async () => {
-  await copyText(transferAmount, "");
-});
-
-$("#atpCopyCard")?.addEventListener("click", async () => {
-  await copyText(digitsOf(number), "");
-});
+    $("#atpCopyAmount")?.addEventListener("click", async () => {
+      await copyText(transferAmount, "Сумма скопирована");
+    });
+    $("#atpCopyCard")?.addEventListener("click", async () => {
+      await copyText(digitsOf(number), "Номер карты скопирован");
+    });
 
     const bar = $("#atpRingBar");
   const clock = $("#atpClock");
@@ -2335,7 +2356,8 @@ $("#atpCopyCard")?.addEventListener("click", async () => {
       ).toFixed(2);
     }
 
-    timerBox?.classList.toggle("is-urgent", left <= 10);
+    timerBox?.classList.toggle("is-urgent", left > 0 && left <= 10);
+    timerBox?.classList.toggle("is-finished", left <= 0);
 
     if (left <= 0) {
       clearInterval(autoState.timer);
@@ -2354,23 +2376,38 @@ $("#atpCopyCard")?.addEventListener("click", async () => {
     pollAuto(session);
   }, 2500);
 
-    const cancelButton = $("#atpCancel");
-    cancelButton?.addEventListener("click", async () => {
-      cancelButton.disabled = true;
-      cancelButton.textContent = t("Отмена...");
-      try {
-        const result = await api("/auto-topups/" + encodeURIComponent(data.id) + "/cancel", { method: "POST" });
-        hapticNotice("warning");
-        if (result.status === "paid") {
-          renderAutoPaid(result);
-        } else {
-          renderAutoClosed(result, result.status === "expired" ? "expired" : "cancelled");
+    const paidButton = $("#atpPaid");
+    paidButton?.addEventListener("click", async () => {
+      if (paidButton.disabled) return;
+      paidButton.disabled = true;
+      paidButton.textContent = "Проверяем поступление…";
+      const startedAt = Date.now();
+      const check = async () => {
+        try {
+          const latest = await api("/auto-topups/" + encodeURIComponent(data.id));
+          if (latest.status === "paid") { renderAutoPaid(latest); return true; }
+          if (["expired", "cancelled"].includes(String(latest.status || "").toLowerCase())) {
+            renderAutoClosed(latest, latest.status); return true;
+          }
+        } catch (_) {}
+        return false;
+      };
+      if (await check()) return;
+      const waitForCredit = async () => {
+        if (session !== autoState.session) return;
+        if (await check()) return;
+        if (Date.now() - startedAt >= 60000) {
+          paidButton.disabled = true;
+          paidButton.textContent = "Открываем Telegram…";
+          const url = "https://t.me/GoldStar_uz_bot?start=autotopup_" + encodeURIComponent(data.id);
+          toast("Платёж пока не найден. Отправьте чек в боте.");
+          if (tg?.openTelegramLink) tg.openTelegramLink(url);
+          else window.location.href = url;
+          return;
         }
-      } catch (error) {
-        cancelButton.disabled = false;
-        cancelButton.textContent = t("Отменить заявку");
-        toast(error.message || "Не удалось отменить заявку.");
-      }
+        autoState.poll = setTimeout(waitForCredit, 5000);
+      };
+      autoState.poll = setTimeout(waitForCredit, 5000);
     });
   }
 
@@ -2391,7 +2428,10 @@ $("#atpCopyCard")?.addEventListener("click", async () => {
         renderAutoClosed(data, data.status);
         return;
       }
-      autoState.deadline = Date.now() + Number(data.seconds_left || 0) * 1000;
+      const serverDeadline = data.expires_at ? Date.parse(data.expires_at) : NaN;
+      autoState.deadline = Number.isFinite(serverDeadline)
+        ? serverDeadline
+        : Date.now() + Math.max(0, Number(data.seconds_left || 0)) * 1000;
     } catch (_) {}
     if (session === autoState.session) {
       clearTimeout(autoState.poll);
@@ -2407,6 +2447,8 @@ $("#atpCopyCard")?.addEventListener("click", async () => {
   });
 
   function renderAutoPaid(data) {
+    autoState.pending = null;
+    $("#atpHomePending")?.classList.add("hidden");
     const amount = Number(data.amount_uzs || 0);
     const pieces = Array.from({ length: 18 }, (_, index) => {
       const angle = (index / 18) * Math.PI * 2;
@@ -2435,6 +2477,8 @@ $("#atpCopyCard")?.addEventListener("click", async () => {
   }
 
   function renderAutoClosed(data, kind) {
+    autoState.pending = null;
+    $("#atpHomePending")?.classList.add("hidden");
     const expired = kind === "expired";
     openModal(expired ? t("Время истекло") : t("Заявка отменена"), `
       <div class="atp-result atp-closed">
@@ -3294,6 +3338,19 @@ function bindEvents() {
     });
 
     $("#topupButton")?.addEventListener("click", openTopup);
+    $("#atpHomePending")?.addEventListener("click", async () => {
+      const pending = autoState.pending;
+      if (!pending?.id) return;
+      try {
+        const latest = await api("/auto-topups/" + encodeURIComponent(pending.id));
+        if (latest.status === "paid") renderAutoPaid(latest);
+        else if (["cancelled", "expired"].includes(String(latest.status || "").toLowerCase())) {
+          autoState.pending = null;
+          $("#atpHomePending")?.classList.add("hidden");
+          renderAutoClosed(latest, latest.status);
+        } else renderAutoInvoice(latest);
+      } catch (error) { toast(error.message || "Не удалось открыть заявку."); }
+    });
     $("#supportButton")?.addEventListener("click", support);
     $("#profileSupportButton")?.addEventListener("click", support);
     $("#openAdminButton")?.addEventListener("click", openAdminPanel);
