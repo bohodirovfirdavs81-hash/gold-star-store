@@ -54,15 +54,22 @@ def init_tables():
         created_at TEXT NOT NULL, paid_at TEXT)""")
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_tolovapi_payment_id ON tolovapi_orders(payment_id) WHERE payment_id IS NOT NULL")
     db.execute("CREATE INDEX IF NOT EXISTS idx_tolovapi_user_status ON tolovapi_orders(user_id, status)")
+    # Receipt metadata is optional and added in-place for existing deployments.
+    for column, definition in (("receipt_file_id", "TEXT"), ("receipt_kind", "TEXT"), ("receipt_at", "TEXT")):
+        try:
+            db.execute(f"ALTER TABLE tolovapi_orders ADD COLUMN {column} {definition}")
+        except Exception:
+            pass
 
 def _public(row):
     expires = row.get("expires_at")
     try: left = max(0, int((datetime.fromisoformat(str(expires).replace("Z", "+00:00")) - datetime.now(timezone.utc)).total_seconds()))
     except Exception: left = 0
-    amount = int(row["transfer_amount_uzs"])
-    return {"id": str(row["order_id"]), "amount_uzs": amount, "transfer_amount_uzs": amount,
+    return {"id": str(row["order_id"]),
+            "amount_uzs": int(row["requested_amount_uzs"]),
+            "transfer_amount_uzs": int(row["transfer_amount_uzs"]),
             "card_type": "BANK", "card_number": str(row.get("card_number") or ""),
-            "card_holder": "", "status": row["status"], "created_at": row["created_at"],
+            "card_holder": "Firdavs B.", "status": row["status"], "created_at": row["created_at"],
             "expires_at": expires, "paid_at": row.get("paid_at"), "seconds_left": left,
             "window_sec": WINDOW_SEC}
 
@@ -77,8 +84,14 @@ def create_order(user_id, requested_amount):
     oid = str(time.time_ns())
     now = _now()
     db.execute("INSERT INTO tolovapi_orders (order_id,user_id,requested_amount_uzs,transfer_amount_uzs,status,created_at) VALUES (?,?,?,?, 'creating', ?)", (oid,int(user_id),int(requested_amount),int(requested_amount),now))
+    # The transfer amount is intentionally 2 UZS below the wallet credit.
+    # The requested amount remains the exact amount credited after verification.
+    transfer_amount = int(requested_amount) - 2
+    if transfer_amount <= 0:
+        db.execute("UPDATE tolovapi_orders SET status='failed' WHERE order_id=?", (oid,))
+        raise TolovApiError("Сумма слишком мала для создания уникального перевода.", "invalid_amount")
     try:
-        result = _request("payment/create", {"order_id": oid, "amount": int(requested_amount)})
+        result = _request("payment/create", {"order_id": oid, "amount": transfer_amount})
     except TolovApiError as exc:
         if exc.error_code == "amount_busy":
             db.execute("UPDATE tolovapi_orders SET status='amount_busy' WHERE order_id=?", (oid,))
@@ -93,10 +106,10 @@ def create_order(user_id, requested_amount):
     if not payment_id or not amount or not card:
         db.execute("UPDATE tolovapi_orders SET status='failed' WHERE order_id=?", (oid,))
         raise TolovApiError("Ответ TolovAPI неполный. Обратитесь в поддержку.", "invalid_response")
-    amount = int(amount)
-    if amount < int(requested_amount):
+amount = int(amount)
+    if amount != transfer_amount:
         db.execute("UPDATE tolovapi_orders SET status='failed' WHERE order_id=?", (oid,))
-        raise TolovApiError("TolovAPI вернул некорректную сумму.", "invalid_amount")
+        raise TolovApiError("TolovAPI вернул другую сумму перевода. Заявка не создана; обратитесь в поддержку.", "invalid_amount")
     expiry = data.get("expires_at") or datetime.fromtimestamp(time.time() + WINDOW_SEC, timezone.utc).isoformat(timespec="seconds")
     db.execute("UPDATE tolovapi_orders SET transfer_amount_uzs=?,payment_id=?,card_number=?,card_last4=?,expires_at=?,status='pending' WHERE order_id=? AND status='creating'",
         (amount,str(payment_id),str(card),str(card)[-4:],str(expiry),oid))
@@ -140,9 +153,10 @@ def _credit_once(order_id, row, amount):
         if claimed.rowcount != 1: return
         db.execute("INSERT OR IGNORE INTO wallets (user_id,balance_uzs,bonus_uzs,updated_at) VALUES (?,0,0,?)", (uid,now))
         wallet = db.fetchone("SELECT balance_uzs,bonus_uzs FROM wallets WHERE user_id=?", (uid,))
-        balance = int(wallet["balance_uzs"] or 0) + int(amount); bonus = int(wallet["bonus_uzs"] or 0)
+        credit_amount = int(current["requested_amount_uzs"])
+        balance = int(wallet["balance_uzs"] or 0) + credit_amount; bonus = int(wallet["bonus_uzs"] or 0)
         db.execute("UPDATE wallets SET balance_uzs=?,updated_at=? WHERE user_id=?", (balance,now,uid))
-        db.execute("INSERT INTO wallet_transactions (user_id,transaction_type,amount_uzs,balance_delta,bonus_delta,balance_after,bonus_after,reference_type,reference_id,description,created_at) VALUES (?,'topup',?,?,0,?,?,'tolovapi',?,?,?)", (uid,int(amount),int(amount),balance,bonus,order_id,"TolovAPI #"+order_id,now))
+        db.execute("INSERT INTO wallet_transactions (user_id,transaction_type,amount_uzs,balance_delta,bonus_delta,balance_after,bonus_after,reference_type,reference_id,description,created_at) VALUES (?,'topup',?,?,0,?,?,'tolovapi',?,?,?)", (uid,credit_amount,credit_amount,balance,bonus,order_id,"TolovAPI #"+order_id,now))
 
 def cancel_order(order_id, user_id):
     row = db.fetchone("SELECT * FROM tolovapi_orders WHERE order_id=? AND user_id=?", (str(order_id),int(user_id)))
@@ -153,3 +167,50 @@ def cancel_order(order_id, user_id):
         _request("payment/cancel", {"payment_id":row["payment_id"]})
     db.execute("UPDATE tolovapi_orders SET status='cancelled' WHERE order_id=? AND user_id=? AND status IN ('pending','creating')", (str(order_id),int(user_id)))
     return _public(dict(db.fetchone("SELECT * FROM tolovapi_orders WHERE order_id=?",(str(order_id),))))
+
+
+def expire_orders():
+    """Expire overdue pending TolovAPI orders once and return rows for user notifications."""
+    init_tables()
+    now = datetime.now(timezone.utc)
+    rows = db.fetchall(
+        "SELECT * FROM tolovapi_orders WHERE status='pending' AND expires_at IS NOT NULL ORDER BY created_at LIMIT 500"
+    )
+    expired = []
+    for raw in rows:
+        row = dict(raw)
+        try:
+            expiry = datetime.fromisoformat(str(row.get("expires_at")).replace("Z", "+00:00"))
+            if expiry.tzinfo is None:
+                expiry = expiry.replace(tzinfo=timezone.utc)
+            if expiry > now:
+                continue
+        except Exception:
+            logger.warning("Invalid expires_at for TolovAPI order %s", row.get("order_id"))
+            continue
+        order_id = str(row["order_id"])
+        # Recheck with provider first: a transfer made just before the deadline must still be credited.
+        try:
+            refreshed = get_order(order_id, int(row["user_id"]), refresh=True)
+        except TolovApiError:
+            logger.exception("Could not verify expired TolovAPI order %s", order_id)
+            continue
+        if not refreshed or refreshed.get("status") != "pending":
+            if refreshed and refreshed.get("status") in ("paid", "cancelled", "expired"):
+                if refreshed.get("status") in ("cancelled", "expired"):
+                    expired.append({**row, "status": refreshed["status"]})
+            continue
+        try:
+            if row.get("payment_id"):
+                _request("payment/cancel", {"payment_id": row["payment_id"]})
+        except TolovApiError:
+            # The local deadline still closes the order; the provider may already have expired it.
+            logger.info("Provider cancellation did not confirm for expired order %s", order_id)
+        changed = db.execute(
+            "UPDATE tolovapi_orders SET status='expired' WHERE order_id=? AND status='pending'",
+            (order_id,),
+        )
+        if changed.rowcount == 1:
+            final_row = db.fetchone("SELECT * FROM tolovapi_orders WHERE order_id=?", (order_id,))
+            expired.append(dict(final_row))
+    return expired
