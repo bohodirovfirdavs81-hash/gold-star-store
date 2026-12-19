@@ -503,6 +503,58 @@ def topup_receipt_keyboard():
     ])
 
 
+def auto_topup_expired_keyboard(order_id):
+    return kb([
+        [types.InlineKeyboardButton("✅ Я оплатил", url=f"https://t.me/GoldStar_uz_bot?start=autotopup_{order_id}")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")],
+        [btn("❌ Отменить", f"tolov:cancel:{order_id}")],
+        [btn("🏠 Главное меню", "menu:home")],
+    ])
+
+
+def _tolovapi_expiry_worker():
+    while True:
+        try:
+            for row in tolovapi_service.expire_orders():
+                user_id = int(row["user_id"])
+                order_id = str(row["order_id"])
+                amount = uzs(row.get("requested_amount_uzs", 0))
+                transfer = uzs(row.get("transfer_amount_uzs", 0))
+                try:
+                    bot.send_message(
+                        user_id,
+                        (
+                            f"⏰ <b>Оплата отменена</b>\n\n"
+                            f"Заявка <code>#{order_id}</code> на <b>{amount} сум</b> закрыта.\n"
+                            f"Причина: время для перевода истекло (4 минуты).\n\n"
+                            f"Сумма перевода: <b>{transfer} сум</b>.\n"
+                            "Если вы уже отправили деньги, нажмите «Я оплатил» и приложите чек. "
+                            "Не переводите деньги повторно до проверки."
+                        ),
+                        parse_mode="HTML",
+                        reply_markup=auto_topup_expired_keyboard(order_id),
+                        disable_web_page_preview=True,
+                    )
+                except Exception:
+                    logger.exception("Не удалось уведомить пользователя об истечении автопополнения #%s", order_id)
+        except Exception:
+            logger.exception("Ошибка фоновой проверки срока автопополнений TolovAPI")
+        time.sleep(5)
+
+
+def start_tolovapi_expiry_worker():
+    global _tolovapi_expiry_thread
+    try:
+        if _tolovapi_expiry_thread and _tolovapi_expiry_thread.is_alive():
+            return
+    except NameError:
+        pass
+    _tolovapi_expiry_thread = threading.Thread(
+        target=_tolovapi_expiry_worker, name="tolovapi-expiry-worker", daemon=True
+    )
+    _tolovapi_expiry_thread.start()
+
+
 def _topup_expiry_worker():
     while True:
         try:
@@ -1137,6 +1189,68 @@ def referral_verify_callback(call):
     verify_subscription_for_callback(call)
 
 
+def ask_for_auto_topup_receipt(message, order_id):
+    prompt = bot.send_message(
+        message.chat.id,
+        f"Заявка на автопополнение #{order_id} пока не найдена в автоматической оплате.\n\n"
+        "Отправьте сюда фотографию или файл чека об оплате. "
+        "Укажите, если нужно, дополнительные сведения одним сообщением.\n\n"
+        "Важно: поддельные чеки запрещены. Такие действия могут привести к блокировке аккаунта.",
+        reply_markup=topup_receipt_keyboard(),
+    )
+    bot.register_next_step_handler(prompt, process_auto_topup_receipt, str(order_id))
+
+
+def process_auto_topup_receipt(message, order_id):
+    try:
+        order = tolovapi_service.get_order(str(order_id), message.from_user.id, refresh=False)
+        if not order:
+            bot.send_message(message.chat.id, "Заявка не найдена или принадлежит другому пользователю.", reply_markup=topup_receipt_keyboard())
+            return
+        if order.get("status") == "paid":
+            bot.send_message(message.chat.id, "Оплата уже найдена. Баланс пополнен автоматически.", reply_markup=topup_receipt_keyboard())
+            return
+        if message.photo:
+            file_id, kind = message.photo[-1].file_id, "photo"
+        elif message.document:
+            file_id, kind = message.document.file_id, "document"
+        else:
+            prompt = bot.send_message(message.chat.id, "Пришлите чек фотографией или файлом, пожалуйста.", reply_markup=topup_receipt_keyboard())
+            bot.register_next_step_handler(prompt, process_auto_topup_receipt, str(order_id))
+            return
+
+        tolovapi_service.init_tables()
+        db.execute(
+            "UPDATE tolovapi_orders SET receipt_file_id=?, receipt_kind=?, receipt_at=? WHERE order_id=? AND user_id=?",
+            (file_id, kind, tolovapi_service._now(), str(order_id), int(message.from_user.id)),
+        )
+        bot.send_message(
+            message.chat.id,
+            f"Чек по заявке #{order_id} получен и передан на проверку. "
+            "Автоматическая проверка платежа продолжится; не отправляйте повторный перевод.",
+            reply_markup=topup_receipt_keyboard(),
+        )
+        caption = (
+            "🧾 <b>Чек по автопополнению</b>\n\n"
+            f"Заявка: <code>#{order_id}</code>\n"
+            f"Пользователь: <code>{message.from_user.id}</code>\n"
+            f"Сумма к зачислению: <b>{uzs(order.get('amount_uzs', 0))}</b> сум\n"
+            f"Сумма перевода: <b>{uzs(order.get('transfer_amount_uzs', 0))}</b> сум\n\n"
+            "Проверьте платёж у провайдера. Сам чек не является подтверждением оплаты."
+        )
+        for admin_id in config.ADMIN_IDS:
+            try:
+                if kind == "photo":
+                    bot.send_photo(admin_id, file_id, caption=caption, parse_mode="HTML")
+                else:
+                    bot.send_document(admin_id, file_id, caption=caption, parse_mode="HTML")
+            except Exception:
+                logger.exception("Не удалось отправить чек автопополнения администратору %s", admin_id)
+    except Exception:
+        logger.exception("Ошибка получения чека автопополнения #%s", order_id)
+        bot.send_message(message.chat.id, "Не удалось принять чек. Попробуйте ещё раз или обратитесь в поддержку.", reply_markup=topup_receipt_keyboard())
+
+
 @bot.message_handler(commands=["start"])
 def start_handler(message):
     try:
@@ -1156,6 +1270,24 @@ def start_handler(message):
 
         parts = (message.text or "").split(maxsplit=1)
         payload = parts[1].strip() if len(parts) == 2 else ""
+
+        if payload.startswith("autotopup_"):
+            if not user_has_required_subscription(user_id):
+                send_subscription_required(message.chat.id)
+                return
+            auto_order_id = payload[len("autotopup_"):].strip()
+            if not auto_order_id or not auto_order_id.isdigit():
+                bot.send_message(message.chat.id, "Некорректная ссылка на заявку.", reply_markup=home_keyboard())
+                return
+            auto_order = tolovapi_service.get_order(auto_order_id, user_id, refresh=False)
+            if not auto_order:
+                bot.send_message(message.chat.id, "Заявка не найдена.", reply_markup=home_keyboard())
+                return
+            if auto_order.get("status") == "paid":
+                bot.send_message(message.chat.id, "Оплата уже найдена. Баланс пополнен автоматически.", reply_markup=home_keyboard())
+                return
+            ask_for_auto_topup_receipt(message, auto_order_id)
+            return
 
         if payload.startswith("topup_"):
             if not user_has_required_subscription(user_id):
@@ -1603,7 +1735,7 @@ def process_topup_receipt(message, topup_id):
                 message.chat.id,
                 f"Заявка №{topup_id} отменена.\nНовая заявка больше не блокируется.",
                 reply_markup=types.ReplyKeyboardRemove(),
-            )
+)
         except payments.PaymentError as exc:
             bot.send_message(
                 message.chat.id,
@@ -2008,6 +2140,25 @@ def start_autopay_worker():
         pass
     _autopay_thread = threading.Thread(target=_autopay_worker, name="autopay-worker", daemon=True)
     _autopay_thread.start()
+
+
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data.startswith("tolov:"))
+def tolovapi_order_callback(call):
+    try:
+        parts = call.data.split(":")
+        action = parts[1] if len(parts) > 1 else ""
+        order_id = parts[2] if len(parts) > 2 else ""
+        if action == "cancel":
+            order = tolovapi_service.get_order(order_id, call.from_user.id, refresh=False)
+            if not order:
+                safe_answer(call.id, "Заявка не найдена", True)
+                return
+            safe_answer(call.id, "Заявка уже закрыта", True)
+        else:
+            safe_answer(call.id)
+    except Exception:
+        logger.exception("Ошибка callback заявки TolovAPI")
+        safe_answer(call.id, "Не удалось выполнить действие", True)
 
 
 @bot.callback_query_handler(func=lambda c: bool(c.data) and c.data.startswith("autoadm:"))
@@ -3312,6 +3463,7 @@ if config.AUTO_SET_WEBHOOK:
 
 start_topup_expiry_worker()
 start_autopay_worker()
+start_tolovapi_expiry_worker()
 
 
 if __name__ == "__main__":
