@@ -2484,7 +2484,7 @@ cipient-input-row .self-recipient-button {
   border-radius: 22px;
   overflow-y: auto;
   padding-top: 22px;
-  padding-bottom: max(18px, env(safe-area-inset-bottom));
+padding-bottom: max(18px, env(safe-area-inset-bottom));
 }
 .modal-panel:has(.purchase-success) .purchase-receipt-qr {
 margin: 10px auto 12px;
@@ -4338,6 +4338,40 @@ margin: 10px auto 12px;
     }
 
   </style>
+
+
+
+
+<style id="atp-ui-overrides">
+.atp-home-pending{width:100%;display:flex;align-items:center;gap:11px;margin-top:11px;padding:12px 14px;border:1px solid rgba(244,198,94,.22);border-radius:15px;background:rgba(255,255,255,.075);color:#f4efff;text-align:left;cursor:pointer}
+.atp-home-pending.hidden{display:none!important}
+.atp-home-dot{width:10px;height:10px;flex:none;border-radius:50%;background:#f4c65e;box-shadow:0 0 0 5px rgba(244,198,94,.12)}
+.atp-home-pending span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px}
+.atp-home-pending b{font-size:12px;font-weight:800}
+.atp-home-pending small{font-size:11px;color:#bdb1ca}
+.atp-home-arrow{font-size:24px;color:#c9b9d8;line-height:1}
+.atp-card-network{font-size:12px!important;letter-spacing:1.4px}
+.atp-transfer-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:rgba(255,255,255,.055)}
+.atp-transfer-card>div{min-width:0;display:flex;flex-direction:column;gap:5px}
+.atp-transfer-card small{font-size:10px;letter-spacing:.55px;color:#a99bb9;font-weight:800}
+.atp-transfer-card b{font-size:clamp(17px,4.8vw,21px);letter-spacing:1px;overflow-wrap:anywhere}
+.atp-transfer-card .atp-copy-icon{flex:none}
+.atp-round-copy{width:48px;height:48px;border-radius:14px!important;background:#100d18!important;border:1px solid rgba(255,255,255,.07)!important;color:#f4c65e!important;font-size:25px!important}
+.atp-warning{margin:-3px 3px 0;color:#f4c65e;font-size:12px;font-weight:750}
+.atp-paid-action{width:100%;min-height:54px;border:0;border-radius:15px;background:linear-gradient(110deg,#f4c65e,#ffe5a0);color:#21152f;font-size:15px;font-weight:850;box-shadow:0 8px 24px rgba(244,198,94,.15)}
+.atp-paid-action:disabled{opacity:.68}
+.atp-receipt-warning{margin:0;padding:11px 13px;border-radius:12px;background:rgba(255,100,100,.07);border:1px solid rgba(255,120,120,.2);color:#e4c2c2;font-size:11px;line-height:1.5}
+.modal-panel:has(.atp-sheet){background:#19181d!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:25px 25px 0 0!important;box-shadow:0 -16px 55px rgba(0,0,0,.45)!important}
+.atp-card-uzcard,.atp-card-humo{background:radial-gradient(150% 130% at 100% 0%,rgba(120,73,160,.38),transparent 58%),linear-gradient(135deg,#211a29,#17151d 62%,#292032)!important}
+.atp-pay-row,.atp-transfer-card{background:#242329!important;border-color:rgba(255,255,255,.075)!important}
+.atp-credit-row{background:rgba(50,190,130,.09)!important;border-color:rgba(80,210,155,.22)!important}
+.atp-paid-action{background:linear-gradient(110deg,#f4c65e,#ffe5a0)!important;color:#21152f!important}
+
+/* Gold Star: keep the four-minute payment timer neutral; only the final seconds pulse. */
+.atp-timer.is-finished { border-color: rgba(244,198,94,.28); }
+.atp-timer.is-finished .bar { stroke: #f4c65e; filter: none; }
+.atp-timer.is-finished .atp-clock { color: #f4c65e; animation: none; }
+</style>
 </head>
 <body>
   <div id="goldStarSplash" class="goldstar-splash" role="status" aria-live="polite" aria-label="Загрузка Gold Star">
@@ -4419,6 +4453,11 @@ margin: 10px auto 12px;
           <button class="primary-button" id="topupButton" type="button">
             <span>＋</span>
             Пополнить баланс
+          </button>
+          <button class="atp-home-pending hidden" id="atpHomePending" type="button">
+            <span class="atp-home-dot"></span>
+            <span><b>Ожидаем оплату</b><small id="atpHomePendingAmount"></small></span>
+            <span class="atp-home-arrow">›</span>
           </button>
         </section>
 
@@ -4785,7 +4824,7 @@ margin: 10px auto 12px;
       }, 30000);
     })();
   </script>
-  <script src="/static/script.js?v=35"></script>
+  <script src="/static/script.js?v=36"></script>
   <script>
     (() => {
       "use strict";
