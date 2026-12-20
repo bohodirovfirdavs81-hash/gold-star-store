@@ -1312,6 +1312,12 @@ button {
   font-size: 18px;
   margin: 0 30px 16px 0;
 }
+/* Language selector stays anchored to the bottom like a native sheet */
+.modal:has(.language-option){align-items:flex-end!important;justify-content:center!important}
+.modal:has(.language-option) .modal-panel{margin-top:auto!important;margin-bottom:0!important;max-height:72vh;border-radius:22px 22px 0 0!important;transform:none!important}
+.recipient-username-hint{min-height:16px;margin:0 1px 8px;color:#a99bb9;font-size:10px;line-height:1.5}
+.recipient-username-hint.is-found{color:#75dfa8}.recipient-username-hint.is-missing{color:#f0c66b}
+
 
 .modal-panel p {
   color: #c0b2d0;
@@ -4969,7 +4975,7 @@ margin: 10px auto 12px;
       }, 30000);
     })();
   </script>
-  <script src="/static/script.js?v=37"></script>
+  <script src="/static/script.js?v=38"></script>
   <script>
     (() => {
       "use strict";
