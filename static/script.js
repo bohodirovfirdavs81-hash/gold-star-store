@@ -1560,11 +1560,7 @@ function getTelegramRecipient() {
       profileUser.username ||
       profileUser.telegram_username ||
       "";
-
-    if (username) return "@" + String(username).replace(/^@/, "");
-
-    const id = tgUser.id || profileUser.telegram_id || profileUser.id;
-    return id ? String(id) : "";
+    return username ? "@" + String(username).replace(/^@/, "") : "";
   }
 
   async function beginPayStarsPurchase(product, recipient, button, customQuantity) {
@@ -1683,10 +1679,16 @@ function openProduct(product, initialCustomQuantity = "") {
 
   const isPayStars = ["stars", "premium"].includes(state.category);
     const price = Number(productPrice(product));
+    const catalogDisplayPrice = productPrice(product) != null && Number.isFinite(price) && price > 0 ? price : null;
     const unitPrice = isPayStars ? null : (Number.isFinite(price) ? price : null);
     const visual = getProductVisual(product);
     const initialBalance = getBalance(state.profile || {});
-openModal(t("Карточка товара"), `
+const modalTitle = state.category === "stars"
+    ? "Gold Star Stars"
+    : state.category === "gifts"
+      ? "Gold Star Gifts"
+      : "Gold Star Premium";
+  openModal(modalTitle, `
 <div class="purchase-sheet" data-product-category="${escapeHTML(state.category)}">
         <div class="purchase-visual" aria-hidden="true">
           ${
@@ -1717,6 +1719,7 @@ const animationPath = productDetailAnimationPath(product);
           >
           <button class="self-recipient-button" id="sendToSelf" type="button">Себе</button>
         </div>
+        <p class="recipient-username-hint" id="recipientUsernameHint"></p>
 
         <div class="purchase-summary-row">
           <span>Цена</span>
@@ -1760,9 +1763,15 @@ const animationPath = productDetailAnimationPath(product);
       const balance = getBalance(state.profile || {});
       const enough = isPayStars || (total != null && balance >= total);
       if (totalEl) {
-        totalEl.textContent = isPayStars
-          ? "После проверки получателя"
-          : total == null ? "Цена уточняется" : money(total) + " сум";
+        if (state.category === "stars" && catalogDisplayPrice != null && !initialCustomQuantity) {
+          totalEl.textContent = money(catalogDisplayPrice) + " сум";
+        } else if (state.category === "stars" && initialCustomQuantity) {
+          totalEl.textContent = "Цена уточняется";
+        } else {
+          totalEl.textContent = isPayStars
+            ? "Цена после проверки"
+            : total == null ? "Цена уточняется" : money(total) + " сум";
+        }
       }
 
       if (balanceEl) {
@@ -1794,19 +1803,74 @@ if (!isPayStars && total != null && !enough) {
       }
     }
 
-    recipientInput?.addEventListener("input", updatePurchaseSummary);
+    const recipientHint = $("#recipientUsernameHint");
+    const ownUsername = getTelegramRecipient();
+    if (recipientHint) {
+      recipientHint.textContent = ownUsername
+        ? "Ваш username: " + ownUsername
+        : "Ваш username не указан. Добавьте username в настройках Telegram.";
+      recipientHint.classList.toggle("is-missing", !ownUsername);
+      recipientHint.classList.toggle("is-found", Boolean(ownUsername));
+    }
+
+    let recipientLookupTimer = null;
+    let recipientLookupValue = "";
+    async function lookupRecipient() {
+      const raw = String(recipientInput?.value || "").trim().replace(/^@/, "");
+      if (!recipientHint || !raw || !/^[A-Za-z0-9_]{5,32}$/.test(raw)) return;
+      if (raw.toLowerCase() === recipientLookupValue.toLowerCase()) return;
+      recipientLookupValue = raw;
+      recipientHint.textContent = "Ищем username…";
+      recipientHint.classList.remove("is-found", "is-missing");
+      try {
+        const found = await api("/recipients/" + encodeURIComponent(raw));
+        if (String(recipientInput?.value || "").trim().replace(/^@/, "").toLowerCase() !== raw.toLowerCase()) return;
+        if (found.registered && found.profile) {
+          const profileName = [found.profile.first_name, found.profile.last_name].filter(Boolean).join(" ") || "Пользователь";
+          recipientHint.textContent = profileName + " · @" + (found.username || raw);
+          recipientHint.classList.add("is-found");
+        } else {
+          recipientHint.textContent = "В Gold Star пользователь пока не зарегистрирован. Проверьте username.";
+          recipientHint.classList.add("is-missing");
+        }
+      } catch (_) {
+        recipientHint.textContent = "Не удалось найти username. Проверьте написание.";
+        recipientHint.classList.add("is-missing");
+      }
+    }
+
+    recipientInput?.addEventListener("input", () => {
+      updatePurchaseSummary();
+      recipientLookupValue = "";
+      if (recipientLookupTimer) clearTimeout(recipientLookupTimer);
+      const raw = String(recipientInput.value || "").trim().replace(/^@/, "");
+      if (raw.length >= 5) recipientLookupTimer = setTimeout(lookupRecipient, 450);
+      else if (recipientHint) {
+        recipientHint.textContent = ownUsername
+          ? "Ваш username: " + ownUsername
+          : "Ваш username не указан. Добавьте username в настройках Telegram.";
+        recipientHint.classList.toggle("is-missing", !ownUsername);
+        recipientHint.classList.toggle("is-found", Boolean(ownUsername));
+      }
+    });
+
     $("#sendToSelf")?.addEventListener("click", () => {
       const recipient = getTelegramRecipient();
-
-      if (!recipient || (["stars", "premium"].includes(state.category) && /^\d+$/.test(recipient))) {
-        toast("Для автоматической покупки нужен Telegram username. Введите его вручную.");
+      if (!recipient) {
+        const message = "Username не указан. Добавьте имя пользователя в настройках Telegram и попробуйте снова.";
+        if (recipientHint) {
+          recipientHint.textContent = message;
+          recipientHint.classList.add("is-missing");
+          recipientHint.classList.remove("is-found");
+        }
+        toast(message);
         recipientInput?.focus();
         return;
       }
-
       if (recipientInput) {
         recipientInput.value = recipient;
         updatePurchaseSummary();
+        lookupRecipient();
       }
     });
 
