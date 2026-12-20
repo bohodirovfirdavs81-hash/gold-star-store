@@ -3503,6 +3503,26 @@ margin: 10px auto 12px;
     /* Выравнивание кнопки языка и заголовка Premium по соседним элементам */
 #languageButton { transform: none !important; align-self: center; }
 .category-premium .category-card-title { margin-top: auto !important; transform: none !important; }
+  
+/* Gold Star UI corrections */
+#topupButton{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;font-size:16px!important;font-weight:900!important;letter-spacing:.1px!important;min-height:52px!important}
+#topupButton .topup-star-icon,.balance-label-star{display:none!important}
+.header-greeting-title{font-size:10px!important}
+.language-button{font-size:13px!important;transform:none!important;align-self:center!important}
+.category-card{min-height:117px!important;padding:12px!important}
+.category-art{width:59px!important;height:59px!important;font-size:39px!important}
+.category-card-title{font-size:14px!important}
+.category-card-description{font-size:9px!important}
+.home-cashback-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center;gap:6px;margin-top:10px;padding:8px;border:1px solid rgba(190,139,255,.15);border-radius:12px;background:rgba(9,6,16,.24)}
+.home-cashback-level{min-width:0;text-align:center;padding:7px 3px;border-radius:8px;background:rgba(255,255,255,.045);color:#d9c9ec}
+.home-cashback-level b{display:block;font-size:14px;color:#ffe5a0}
+.home-cashback-level small{display:block;margin-top:2px;font-size:8px;color:#a99bb9}
+.home-cashback-level.active{border:1px solid rgba(244,198,94,.4);background:rgba(244,198,94,.09)}
+.home-cashback-more{padding:8px 9px;border-radius:8px;background:rgba(155,85,255,.16);color:#e6d1ff;font-size:10px;font-weight:800;white-space:nowrap}
+#modal{cursor:pointer;touch-action:pan-y}
+#modal .modal-panel{cursor:auto}
+.modal-close{z-index:5;min-width:36px;min-height:36px;display:grid;place-items:center;line-height:1}
+
   </style>
 
 
@@ -4685,10 +4705,7 @@ body { font-size: 13px; }
             <span>сум</span>
           </div>
 
-          <button class="primary-button" id="topupButton" type="button">
-            <span class="topup-star-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.4c.42 0 .79.25.95.64l2.06 5.13 5.48.44c.42.03.77.32.9.72.12.4-.01.82-.33 1.09l-4.2 3.57 1.27 5.36c.1.41-.06.83-.4 1.07-.34.24-.8.25-1.15.03L12 17.55l-4.58 2.9c-.35.22-.81.21-1.15-.03-.34-.24-.5-.66-.4-1.07l1.27-5.36-4.2-3.57c-.32-.27-.45-.69-.33-1.09.13-.4.48-.69.9-.72l5.48-.44 2.06-5.13c.16-.39.53-.64.95-.64Z"/></svg></span>
-            Пополнить баланс
-          </button>
+          <button class="primary-button" id="topupButton" type="button">Пополнить баланс</button>
           <button class="atp-home-pending hidden" id="atpHomePending" type="button">
             <span class="atp-home-dot"></span>
             <span><b>Ожидаем оплату</b><small id="atpHomePendingAmount"></small></span>
@@ -5073,7 +5090,7 @@ body { font-size: 13px; }
       }, 30000);
     })();
   </script>
-  <script src="/static/script.js?v=43"></script>
+  <script src="/static/script.js?v=44"></script>
   <script>
     (() => {
       "use strict";
