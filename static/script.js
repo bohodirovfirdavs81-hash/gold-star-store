@@ -736,19 +736,21 @@ if (languageButton) {
       loadHistory();
     }
 
-    closeModal();
+    // Keep the selector open so the chosen language is visibly marked.
+    openLanguageModal();
   }
 
   function openLanguageModal() {
     const options = Object.entries(LANGUAGES).map(([code, language]) => `
       <button
-        class="profile-action language-option"
+        class="profile-action language-option${state.language === code ? " is-selected" : ""}"
         type="button"
         data-language="${code}"
-        style="width:100%;margin:8px 0;${state.language === code ? "border:1px solid #e7bd58;" : ""}"
+        aria-pressed="${state.language === code ? "true" : "false"}"
+        style="width:100%;margin:8px 0;${state.language === code ? "border:1px solid #e7bd58;background:rgba(244,198,94,.12);" : ""}"
       >
         <span>${language.flag} ${language.name}</span>
-        <span>${state.language === code ? "✓" : "›"}</span>
+        <span aria-hidden="true">${state.language === code ? "✓" : "›"}</span>
       </button>
     `).join("");
 
@@ -3515,9 +3517,13 @@ function bindEvents() {
       showPage("profileSection");
     });
 
-    $("#modalClose")?.addEventListener("click", closeModal);
-
     $("#modal")?.addEventListener("click", event => {
+      if (event.target.closest?.("#modalClose")) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeModal();
+        return;
+      }
       if (event.target === $("#modal")) closeModal();
     });
 
