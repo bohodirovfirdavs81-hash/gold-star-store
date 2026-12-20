@@ -329,7 +329,7 @@ def main_keyboard(user_id=None):
     markup.row(types.InlineKeyboardButton(text=labels["profile"], callback_data="menu:profile"))
     markup.row(
         types.InlineKeyboardButton(text=labels["language"], callback_data="menu:language"),
-        types.InlineKeyboardButton(text=labels["support"], url="https://t.me/GoldStar_help"),
+        types.InlineKeyboardButton(text=labels["support"], url="https://t.me/GoldStar_Community"),
     )
     markup.row(types.InlineKeyboardButton(text=labels["help"], callback_data="menu:help"))
     markup._goldstar_no_home = True
@@ -509,14 +509,14 @@ def utc_now():
 def topup_payment_keyboard(topup_id):
     return kb([
         [btn("✅ Я оплатил", f"topup:paid:{int(topup_id)}")],
-        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
         [btn("🏠 Главное меню", "menu:home")],
     ])
 
 
 def topup_receipt_keyboard():
     return kb([
-        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
         [btn("🏠 Главное меню", "menu:home")],
     ])
 
@@ -524,7 +524,7 @@ def topup_receipt_keyboard():
 def auto_topup_expired_keyboard(order_id):
     return kb([
         [types.InlineKeyboardButton("✅ Я оплатил", url=f"https://t.me/GoldStar_uz_bot?start=autotopup_{order_id}")],
-        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
         [btn("❌ Отменить", f"tolov:cancel:{order_id}")],
         [btn("🏠 Главное меню", "menu:home")],
     ])
@@ -994,7 +994,7 @@ def other_help_keyboard():
     return types.InlineKeyboardMarkup(row_width=1).add(
         types.InlineKeyboardButton(
             text="💬 Написать в поддержку",
-            url="https://t.me/GoldStar_help",
+            url="https://t.me/GoldStar_Community",
         ),
         types.InlineKeyboardButton(
             text="🔙 Назад к вопросам",
@@ -1446,6 +1446,120 @@ def help_handler(message):
     send_help_menu(message.chat.id)
 
 
+def send_support_menu(chat_id):
+    bot.send_message(
+        chat_id,
+        (
+            "<b>🎧 Поддержка Gold Star</b>\\n\\n"
+            "Если у вас возник вопрос по оплате, заказу или работе магазина, "
+            "напишите в наше официальное сообщество поддержки."
+        ),
+        parse_mode="HTML",
+        reply_markup=kb([
+            [types.InlineKeyboardButton("💬 Открыть Gold Star Community", url="https://t.me/GoldStar_Community")],
+            [btn("🏠 Главное меню", "menu:home")],
+        ]),
+        disable_web_page_preview=True,
+    )
+
+
+@bot.message_handler(commands=["support"])
+def support_handler(message):
+    try:
+        user_id = message.from_user.id
+        if not user_has_required_subscription(user_id):
+            send_subscription_required(message.chat.id)
+            return
+        send_support_menu(message.chat.id)
+    except Exception:
+        logger.exception("Ошибка команды support")
+        bot.send_message(
+            message.chat.id,
+            "Не удалось открыть поддержку. Попробуйте ещё раз.",
+            reply_markup=main_keyboard(message.from_user.id),
+        )
+
+
+@bot.message_handler(
+    func=lambda m: bool(m.text)
+    and m.text.strip() in ("🎧 Поддержка", "Поддержка")
+)
+def support_button_handler(message):
+    support_handler(message)
+
+
+@bot.message_handler(commands=["orders", "myorders"])
+def user_orders_handler(message):
+    try:
+        user_id = message.from_user.id
+        if not user_has_required_subscription(user_id):
+            send_subscription_required(message.chat.id)
+            return
+
+        db.upsert_user(get_user_info(message.from_user))
+        rows = db.fetchall(
+            """
+            SELECT id, product_title, qty, total_price_uzs, status, created_at
+            FROM wallet_orders
+            WHERE user_id = ?
+            ORDER BY id DESC
+            LIMIT 10
+            """,
+            (user_id,),
+        )
+
+        if not rows:
+            bot.send_message(
+                message.chat.id,
+                "<b>📦 Мои заказы</b>\\n\\nУ вас пока нет заказов.",
+                parse_mode="HTML",
+                reply_markup=kb([
+                    [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
+                    [btn("🏠 Главное меню", "menu:home")],
+                ]),
+            )
+            return
+
+        status_labels = {
+            "pending": "Ожидает обработки",
+            "processing": "В обработке",
+            "delivered": "Выполнен",
+            "cancelled": "Отменён",
+            "rejected": "Отклонён",
+        }
+        lines = ["<b>📦 Мои последние заказы</b>"]
+        for row in rows:
+            status = str(row["status"] or "").lower()
+            status_text = status_labels.get(status, str(row["status"] or "Неизвестно"))
+            created_at = str(row["created_at"] or "").strip()
+            lines.append(
+                f"\\n<b>Заказ №{int(row['id'])}</b>\\n"
+                f"Товар: {h(row['product_title'] or '—')}\\n"
+                f"Количество: {int(row['qty'] or 1)}\\n"
+                f"Сумма: <b>{uzs(row['total_price_uzs'] or 0)}</b>\\n"
+                f"Статус: {h(status_text)}"
+                + (f"\\nДата: {h(created_at)}" if created_at else "")
+            )
+
+        bot.send_message(
+            message.chat.id,
+            "\\n\\n".join(lines),
+            parse_mode="HTML",
+            reply_markup=kb([
+                [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
+                [btn("🏠 Главное меню", "menu:home")],
+            ]),
+            disable_web_page_preview=True,
+        )
+    except Exception:
+        logger.exception("Ошибка команды orders")
+        bot.send_message(
+            message.chat.id,
+            "Не удалось загрузить ваши заказы. Попробуйте позже.",
+            reply_markup=main_keyboard(message.from_user.id),
+        )
+
+
 @bot.message_handler(
     func=lambda m: bool(m.text)
     and m.text.strip() in ("❓ Помощь", "Помощь")
@@ -1496,7 +1610,7 @@ def help_callback(call):
                     "<b>❓ Другой вопрос</b>\n\n"
                     "Если вы не нашли подходящий ответ в разделе помощи, "
                     "напишите нам в личные сообщения.\n\n"
-                    "💬 Поддержка: @GoldStar_help\n\n"
+                    "💬 Поддержка: @GoldStar_Community\n\n"
                     "Мы постараемся помочь вам."
                 ),
                 other_help_keyboard(),
@@ -1971,7 +2085,7 @@ def send_topup_choice(chat_id, user_id):
     if autopay.card():
         rows.append([btn(at(user_id, "auto_btn"), "atop:auto")])
     rows.append([btn(at(user_id, "manual_btn"), "atop:manual")])
-    rows.append([types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")])
+    rows.append([types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")])
     bot.send_message(chat_id, at(user_id, "choose"), reply_markup=kb(rows))
 
 
@@ -2023,7 +2137,7 @@ def auto_invoice_text(user_id, topup):
 def auto_invoice_keyboard(user_id, topup_id):
     return kb([
         [btn(at(user_id, "cancel_btn"), f"atop:cancel:{int(topup_id)}")],
-        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_help")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
     ])
 
 
