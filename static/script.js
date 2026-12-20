@@ -41,6 +41,9 @@
       "Не указано": "Ko‘rsatilmagan",
       "Ваш уровень кешбэка": "Keshbek darajangiz",
       "До уровня 2%": "2% darajagacha",
+      "До уровня 3%": "3% darajagacha",
+      "До уровня 5%": "5% darajagacha",
+      "Максимальный уровень достигнут": "Maksimal darajaga erishildi",
       "Следующий уровень кешбэка": "Keyingi keshbek darajasi",
       "Уровень открыт": "Daraja ochildi",
       "Подтверждённые пополнения": "Tasdiqlangan to‘ldirishlar",
@@ -179,6 +182,9 @@
       "Не указано": "Not specified",
       "Ваш уровень кешбэка": "Your cashback level",
       "До уровня 2%": "Progress to 2% level",
+      "До уровня 3%": "Progress to 3% level",
+      "До уровня 5%": "Progress to 5% level",
+      "Максимальный уровень достигнут": "Maximum level reached",
       "Следующий уровень кешбэка": "Next cashback level",
       "Уровень открыт": "Level unlocked",
       "Подтверждённые пополнения": "Confirmed top-ups",
@@ -1012,23 +1018,45 @@ if (languageButton) {
 
   function renderCashback() {
     const total = Math.max(0, Number(state.profile?.stats?.total_topups_uzs || 0));
-    const threshold = 100000;
-    const unlocked = total >= threshold;
-    const rate = unlocked ? 2 : 1;
-    const remaining = Math.max(0, threshold - total);
-    const progress = Math.min(100, total / threshold * 100);
-    if ($("#cashbackRate")) $("#cashbackRate").textContent = rate + "%";
-    if ($("#cashbackCurrentRate")) $("#cashbackCurrentRate").textContent = rate + "%";
-    if ($("#cashbackProgressText")) $("#cashbackProgressText").textContent = unlocked ? t("Следующий уровень кешбэка") : t("До уровня 2%");
-    if ($("#cashbackProgressAmount")) $("#cashbackProgressAmount").textContent = unlocked ? t("Уровень открыт") : money(remaining) + " " + t("сум");
+    const levels = [
+      { id: "cashbackLevelOne", min: 0, rate: 1 },
+      { id: "cashbackLevelTwo", min: 100000, rate: 2 },
+      { id: "cashbackLevelThree", min: 300000, rate: 3 },
+      { id: "cashbackLevelFour", min: 500000, rate: 5 }
+    ];
+    let current = levels[0];
+    let next = null;
+    for (let i = 0; i < levels.length; i++) {
+      if (total >= levels[i].min) current = levels[i];
+      else { next = levels[i]; break; }
+    }
+    if ($("#cashbackRate")) $("#cashbackRate").textContent = current.rate + "%";
+    if ($("#cashbackCurrentRate")) $("#cashbackCurrentRate").textContent = current.rate + "%";
+    if ($("#cashbackProgressText")) {
+      $("#cashbackProgressText").textContent = next
+        ? t(next.rate === 2 ? "До уровня 2%" : next.rate === 3 ? "До уровня 3%" : "До уровня 5%")
+        : t("Максимальный уровень достигнут");
+    }
+    if ($("#cashbackProgressAmount")) {
+      $("#cashbackProgressAmount").textContent = next
+        ? money(next.min - total) + " " + t("сум")
+        : t("Уровень открыт");
+    }
+    const previousMin = current.min;
+    const progress = next
+      ? Math.min(100, Math.max(0, (total - previousMin) / (next.min - previousMin) * 100))
+      : 100;
     if ($("#cashbackProgressBar")) $("#cashbackProgressBar").style.width = progress + "%";
     if ($("#cashbackTotalText")) $("#cashbackTotalText").textContent = t("Подтверждённые пополнения") + ": " + money(total) + " " + t("сум");
-    $("#cashbackLevelOne")?.classList.toggle("active", !unlocked);
-    $("#cashbackLevelTwo")?.classList.toggle("active", unlocked);
-    const first = $("#cashbackLevelOne")?.querySelector("em");
-    const second = $("#cashbackLevelTwo")?.querySelector("em");
-    if (first) first.textContent = unlocked ? t("Пройден") : t("Активен");
-    if (second) second.textContent = unlocked ? t("Активен") : t("Следующий");
+    levels.forEach((level, index) => {
+      const item = $("#" + level.id);
+      if (!item) return;
+      const active = current.rate === level.rate;
+      const passed = total >= (levels[index + 1]?.min ?? level.min) && !active;
+      item.classList.toggle("active", active);
+      const status = item.querySelector("em");
+      if (status) status.textContent = active ? t("Активен") : passed ? t("Пройден") : t("Следующий");
+    });
   }
 
   function showPage(pageId) {
