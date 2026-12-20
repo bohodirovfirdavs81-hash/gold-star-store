@@ -3482,6 +3482,7 @@ def _database_startup_worker() -> None:
     try:
         logger.info("Database startup: beginning schema initialization")
         _initialize_database()
+        _database_ready.set()
         logger.info("Database startup: schema initialization completed")
     except Exception:
         logger.exception("Database startup failed; application routes will remain unavailable")
