@@ -31,7 +31,7 @@ services:
       - key: AUTO_TOPUP_ENABLED
         value: "false"
       - key: AUTO_TOPUP_WINDOW_SEC
-        value: "240"
+        value: "300"
       - key: AUTO_TOPUP_GRACE_SEC
         value: "120"
       - key: AUTO_UZCARD_BOT
