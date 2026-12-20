@@ -32,6 +32,11 @@
 
   const LANGUAGES = {
     ru: { name: "Русский", flag: "🇷🇺", short: "RU" },
+    uz: { name: "O‘zbekcha", flag: "🇺🇿", short: "UZ" },
+    en: { name: "English", flag: "🇬🇧", short: "EN" }
+  };
+
+  const TRANSLATIONS = {
     uz: {
       "Не указано": "Ko‘rsatilmagan",
       "Ваш уровень кешбэка": "Keshbek darajangiz",
@@ -43,7 +48,6 @@
       "Следующий": "Keyingi",
       "Пройден": "Bajarildi",
       "Отправить другу": "Do‘stga yuborish",
-      "Ваш уровень кешбэка": "Keshbek darajangiz",
       "1% кешбэк": "1% keshbek",
       "2% кешбэк": "2% keshbek",
       "Текущий базовый уровень": "Joriy asosiy daraja",
@@ -52,32 +56,6 @@
       "Имя пользователя": "Foydalanuvchi nomi",
       "Учитываются подтверждённые пополнения.": "Faqat tasdiqlangan to‘ldirishlar hisoblanadi.",
       "Загрузка ссылки…": "Havola yuklanmoqda…",
- name: "O‘zbekcha", flag: "🇺🇿", short: "UZ" },
-    en: {
-      "Не указано": "Not specified",
-      "Ваш уровень кешбэка": "Your cashback level",
-      "До уровня 2%": "Progress to 2% level",
-      "Следующий уровень кешбэка": "Next cashback level",
-      "Уровень открыт": "Level unlocked",
-      "Подтверждённые пополнения": "Confirmed top-ups",
-      "Активен": "Active",
-      "Следующий": "Next",
-      "Пройден": "Completed",
-      "Отправить другу": "Send to a friend",
-      "Ваш уровень кешбэка": "Your cashback level",
-      "1% кешбэк": "1% cashback",
-      "2% кешбэк": "2% cashback",
-      "Текущий базовый уровень": "Current base level",
-      "После 100 000 сум успешных пополнений": "After 100,000 UZS in successful top-ups",
-      "Ваша реферальная ссылка": "Your referral link",
-      "Имя пользователя": "Username",
-      "Учитываются подтверждённые пополнения.": "Only confirmed top-ups are counted.",
-      "Загрузка ссылки…": "Loading link…",
- name: "English", flag: "🇬🇧", short: "EN" }
-  };
-
-  const TRANSLATIONS = {
-    uz: {
       "Добро пожаловать в Gold Star": "Gold Star'ga xush kelibsiz",
       "Пользователь": "Foydalanuvchi",
       "МОЙ БАЛАНС": "MENING BALANSIM",
@@ -198,6 +176,24 @@
     },
 
     en: {
+      "Не указано": "Not specified",
+      "Ваш уровень кешбэка": "Your cashback level",
+      "До уровня 2%": "Progress to 2% level",
+      "Следующий уровень кешбэка": "Next cashback level",
+      "Уровень открыт": "Level unlocked",
+      "Подтверждённые пополнения": "Confirmed top-ups",
+      "Активен": "Active",
+      "Следующий": "Next",
+      "Пройден": "Completed",
+      "Отправить другу": "Send to a friend",
+      "1% кешбэк": "1% cashback",
+      "2% кешбэк": "2% cashback",
+      "Текущий базовый уровень": "Current base level",
+      "После 100 000 сум успешных пополнений": "After 100,000 UZS in successful top-ups",
+      "Ваша реферальная ссылка": "Your referral link",
+      "Имя пользователя": "Username",
+      "Учитываются подтверждённые пополнения.": "Only confirmed top-ups are counted.",
+      "Загрузка ссылки…": "Loading link…",
       "Добро пожаловать в Gold Star": "Welcome to Gold Star",
       "Пользователь": "User",
       "МОЙ БАЛАНС": "MY BALANCE",
