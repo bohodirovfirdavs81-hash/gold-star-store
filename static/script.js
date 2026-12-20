@@ -315,6 +315,13 @@
   };
 
   Object.assign(TRANSLATIONS.uz, {
+    "Цена в каталоге": "Katalogdagi narx",
+    "Ваш username: ": "Sizning username: ",
+    "Ваш username не указан. Добавьте username в настройках Telegram.": "Username ko‘rsatilmagan. Telegram sozlamalarida username qo‘shing.",
+    "Ищем username…": "Username qidirilmoqda…",
+    "В Gold Star пользователь пока не зарегистрирован. Проверьте username.": "Foydalanuvchi Gold Star'da hali ro‘yxatdan o‘tmagan. Username'ni tekshiring.",
+    "Не удалось найти username. Проверьте написание.": "Username topilmadi. To‘g‘ri yozilganini tekshiring.",
+    "Username не указан. Добавьте имя пользователя в настройках Telegram и попробуйте снова.": "Username ko‘rsatilmagan. Telegram sozlamalarida username qo‘shib, qayta urinib ko‘ring.",
     "Автопополнение": "Avto to‘ldirish",
     "Автопополнение временно недоступно.": "Avto to‘ldirish vaqtincha ishlamayapti.",
     "Баланс зачисляется автоматически сразу после перевода": "Pul o‘tkazilishi bilan balans avtomatik to‘ldiriladi",
@@ -355,6 +362,13 @@
   });
 
   Object.assign(TRANSLATIONS.en, {
+    "Цена в каталоге": "Catalog price",
+    "Ваш username: ": "Your username: ",
+    "Ваш username не указан. Добавьте username в настройках Telegram.": "Your username is not set. Add one in Telegram settings.",
+    "Ищем username…": "Searching username…",
+    "В Gold Star пользователь пока не зарегистрирован. Проверьте username.": "This user is not registered in Gold Star yet. Check the username.",
+    "Не удалось найти username. Проверьте написание.": "Could not find username. Check the spelling.",
+    "Username не указан. Добавьте имя пользователя в настройках Telegram и попробуйте снова.": "Username is not set. Add one in Telegram settings and try again.",
     "Автопополнение": "Auto top-up",
     "Автопополнение временно недоступно.": "Auto top-up is temporarily unavailable.",
     "Баланс зачисляется автоматически сразу после перевода": "Balance is credited automatically right after the transfer",
@@ -1722,7 +1736,7 @@ const animationPath = productDetailAnimationPath(product);
         <p class="recipient-username-hint" id="recipientUsernameHint"></p>
 
         <div class="purchase-summary-row">
-          <span>Цена</span>
+          <span id="purchasePriceLabel">Цена</span>
           <strong id="purchaseTotal">
             ${unitPrice == null ? "Цена уточняется" : money(unitPrice) + " сум"}
           </strong>
@@ -1757,6 +1771,10 @@ const animationPath = productDetailAnimationPath(product);
     const totalEl = $("#purchaseTotal");
     const balanceEl = $("#purchaseBalance");
     const topupButton = $("#purchaseTopup");
+    const priceLabel = $("#purchasePriceLabel");
+    if (priceLabel && state.category === "stars" && !initialCustomQuantity) {
+      priceLabel.textContent = "Цена в каталоге";
+    }
 
     function updatePurchaseSummary() {
       const total = unitPrice;
@@ -1807,8 +1825,8 @@ if (!isPayStars && total != null && !enough) {
     const ownUsername = getTelegramRecipient();
     if (recipientHint) {
       recipientHint.textContent = ownUsername
-        ? "Ваш username: " + ownUsername
-        : "Ваш username не указан. Добавьте username в настройках Telegram.";
+        ? t("Ваш username: ") + ownUsername
+        : t("Ваш username не указан. Добавьте username в настройках Telegram.");
       recipientHint.classList.toggle("is-missing", !ownUsername);
       recipientHint.classList.toggle("is-found", Boolean(ownUsername));
     }
@@ -1820,7 +1838,7 @@ if (!isPayStars && total != null && !enough) {
       if (!recipientHint || !raw || !/^[A-Za-z0-9_]{5,32}$/.test(raw)) return;
       if (raw.toLowerCase() === recipientLookupValue.toLowerCase()) return;
       recipientLookupValue = raw;
-      recipientHint.textContent = "Ищем username…";
+      recipientHint.textContent = t("Ищем username…");
       recipientHint.classList.remove("is-found", "is-missing");
       try {
         const found = await api("/recipients/" + encodeURIComponent(raw));
@@ -1830,11 +1848,11 @@ if (!isPayStars && total != null && !enough) {
           recipientHint.textContent = profileName + " · @" + (found.username || raw);
           recipientHint.classList.add("is-found");
         } else {
-          recipientHint.textContent = "В Gold Star пользователь пока не зарегистрирован. Проверьте username.";
+          recipientHint.textContent = t("В Gold Star пользователь пока не зарегистрирован. Проверьте username.");
           recipientHint.classList.add("is-missing");
         }
       } catch (_) {
-        recipientHint.textContent = "Не удалось найти username. Проверьте написание.";
+        recipientHint.textContent = t("Не удалось найти username. Проверьте написание.");
         recipientHint.classList.add("is-missing");
       }
     }
@@ -1847,8 +1865,8 @@ if (!isPayStars && total != null && !enough) {
       if (raw.length >= 5) recipientLookupTimer = setTimeout(lookupRecipient, 450);
       else if (recipientHint) {
         recipientHint.textContent = ownUsername
-          ? "Ваш username: " + ownUsername
-          : "Ваш username не указан. Добавьте username в настройках Telegram.";
+          ? t("Ваш username: ") + ownUsername
+          : t("Ваш username не указан. Добавьте username в настройках Telegram.");
         recipientHint.classList.toggle("is-missing", !ownUsername);
         recipientHint.classList.toggle("is-found", Boolean(ownUsername));
       }
@@ -1857,7 +1875,7 @@ if (!isPayStars && total != null && !enough) {
     $("#sendToSelf")?.addEventListener("click", () => {
       const recipient = getTelegramRecipient();
       if (!recipient) {
-        const message = "Username не указан. Добавьте имя пользователя в настройках Telegram и попробуйте снова.";
+        const message = t("Username не указан. Добавьте имя пользователя в настройках Telegram и попробуйте снова.");
         if (recipientHint) {
           recipientHint.textContent = message;
           recipientHint.classList.add("is-missing");
