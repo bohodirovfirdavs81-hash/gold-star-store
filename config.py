@@ -119,7 +119,7 @@ AUTO_LOG_CHANNEL_ID = (
     int(_AUTO_LOG_RAW) if re.fullmatch(r"-?\d+", _AUTO_LOG_RAW) else 0
 )
 
-AUTO_TOPUP_WINDOW_SEC = _safe_int("AUTO_TOPUP_WINDOW_SEC", 240, 60)
+AUTO_TOPUP_WINDOW_SEC = _safe_int("AUTO_TOPUP_WINDOW_SEC", 300, 60)
 AUTO_TOPUP_GRACE_SEC = _safe_int("AUTO_TOPUP_GRACE_SEC", 120, 0)
 
 BUSINESS_OWNER_IDS = _parse_admin_ids(
