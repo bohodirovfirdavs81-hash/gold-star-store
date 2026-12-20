@@ -1025,32 +1025,10 @@ if (languageButton) {
     const next = rate < 15 ? { min: (rate + 1) * 100000, rate: rate + 1 } : null;
     if ($("#cashbackRate")) $("#cashbackRate").textContent = rate + "%";
     if ($("#cashbackCurrentRate")) $("#cashbackCurrentRate").textContent = rate + "%";
-    if ($("#cashbackProgressText")) {
-      $("#cashbackProgressText").textContent = next
-        ? t("Следующий уровень кешбэка") + " · " + next.rate + "%"
-        : t("Максимальный уровень достигнут");
-    }
-    if ($("#cashbackProgressAmount")) {
-      $("#cashbackProgressAmount").textContent = next
-        ? money(Math.max(0, next.min - total)) + " " + t("сум")
-        : t("Уровень открыт");
-    }
-    const progress = next ? Math.min(100, Math.max(0, (total - currentMin) / 100000 * 100)) : 100;
-    if ($("#cashbackProgressBar")) $("#cashbackProgressBar").style.width = progress + "%";
     if ($("#cashbackTotalText")) {
       $("#cashbackTotalText").textContent = t("Подтверждённые пополнения") + ": " + money(total) + " " + t("сум");
     }
-
-    // Show only the first three cashback tiers in the Bonuses section.
-    const levelsContainer = $("#cashbackPanel .cashback-levels");
-    if (levelsContainer) {
-      levelsContainer.innerHTML = [1, 2, 3].map(levelRate => {
-        const thresholdText = t("От") + " " + money(levelRate * 100000) + " " + t("сум");
-        const status = levelRate === rate ? t("Активен") : levelRate < rate ? t("Пройден") : t("Следующий");
-        return `<div class="cashback-level${levelRate === rate ? " active" : ""}"><span class="cashback-level-star">✦</span><div><b>${levelRate}%</b><small>${thresholdText}</small></div><em>${status}</em></div>`;
-      }).join("") + `<button type="button" class="cashback-more-button" id="cashbackMoreButton">${t("Ещё")}</button>`;
-      $("#cashbackMoreButton")?.addEventListener("click", openCashbackModal);
-    }
+    // Cashback tiers and the "Ещё" control are intentionally hidden.
   }
 
   function openCashbackModal() {
@@ -3503,7 +3481,7 @@ function bindEvents() {
     $("#inviteButton")?.addEventListener("click", inviteFriend);
     $("#copyInviteLinkButton")?.addEventListener("click", copyReferralLink);
     $("#homeInviteButton")?.addEventListener("click", () => showPage("bonusesSection"));
-    $("#cashbackButton")?.addEventListener("click", openCashbackModal);
+    $("#cashbackButton")?.addEventListener("click", () => showPage("bonusesSection"));
 
     $("#homeBonusesButton")?.addEventListener("click", () => {
       showPage("bonusesSection");
