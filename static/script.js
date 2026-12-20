@@ -43,6 +43,13 @@
       "Следующий": "Keyingi",
       "Пройден": "Bajarildi",
       "Отправить другу": "Do‘stga yuborish",
+      "Ваш уровень кешбэка": "Keshbek darajangiz",
+      "1% кешбэк": "1% keshbek",
+      "2% кешбэк": "2% keshbek",
+      "Текущий базовый уровень": "Joriy asosiy daraja",
+      "После 100 000 сум успешных пополнений": "100 000 so‘m muvaffaqiyatli to‘ldirishdan so‘ng",
+      "Ваша реферальная ссылка": "Sizning taklif havolangiz",
+      "Загрузка ссылки…": "Havola yuklanmoqda…",
  name: "O‘zbekcha", flag: "🇺🇿", short: "UZ" },
     en: {
       "Не указано": "Not specified",
@@ -55,6 +62,13 @@
       "Следующий": "Next",
       "Пройден": "Completed",
       "Отправить другу": "Send to a friend",
+      "Ваш уровень кешбэка": "Your cashback level",
+      "1% кешбэк": "1% cashback",
+      "2% кешбэк": "2% cashback",
+      "Текущий базовый уровень": "Current base level",
+      "После 100 000 сум успешных пополнений": "After 100,000 UZS in successful top-ups",
+      "Ваша реферальная ссылка": "Your referral link",
+      "Загрузка ссылки…": "Loading link…",
  name: "English", flag: "🇬🇧", short: "EN" }
   };
 
