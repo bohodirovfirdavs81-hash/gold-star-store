@@ -1450,7 +1450,7 @@ def send_support_menu(chat_id):
     bot.send_message(
         chat_id,
         (
-            "<b>🎧 Поддержка Gold Star</b>\\n\\n"
+            "<b>🎧 Поддержка Gold Star</b>\n\n"
             "Если у вас возник вопрос по оплате, заказу или работе магазина, "
             "напишите в наше официальное сообщество поддержки."
         ),
@@ -1511,7 +1511,7 @@ def user_orders_handler(message):
         if not rows:
             bot.send_message(
                 message.chat.id,
-                "<b>📦 Мои заказы</b>\\n\\nУ вас пока нет заказов.",
+                "<b>📦 Мои заказы</b>\n\nУ вас пока нет заказов.",
                 parse_mode="HTML",
                 reply_markup=kb([
                     [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
@@ -1533,17 +1533,17 @@ def user_orders_handler(message):
             status_text = status_labels.get(status, str(row["status"] or "Неизвестно"))
             created_at = str(row["created_at"] or "").strip()
             lines.append(
-                f"\\n<b>Заказ №{int(row['id'])}</b>\\n"
-                f"Товар: {h(row['product_title'] or '—')}\\n"
-                f"Количество: {int(row['qty'] or 1)}\\n"
-                f"Сумма: <b>{uzs(row['total_price_uzs'] or 0)}</b>\\n"
+                f"\n<b>Заказ №{int(row['id'])}</b>\n"
+                f"Товар: {h(row['product_title'] or '—')}\n"
+                f"Количество: {int(row['qty'] or 1)}\n"
+                f"Сумма: <b>{uzs(row['total_price_uzs'] or 0)}</b>\n"
                 f"Статус: {h(status_text)}"
-                + (f"\\nДата: {h(created_at)}" if created_at else "")
+                + (f"\nДата: {h(created_at)}" if created_at else "")
             )
 
         bot.send_message(
             message.chat.id,
-            "\\n\\n".join(lines),
+            "\n\n".join(lines),
             parse_mode="HTML",
             reply_markup=kb([
                 [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
