@@ -4458,6 +4458,58 @@ margin: 10px auto 12px;
     opacity: 0;
   }
 }
+
+/* Gentle size correction: keep the interface readable without the oversized look. */
+body { font-size: 14px; }
+.brand-name { font-size: 19px; }
+.brand-subtitle { font-size: 9px; }
+.language-button { font-size: 12px; }
+.hero-label, .hero-caption, .eyebrow, .bonus-hero-label { font-size: 9px; }
+.hero-content h1 { font-size: 26px; }
+.hero-content p { font-size: 10px; }
+.muted-label, .cashback, .balance-hint { font-size: 10px; }
+.balance-value strong { font-size: 35px; }
+.balance-value span { font-size: 13px; }
+.primary-button { font-size: 13px; }
+.advantage { font-size: 9px; }
+.advantage-icon { font-size: 14px; }
+.rating-title, .rating-bonus { font-size: 12px; }
+.rating-position { font-size: 10px; }
+.catalog-intro h2, .products-heading h2, .section-heading h2, .content-section h2 { font-size: 18px; }
+.category-card-title { font-size: 15px; }
+.category-card-description { font-size: 10px; }
+.category-tab { font-size: 11px; }
+.product-quantity { font-size: 26px; }
+.product-label { font-size: 11px; }
+.product-price { font-size: 12px; }
+.details-button { font-size: 10px; }
+.invite-preview h3 { font-size: 17px; }
+.invite-preview p, .benefit-subtitle { font-size: 10px; }
+.invite-preview-button { font-size: 10px; }
+.section-description, .info-card p, .bonus-hero p { font-size: 12px; }
+.profile-name { font-size: 14px; }
+.profile-id, .profile-stats span, .history-item span { font-size: 10px; }
+.profile-action { font-size: 12px; }
+.nav-item small { font-size: 9px; }
+/* Keep toast/notifications at their current size. */
+/* Language picker is a true bottom sheet, flush with the screen edge. */
+.modal:has(.language-option) {
+  position: fixed !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+.modal:has(.language-option) .modal-panel {
+  width: 100% !important;
+  max-width: 520px !important;
+  max-height: 72vh !important;
+  margin: auto 0 0 !important;
+  border-radius: 22px 22px 0 0 !important;
+  transform: none !important;
+}
+
 </style>
 </head>
 <body>
@@ -4975,7 +5027,7 @@ margin: 10px auto 12px;
       }, 30000);
     })();
   </script>
-  <script src="/static/script.js?v=38"></script>
+  <script src="/static/script.js?v=39"></script>
   <script>
     (() => {
       "use strict";
