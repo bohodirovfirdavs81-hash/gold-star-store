@@ -4718,7 +4718,6 @@ body { font-size: 13px; }
           </div>
 
           <button class="primary-button" id="topupButton" type="button">Пополнить баланс</button>
-          <button class="cashback-home-button" id="cashbackButton" type="button">✦ Кешбэк</button>
           <button class="atp-home-pending hidden" id="atpHomePending" type="button">
             <span class="atp-home-dot"></span>
             <span><b>Ожидаем оплату</b><small id="atpHomePendingAmount"></small></span>
@@ -4786,8 +4785,25 @@ body { font-size: 13px; }
             <span class="category-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
           </button>
 
+          <button class="category-card category-bonuses" id="homeBonusesButton" type="button">
+            <span class="category-art">🎁</span>
+            <span class="category-card-title">Bonuses</span>
+            <span class="category-card-description">Бонусы и приглашения</span>
+            <span class="category-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+          </button>
+
         </div>
 
+
+        <section class="invite-preview">
+          <div class="invite-preview-content">
+            <div class="eyebrow">GOLD STAR BONUS</div>
+            <h3>Приглашай друзей</h3>
+            <p>Делись своим приглашением и получай бонусы за друзей.</p>
+            <button class="invite-preview-button" id="homeInviteButton" type="button">Мои бонусы <span class="invite-preview-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 16 8-8M8 8h8v8"/></svg></span></button>
+          </div>
+          <div class="invite-preview-art" aria-hidden="true"><div class="invite-ring"></div><div class="invite-gift">🎁</div><div class="invite-spark">✦</div></div>
+        </section>
 
       </section>
 
@@ -5187,11 +5203,7 @@ body { font-size: 13px; }
 .primary-button .topup-star-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;margin-right:7px;vertical-align:-6px}
 .primary-button .topup-star-icon svg{display:block;width:25px;height:25px;fill:#fff3bd;stroke:#9c641b;stroke-width:.55;filter:drop-shadow(0 1px 2px rgba(73,39,8,.35))}
 
-/* Home screen: remove bonus previews and add cashback shortcut */
-.cashback-home-button{width:100%;min-height:40px;margin-top:9px;border:1px solid rgba(244,198,94,.3);border-radius:11px;background:rgba(155,85,255,.13);color:#ffe5a0;font-size:12px;font-weight:800}
 /* Requested home screen corrections */
-#mainBalanceCard .cashback-level{display:none!important}
-#mainBalanceCard .cashback-levels{gap:0!important}
 .header-greeting-title{font-size:7.2px!important;line-height:1.25!important}
 </style>
 </body>
