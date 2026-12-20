@@ -4709,7 +4709,11 @@ body { font-size: 13px; }
 
         <section class="balance-card" id="mainBalanceCard">
           <div class="balance-top">
-            <span class="muted-label">МОЙ БАЛАНС <span class="balance-label-star">✦</span></span>
+            <span class="muted-label">МОЙ БАЛАНС</span>
+            <button class="cashback" id="cashbackButton" type="button" aria-label="Открыть кешбэк">
+              <span class="cashback-label">Кешбек</span>
+              <strong id="cashbackRate">00%</strong>
+            </button>
           </div>
 
           <div class="balance-value">
@@ -5205,6 +5209,16 @@ body { font-size: 13px; }
 
 /* Requested home screen corrections */
 .header-greeting-title{font-size:7.2px!important;line-height:1.25!important}
+
+/* Compact home balance and cashback shortcut */
+#mainBalanceCard{padding:14px!important;margin-top:12px!important;border-radius:17px!important}
+#mainBalanceCard .balance-value{margin:10px 0 2px!important}
+#mainBalanceCard .primary-button{min-height:44px!important}
+#mainBalanceCard .cashback{min-height:31px!important;padding:5px 9px!important;gap:5px!important;font-size:10px!important}
+#mainBalanceCard .cashback-label{font-size:9px!important}
+#mainBalanceCard .cashback strong{font-size:13px!important}
+#mainBalanceCard .cashback:active{transform:scale(.97)}
+.header-greeting-title{font-size:13.5px!important;line-height:1.25!important}
 </style>
 </body>
 </html>
