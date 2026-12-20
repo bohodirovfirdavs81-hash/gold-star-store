@@ -32,8 +32,30 @@
 
   const LANGUAGES = {
     ru: { name: "Русский", flag: "🇷🇺", short: "RU" },
-    uz: { name: "O‘zbekcha", flag: "🇺🇿", short: "UZ" },
-    en: { name: "English", flag: "🇬🇧", short: "EN" }
+    uz: {
+      "Не указано": "Ko‘rsatilmagan",
+      "Ваш уровень кешбэка": "Keshbek darajangiz",
+      "До уровня 2%": "2% darajagacha",
+      "Следующий уровень кешбэка": "Keyingi keshbek darajasi",
+      "Уровень открыт": "Daraja ochildi",
+      "Подтверждённые пополнения": "Tasdiqlangan to‘ldirishlar",
+      "Активен": "Faol",
+      "Следующий": "Keyingi",
+      "Пройден": "Bajarildi",
+      "Отправить другу": "Do‘stga yuborish",
+ name: "O‘zbekcha", flag: "🇺🇿", short: "UZ" },
+    en: {
+      "Не указано": "Not specified",
+      "Ваш уровень кешбэка": "Your cashback level",
+      "До уровня 2%": "Progress to 2% level",
+      "Следующий уровень кешбэка": "Next cashback level",
+      "Уровень открыт": "Level unlocked",
+      "Подтверждённые пополнения": "Confirmed top-ups",
+      "Активен": "Active",
+      "Следующий": "Next",
+      "Пройден": "Completed",
+      "Отправить другу": "Send to a friend",
+ name: "English", flag: "🇬🇧", short: "EN" }
   };
 
   const TRANSLATIONS = {
@@ -611,7 +633,7 @@ Object.assign(TRANSLATIONS.en, {
     const languageButton = $("#languageButton");
 if (languageButton) {
   const language = LANGUAGES[state.language];
-  const languageText = "🌐 " + language.short;
+  const languageText = language.flag + " " + language.short;
 
   if (languageButton.textContent !== languageText) {
     languageButton.textContent = languageText;
@@ -894,10 +916,8 @@ if (languageButton) {
       }
     }
 
-    if ($("#profileId")) {
-      $("#profileId").textContent =
-        (username ? "@" + String(username).replace(/^@/, "") + " · " : "") +
-        "Telegram ID: " + telegramId;
+    if ($("#profileTelegramId")) {
+      $("#profileTelegramId").textContent = String(telegramId);
     }
 
     if ($("#profileAvatar")) {
@@ -934,8 +954,9 @@ if (languageButton) {
     if (profileHandle) {
       profileHandle.textContent = username
         ? "@" + String(username).replace(/^@/, "")
-        : "Имя пользователя не указано";
+        : t("Не указано");
     }
+    renderCashback();
 
     if ($("#profileBalance")) {
       $("#profileBalance").textContent = balance + " " + t("сум");
@@ -959,6 +980,27 @@ if (languageButton) {
     if (subtitle) {
       subtitle.textContent = t("Добро пожаловать в Gold Star") + ", " + firstName;
     }
+  }
+
+  function renderCashback() {
+    const total = Math.max(0, Number(state.profile?.stats?.total_topups_uzs || 0));
+    const threshold = 100000;
+    const unlocked = total >= threshold;
+    const rate = unlocked ? 2 : 1;
+    const remaining = Math.max(0, threshold - total);
+    const progress = Math.min(100, total / threshold * 100);
+    if ($("#cashbackRate")) $("#cashbackRate").textContent = rate + "%";
+    if ($("#cashbackCurrentRate")) $("#cashbackCurrentRate").textContent = rate + "%";
+    if ($("#cashbackProgressText")) $("#cashbackProgressText").textContent = unlocked ? t("Следующий уровень кешбэка") : t("До уровня 2%");
+    if ($("#cashbackProgressAmount")) $("#cashbackProgressAmount").textContent = unlocked ? t("Уровень открыт") : money(remaining) + " " + t("сум");
+    if ($("#cashbackProgressBar")) $("#cashbackProgressBar").style.width = progress + "%";
+    if ($("#cashbackTotalText")) $("#cashbackTotalText").textContent = t("Подтверждённые пополнения") + ": " + money(total) + " " + t("сум");
+    $("#cashbackLevelOne")?.classList.toggle("active", !unlocked);
+    $("#cashbackLevelTwo")?.classList.toggle("active", unlocked);
+    const first = $("#cashbackLevelOne")?.querySelector("em");
+    const second = $("#cashbackLevelTwo")?.querySelector("em");
+    if (first) first.textContent = unlocked ? t("Пройден") : t("Активен");
+    if (second) second.textContent = unlocked ? t("Активен") : t("Следующий");
   }
 
   function showPage(pageId) {
@@ -993,6 +1035,7 @@ if (languageButton) {
     }
 
     if (pageId === "historySection") loadHistory();
+    if (pageId === "bonusesSection") updateReferralLinkField();
   }
 
   function openModal(title, html) {
@@ -3065,61 +3108,35 @@ if (orderId != null) {
     }
   }
 
+  function getReferralLink() {
+    const username = String(window.GOLD_STAR_BOT_USERNAME || "").replace(/^@/, "");
+    const user = getUser(state.profile || {});
+    const userId = user.telegram_id || user.id || tg?.initDataUnsafe?.user?.id;
+    if (!username || !userId) return "";
+    return `https://t.me/${username}?start=ref_${userId}`;
+  }
+
+  async function copyReferralLink() {
+    const link = getReferralLink();
+    if (!link) { toast(t("Ссылка приглашения пока не настроена.")); return; }
+    await copyText(link, t("Ссылка приглашения скопирована."));
+  }
+
   async function inviteFriend() {
-    const username = window.GOLD_STAR_BOT_USERNAME || "";
-
-    if (!username) {
-      openModal(t("Приглашение друга"), `
-        <p>${escapeHTML(t("Ссылка приглашения пока не настроена."))}</p>
-
-        <button class="primary-button" id="inviteClose">
-          ${escapeHTML(t("Закрыть"))}
-        </button>
-      `);
-
-      $("#inviteClose")?.addEventListener("click", closeModal);
-      return;
-    }
-
-    const user = getUser(state.profile);
-    const userId = user.telegram_id || user.id;
-
-    if (!userId) {
-      toast("Не удалось получить Telegram ID.");
-      return;
-    }
-
-    const link =
-      `https://t.me/${username.replace(/^@/, "")}?start=ref_${userId}`;
-
+    const link = getReferralLink();
+    if (!link) { toast(t("Ссылка приглашения пока не настроена.")); return; }
+    const shareUrl = "https://t.me/share/url?url=" + encodeURIComponent(link) +
+      "&text=" + encodeURIComponent(t("Присоединяйся к Gold Star!"));
     try {
-      const shareUrl =
-        "https://t.me/share/url?url=" +
-        encodeURIComponent(link) +
-        "&text=" +
-        encodeURIComponent(t("Присоединяйся к Gold Star!"));
+      if (tg?.openTelegramLink) tg.openTelegramLink(shareUrl);
+      else if (navigator.share) await navigator.share({title:"Gold Star",text:t("Присоединяйся к Gold Star!"),url:link});
+      else await copyText(link, t("Ссылка приглашения скопирована."));
+    } catch (_) { /* Sharing may be cancelled by the user. */ }
+  }
 
-      if (tg?.openTelegramLink) {
-        tg.openTelegramLink(shareUrl);
-
-      } else if (navigator.share) {
-        await navigator.share({
-          title: "Gold Star",
-          text: t("Присоединяйся к Gold Star!"),
-          url: link
-        });
-
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(link);
-        toast("Ссылка приглашения скопирована.");
-
-      } else {
-        toast("Не удалось скопировать ссылку.");
-      }
-
-    } catch (_) {
-      toast("Не удалось открыть отправку приглашения.");
-    }
+  function updateReferralLinkField() {
+    const field = $("#referralLinkValue");
+    if (field) field.value = getReferralLink() || t("Ссылка приглашения пока не настроена.");
   }
 
   async function openAdminPanel() {
@@ -3355,7 +3372,9 @@ function bindEvents() {
     $("#profileSupportButton")?.addEventListener("click", support);
     $("#openAdminButton")?.addEventListener("click", openAdminPanel);
     $("#inviteButton")?.addEventListener("click", inviteFriend);
-    $("#homeInviteButton")?.addEventListener("click", inviteFriend);
+    $("#copyInviteLinkButton")?.addEventListener("click", copyReferralLink);
+    $("#homeInviteButton")?.addEventListener("click", () => showPage("bonusesSection"));
+    $("#cashbackButton")?.addEventListener("click", () => showPage("bonusesSection"));
 
     $("#homeBonusesButton")?.addEventListener("click", () => {
       showPage("bonusesSection");
