@@ -49,6 +49,8 @@
       "Текущий базовый уровень": "Joriy asosiy daraja",
       "После 100 000 сум успешных пополнений": "100 000 so‘m muvaffaqiyatli to‘ldirishdan so‘ng",
       "Ваша реферальная ссылка": "Sizning taklif havolangiz",
+      "Имя пользователя": "Foydalanuvchi nomi",
+      "Учитываются подтверждённые пополнения.": "Faqat tasdiqlangan to‘ldirishlar hisoblanadi.",
       "Загрузка ссылки…": "Havola yuklanmoqda…",
  name: "O‘zbekcha", flag: "🇺🇿", short: "UZ" },
     en: {
@@ -68,6 +70,8 @@
       "Текущий базовый уровень": "Current base level",
       "После 100 000 сум успешных пополнений": "After 100,000 UZS in successful top-ups",
       "Ваша реферальная ссылка": "Your referral link",
+      "Имя пользователя": "Username",
+      "Учитываются подтверждённые пополнения.": "Only confirmed top-ups are counted.",
       "Загрузка ссылки…": "Loading link…",
  name: "English", flag: "🇬🇧", short: "EN" }
   };
