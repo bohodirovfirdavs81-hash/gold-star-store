@@ -4510,6 +4510,55 @@ body { font-size: 14px; }
   transform: none !important;
 }
 
+
+/* Compact follow-up sizing pass. Toast and notification styles are intentionally untouched. */
+body { font-size: 13px; }
+.brand-name { font-size: 18px; }
+.brand-subtitle, .language-button { font-size: 9px; }
+.hero-content h1 { font-size: 23px; }
+.hero-content p, .section-description, .info-card p, .bonus-hero p { font-size: 10px; }
+.balance-value strong { font-size: 31px; }
+.balance-value span { font-size: 12px; }
+.primary-button { min-height: 43px; font-size: 12px; }
+.category-card { min-height: 110px; padding: 10px; }
+.category-card-title { font-size: 14px; }
+.category-card-description { font-size: 9px; }
+.category-art { font-size: 32px; }
+.category-tab { padding: 8px 10px; font-size: 10px; }
+#products .stars-product-row { min-height: 48px; padding: 6px 8px; }
+#products .stars-product-quantity { font-size: 11px; }
+#products .stars-product-price, #products .premium-product-price { font-size: 10px; }
+#products .gift-product-card { min-height: 98px; padding: 7px 4px; }
+#products .gift-product-art { min-height: 36px; font-size: 27px; }
+#products .premium-product-row { min-height: 60px; padding: 8px 9px; }
+#products .premium-product-icon { width: 33px; height: 33px; flex-basis: 33px; font-size: 23px; }
+.modal-panel { padding: 22px 15px 24px; }
+.modal-panel h3 { font-size: 16px; }
+.purchase-sheet .purchase-visual { min-height: 150px; }
+.purchase-sheet .purchase-visual img { height: 150px; }
+.purchase-sheet .purchase-visual span { font-size: 82px; }
+.purchase-sheet .purchase-buy-button { min-height: 46px; }
+.cashback-levels {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px !important;
+}
+.cashback-level {
+  min-width: 0;
+  min-height: 55px;
+  padding: 7px 6px !important;
+  gap: 5px !important;
+  border-radius: 10px !important;
+}
+.cashback-level > span, .cashback-level-star { font-size: 12px !important; }
+.cashback-level b { font-size: 12px !important; }
+.cashback-level small { font-size: 8px !important; line-height: 1.25; }
+.cashback-level em { font-size: 8px !important; white-space: nowrap; }
+@media (max-width: 360px) {
+  .cashback-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cashback-level { padding: 6px 4px !important; }
+}
+
 </style>
 </head>
 <body>
@@ -4816,12 +4865,7 @@ body { font-size: 14px; }
             <div><span class="bonus-hero-label">GOLD STAR CASHBACK</span><h3>Ваш уровень кешбэка</h3></div>
             <strong class="cashback-current-rate" id="cashbackCurrentRate">1%</strong>
           </div>
-          <div class="cashback-levels">
-            <div class="cashback-level active" id="cashbackLevelOne"><span>✦</span><div><b>1% кешбэк</b><small>Базовый уровень</small></div><em>Активен</em></div>
-            <div class="cashback-level" id="cashbackLevelTwo"><span>✦✦</span><div><b>2% кешбэк</b><small>После 100 000 сум успешных пополнений</small></div><em>Следующий</em></div>
-            <div class="cashback-level" id="cashbackLevelThree"><span>✦✦✦</span><div><b>3% кешбэк</b><small>После 300 000 сум успешных пополнений</small></div><em>Следующий</em></div>
-            <div class="cashback-level" id="cashbackLevelFour"><span>✦✦✦✦</span><div><b>5% кешбэк</b><small>После 500 000 сум успешных пополнений</small></div><em>Следующий</em></div>
-          </div>
+          <div class="cashback-levels" aria-live="polite"></div>
           <div class="cashback-progress-copy"><span id="cashbackProgressText">До следующего уровня</span><b id="cashbackProgressAmount">100 000 сум</b></div>
           <div class="cashback-progress"><span id="cashbackProgressBar"></span></div>
           <p class="cashback-note" id="cashbackTotalText">Учитываются подтверждённые пополнения.</p>
