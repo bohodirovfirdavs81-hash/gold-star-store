@@ -1018,45 +1018,48 @@ if (languageButton) {
 
   function renderCashback() {
     const total = Math.max(0, Number(state.profile?.stats?.total_topups_uzs || 0));
-    const levels = [
-      { id: "cashbackLevelOne", min: 0, rate: 1 },
-      { id: "cashbackLevelTwo", min: 100000, rate: 2 },
-      { id: "cashbackLevelThree", min: 300000, rate: 3 },
-      { id: "cashbackLevelFour", min: 500000, rate: 5 }
-    ];
-    let current = levels[0];
-    let next = null;
-    for (let i = 0; i < levels.length; i++) {
-      if (total >= levels[i].min) current = levels[i];
-      else { next = levels[i]; break; }
-    }
-    if ($("#cashbackRate")) $("#cashbackRate").textContent = current.rate + "%";
-    if ($("#cashbackCurrentRate")) $("#cashbackCurrentRate").textContent = current.rate + "%";
+    // 100,000 UZS unlocks 1%; every additional 100,000 adds 1%, capped at 15%.
+    const rate = Math.min(15, Math.max(1, Math.floor(total / 100000)));
+    const currentMin = rate * 100000;
+    const next = rate < 15 ? { min: (rate + 1) * 100000, rate: rate + 1 } : null;
+    if ($("#cashbackRate")) $("#cashbackRate").textContent = rate + "%";
+    if ($("#cashbackCurrentRate")) $("#cashbackCurrentRate").textContent = rate + "%";
     if ($("#cashbackProgressText")) {
       $("#cashbackProgressText").textContent = next
-        ? t(next.rate === 2 ? "До уровня 2%" : next.rate === 3 ? "До уровня 3%" : "До уровня 5%")
+        ? t("Следующий уровень кешбэка") + " · " + next.rate + "%"
         : t("Максимальный уровень достигнут");
     }
     if ($("#cashbackProgressAmount")) {
       $("#cashbackProgressAmount").textContent = next
-        ? money(next.min - total) + " " + t("сум")
+        ? money(Math.max(0, next.min - total)) + " " + t("сум")
         : t("Уровень открыт");
     }
-    const previousMin = current.min;
     const progress = next
-      ? Math.min(100, Math.max(0, (total - previousMin) / (next.min - previousMin) * 100))
+      ? Math.min(100, Math.max(0, (total - currentMin) / 100000 * 100))
       : 100;
     if ($("#cashbackProgressBar")) $("#cashbackProgressBar").style.width = progress + "%";
-    if ($("#cashbackTotalText")) $("#cashbackTotalText").textContent = t("Подтверждённые пополнения") + ": " + money(total) + " " + t("сум");
-    levels.forEach((level, index) => {
-      const item = $("#" + level.id);
-      if (!item) return;
-      const active = current.rate === level.rate;
-      const passed = total >= (levels[index + 1]?.min ?? level.min) && !active;
-      item.classList.toggle("active", active);
-      const status = item.querySelector("em");
-      if (status) status.textContent = active ? t("Активен") : passed ? t("Пройден") : t("Следующий");
-    });
+    if ($("#cashbackTotalText")) {
+      $("#cashbackTotalText").textContent = t("Подтверждённые пополнения") + ": " + money(total) + " " + t("сум");
+    }
+
+    const levelsContainer = $(".cashback-levels");
+    if (levelsContainer) {
+      levelsContainer.innerHTML = Array.from({ length: 15 }, (_, index) => {
+        const levelRate = index + 1;
+        const threshold = levelRate * 100000;
+        const active = levelRate === rate;
+        const passed = levelRate < rate;
+        const thresholdText = levelRate === 1
+          ? t("От 100 000 сум")
+          : t("От") + " " + money(threshold) + " " + t("сум");
+        const status = active ? t("Активен") : passed ? t("Пройден") : t("Следующий");
+        return `<div class="cashback-level${active ? " active" : ""}">
+          <span class="cashback-level-star">✦</span>
+          <div><b>${levelRate}%</b><small>${thresholdText}</small></div>
+          <em>${status}</em>
+        </div>`;
+      }).join("");
+    }
   }
 
   function showPage(pageId) {
