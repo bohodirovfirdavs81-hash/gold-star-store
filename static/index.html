@@ -4888,9 +4888,6 @@ body { font-size: 13px; }
             <div><span class="bonus-hero-label">GOLD STAR CASHBACK</span><h3>Ваш уровень кешбэка</h3></div>
             <strong class="cashback-current-rate" id="cashbackCurrentRate">1%</strong>
           </div>
-          <div class="cashback-levels" aria-live="polite"></div>
-          <div class="cashback-progress-copy"><span id="cashbackProgressText">До следующего уровня</span><b id="cashbackProgressAmount">100 000 сум</b></div>
-          <div class="cashback-progress"><span id="cashbackProgressBar"></span></div>
           <p class="cashback-note" id="cashbackTotalText">Учитываются подтверждённые пополнения.</p>
         </div>
 
@@ -5219,6 +5216,12 @@ body { font-size: 13px; }
 #mainBalanceCard .cashback strong{font-size:13px!important}
 #mainBalanceCard .cashback:active{transform:scale(.97)}
 .header-greeting-title{font-size:13.5px!important;line-height:1.25!important}
+
+/* Cashback shortcut and square avatar refinements */
+#mainBalanceCard .cashback{width:76px!important;height:44px!important;min-height:44px!important;padding:4px 6px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;border-radius:12px!important;box-sizing:border-box!important}
+#mainBalanceCard .cashback-label{font-size:9.45px!important;line-height:1.1!important}
+#mainBalanceCard .cashback strong{font-size:14px!important;line-height:1.1!important}
+.header-avatar{border-radius:14px!important}
 </style>
 </body>
 </html>
