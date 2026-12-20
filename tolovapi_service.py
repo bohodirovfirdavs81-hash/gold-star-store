@@ -12,7 +12,7 @@ logger = logging.getLogger("goldstar.tolovapi")
 API_URL = (os.getenv("TOLOV_API_URL") or "https://tolovapi.uz/api/").rstrip("/") + "/"
 SHOP_ID = (os.getenv("TOLOV_SHOP_ID") or "").strip()
 SHOP_KEY = (os.getenv("TOLOV_SHOP_KEY") or "").strip()
-WINDOW_SEC = 240
+WINDOW_SEC = 300
 
 class TolovApiError(Exception):
     def __init__(self, message, error_code=None, suggested_amount=None):
@@ -106,7 +106,7 @@ def create_order(user_id, requested_amount):
     if not payment_id or not amount or not card:
         db.execute("UPDATE tolovapi_orders SET status='failed' WHERE order_id=?", (oid,))
         raise TolovApiError("Ответ TolovAPI неполный. Обратитесь в поддержку.", "invalid_response")
-amount = int(amount)
+    amount = int(amount)
     if amount != transfer_amount:
         db.execute("UPDATE tolovapi_orders SET status='failed' WHERE order_id=?", (oid,))
         raise TolovApiError("TolovAPI вернул другую сумму перевода. Заявка не создана; обратитесь в поддержку.", "invalid_amount")
