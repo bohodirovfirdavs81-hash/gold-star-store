@@ -4686,7 +4686,7 @@ body { font-size: 13px; }
           </div>
 
           <button class="primary-button" id="topupButton" type="button">
-            <span>＋</span>
+            <span class="topup-star-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.4c.42 0 .79.25.95.64l2.06 5.13 5.48.44c.42.03.77.32.9.72.12.4-.01.82-.33 1.09l-4.2 3.57 1.27 5.36c.1.41-.06.83-.4 1.07-.34.24-.8.25-1.15.03L12 17.55l-4.58 2.9c-.35.22-.81.21-1.15-.03-.34-.24-.5-.66-.4-1.07l1.27-5.36-4.2-3.57c-.32-.27-.45-.69-.33-1.09.13-.4.48-.69.9-.72l5.48-.44 2.06-5.13c.16-.39.53-.64.95-.64Z"/></svg></span>
             Пополнить баланс
           </button>
           <button class="atp-home-pending hidden" id="atpHomePending" type="button">
@@ -5073,7 +5073,7 @@ body { font-size: 13px; }
       }, 30000);
     })();
   </script>
-  <script src="/static/script.js?v=41"></script>
+  <script src="/static/script.js?v=42"></script>
   <script>
     (() => {
       "use strict";
@@ -5172,60 +5172,19 @@ body { font-size: 13px; }
   </script>
 
 
-  <script>
-    (() => {
-      "use strict";
-
-      const tg = window.Telegram?.WebApp;
-      const user = tg?.initDataUnsafe?.user;
-
-      if (!user) return;
-
-      const name = [
-        user.first_name,
-        user.last_name
-      ].filter(Boolean).join(" ") || user.username || "Пользователь";
-
-      const nameElement = document.getElementById("headerUserName");
-      const avatarElement = document.getElementById("headerAvatar");
-
-      if (nameElement) {
-        nameElement.textContent = name;
-      }
-
-      if (avatarElement) {
-        const photo = user.photo_url;
-
-        if (photo) {
-          const img = document.createElement("img");
-          img.src = photo;
-          img.alt = "Аватар пользователя";
-          img.referrerPolicy = "no-referrer";
-
-          img.onerror = () => {
-            avatarElement.textContent = (name[0] || "G").toUpperCase();
-          };
-
-          avatarElement.textContent = "";
-          avatarElement.appendChild(img);
-        } else {
-          avatarElement.textContent = (name[0] || "G").toUpperCase();
-        }
-      }
-    })();
-  </script>
-
   <button class="scroll-to-top" id="scrollToTopButton" type="button"
     aria-label="Наверх" title="Наверх">↑</button>
 
 
 
-<style id="gold-star-compact-ui-v41">
-.app{zoom:.9;width:111.111%;max-width:577.78px;margin-left:-5.555%}
-#toast{zoom:1.111111}
+<style id="gold-star-compact-ui-v42">
+.app{zoom:.86;width:116.279%;max-width:604.65px;margin-left:-8.1395%}
+#toast{zoom:1.16279}
 .modal-close{z-index:20;width:38px;height:38px;display:grid;place-items:center;padding:0;pointer-events:auto;touch-action:manipulation}
 .language-option{min-height:42px;position:relative;z-index:1}
 .language-option.is-selected{color:#ffe5a0!important;font-weight:800}
+.primary-button .topup-star-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;margin-right:7px;vertical-align:-6px}
+.primary-button .topup-star-icon svg{display:block;width:25px;height:25px;fill:#fff3bd;stroke:#9c641b;stroke-width:.55;filter:drop-shadow(0 1px 2px rgba(73,39,8,.35))}
 </style>
 </body>
 </html>
