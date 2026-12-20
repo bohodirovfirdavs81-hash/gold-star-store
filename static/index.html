@@ -8,7 +8,7 @@
   <title>Gold Star — Telegram Store</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+  
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -4372,13 +4372,19 @@ margin: 10px auto 12px;
 <style>
 /* Gold Star splash typography and precise center-origin ripples */
 .goldstar-splash-name {
-  font-family: 'Cinzel', Georgia, serif !important;
+  font-family: 'Manrope', sans-serif !important;
   font-size: clamp(27px, 7vw, 36px) !important;
-  font-weight: 700 !important;
-  letter-spacing: .12em !important;
+  font-weight: 800 !important;
+  letter-spacing: -.045em !important;
   line-height: 1.2 !important;
-  color: #fff7e4 !important;
+  color: #ffe5a0 !important;
   text-shadow: 0 2px 18px rgba(244,198,94,.22);
+}
+.goldstar-splash-tagline {
+  font-family: 'Manrope', sans-serif !important;
+  font-weight: 400 !important;
+  letter-spacing: .055em !important;
+  color: #ffffff !important;
 }
 .goldstar-splash-art { position: relative; }
 .goldstar-splash-ring {
@@ -4408,26 +4414,26 @@ margin: 10px auto 12px;
       <span class="goldstar-splash-ring"></span>
       <span class="goldstar-splash-halo"></span>
       <div class="goldstar-splash-mark">
-        <svg viewBox="0 0 120 120" role="img" aria-label="Золотое сердце Gold Star">
+        <svg viewBox="0 0 120 120" role="img" aria-label="Золотая звезда Gold Star">
           <defs>
-            <linearGradient id="gssHeartGold" x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id="gssStarGold" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stop-color="#fff8d2"/>
-              <stop offset=".42" stop-color="#ffd45c"/>
+              <stop offset=".45" stop-color="#ffd45c"/>
               <stop offset="1" stop-color="#ed8d1c"/>
             </linearGradient>
-            <linearGradient id="gssHeartEdge" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="gssStarEdge" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="#fff0a8"/>
               <stop offset="1" stop-color="#bd6818"/>
             </linearGradient>
-            <linearGradient id="gssHeartShine" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#ffffff" stop-opacity=".9"/>
+            <linearGradient id="gssStarShine" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffffff" stop-opacity=".92"/>
               <stop offset="1" stop-color="#fff3c4" stop-opacity="0"/>
             </linearGradient>
           </defs>
-          <path d="M60 108 C50 99 13 72 9 45 C5 20 34 7 52 25 L60 34 L68 25 C86 7 115 20 111 45 C107 72 70 99 60 108Z" fill="url(#gssHeartGold)" stroke="url(#gssHeartEdge)" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M23 43 C24 27 39 21 50 32" fill="none" stroke="url(#gssHeartShine)" stroke-width="7" stroke-linecap="round"/>
-          <path d="M17 51 C20 69 38 84 50 94" fill="none" stroke="#fff7d6" stroke-width="3" stroke-linecap="round" opacity=".48"/>
-        </svg>
+          <path d="M60 7 L74 40 L110 43 L83 67 L91 105 L60 86 L29 105 L37 67 L10 43 L46 40 Z" fill="url(#gssStarGold)" stroke="url(#gssStarEdge)" stroke-width="4.5" stroke-linejoin="round"/>
+          <path d="M47 39 L69 52 L55 70 L77 82" fill="none" stroke="url(#gssStarShine)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M29 48 L46 44" fill="none" stroke="#fff7d6" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+        </svg>vg>
       </div>
     </div>
     <div class="goldstar-splash-name">Gold Star</div>
