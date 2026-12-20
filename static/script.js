@@ -2022,7 +2022,7 @@ if (orderId != null) {
     return {
       min: Number(cfg.minimum ?? profileCfg.minimum ?? 1000),
       max: Number(cfg.maximum ?? profileCfg.maximum ?? 10000000),
-      minutes: Math.max(1, Math.round(Number(cfg.window_sec || 240) / 60)),
+      minutes: Math.max(1, Math.round(Number(cfg.window_sec || 300) / 60)),
       type: String(cfg.card_type || "UZCARD").toUpperCase()
     };
   }
@@ -2320,11 +2320,11 @@ if (orderId != null) {
     $("#atpHomePending")?.classList.remove("hidden");
     const homeAmount = $("#atpHomePendingAmount");
     if (homeAmount) homeAmount.textContent = `${money(amount)} сум · заявка #${data.id}`;
-    autoState.total = 240;
+    autoState.total = 300;
     const serverDeadline = data.expires_at ? Date.parse(data.expires_at) : NaN;
     autoState.deadline = Number.isFinite(serverDeadline)
       ? serverDeadline
-      : Date.now() + Math.max(0, Number(data.seconds_left ?? 240)) * 1000;
+      : Date.now() + Math.max(0, Number(data.seconds_left ?? 300)) * 1000;
 
     bindCardTilt($("#atpStage"));
     $("#atpCopyAmount")?.addEventListener("click", async () => {
@@ -2356,7 +2356,7 @@ if (orderId != null) {
       ).toFixed(2);
     }
 
-    timerBox?.classList.toggle("is-urgent", left > 0 && left <= 10);
+    timerBox?.classList.toggle("is-urgent", left > 0 && left <= 30);
     timerBox?.classList.toggle("is-finished", left <= 0);
 
     if (left <= 0) {
