@@ -881,6 +881,16 @@ def me():
             order_stats["completed_orders"] or 0
         )
 
+    topup_stats = db.q_one(
+        """
+        SELECT COALESCE(SUM(amount_uzs), 0) AS total_topups_uzs
+        FROM topups
+        WHERE user_id = ? AND status = 'approved'
+        """,
+        (user_id,),
+    )
+    stats["total_topups_uzs"] = int((topup_stats or {}).get("total_topups_uzs") or 0)
+
     preference = db.q_one(
         "SELECT language_code FROM user_preferences WHERE user_id = ?",
         (user_id,),
