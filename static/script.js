@@ -3517,13 +3517,13 @@ function bindEvents() {
       showPage("profileSection");
     });
 
+    $("#modalClose")?.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      closeModal();
+    });
+
     $("#modal")?.addEventListener("click", event => {
-      if (event.target.closest?.("#modalClose")) {
-        event.preventDefault();
-        event.stopPropagation();
-        closeModal();
-        return;
-      }
       if (event.target === $("#modal")) closeModal();
     });
 
