@@ -1040,30 +1040,16 @@ if (languageButton) {
     if ($("#cashbackTotalText")) {
       $("#cashbackTotalText").textContent = t("Подтверждённые пополнения") + ": " + money(total) + " " + t("сум");
     }
-    const levelsContainer = $(".cashback-levels");
+
+    // Show only the first three cashback tiers in the Bonuses section.
+    const levelsContainer = $("#cashbackPanel .cashback-levels");
     if (levelsContainer) {
-      levelsContainer.innerHTML = Array.from({ length: 15 }, (_, index) => {
-        const levelRate = index + 1;
+      levelsContainer.innerHTML = [1, 2, 3].map(levelRate => {
         const thresholdText = t("От") + " " + money(levelRate * 100000) + " " + t("сум");
         const status = levelRate === rate ? t("Активен") : levelRate < rate ? t("Пройден") : t("Следующий");
         return `<div class="cashback-level${levelRate === rate ? " active" : ""}"><span class="cashback-level-star">✦</span><div><b>${levelRate}%</b><small>${thresholdText}</small></div><em>${status}</em></div>`;
-      }).join("");
-    }
-    const topupButton = $("#topupButton");
-    if (topupButton && !$("#homeCashbackPreview")) {
-      const preview = document.createElement("div");
-      preview.id = "homeCashbackPreview";
-      preview.className = "home-cashback-preview";
-      topupButton.insertAdjacentElement("afterend", preview);
-      preview.addEventListener("click", event => {
-        if (event.target.closest("[data-open-cashback]")) openCashbackModal();
-      });
-    }
-    const preview = $("#homeCashbackPreview");
-    if (preview) {
-      preview.innerHTML = [1, 2, 3].map(level => {
-        return `<div class="home-cashback-level${level === rate ? " active" : ""}"><b>${level}%</b><small>${t("От")} ${money(level * 100000)}</small></div>`;
-      }).join("") + `<button type="button" class="home-cashback-more" data-open-cashback>${t("Ещё")}</button>`;
+      }).join("") + `<button type="button" class="cashback-more-button" id="cashbackMoreButton">${t("Ещё")}</button>`;
+      $("#cashbackMoreButton")?.addEventListener("click", openCashbackModal);
     }
   }
 
