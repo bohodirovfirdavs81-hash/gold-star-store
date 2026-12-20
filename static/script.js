@@ -1028,7 +1028,14 @@ if (languageButton) {
     if ($("#cashbackTotalText")) {
       $("#cashbackTotalText").textContent = t("Подтверждённые пополнения") + ": " + money(total) + " " + t("сум");
     }
-    // Cashback tiers and the "Ещё" control are intentionally hidden.
+    const levelsContainer = $("#cashbackLevels");
+    if (levelsContainer) {
+      levelsContainer.innerHTML = Array.from({ length: 15 }, (_, index) => {
+        const level = index + 1;
+        const status = level === rate ? t("Активен") : level < rate ? t("Пройден") : t("Следующий");
+        return '<div class="cashback-level' + (level === rate ? " active" : "") + '"><b>' + level + '% кешбэк</b><small>' + t("От") + " " + money(level * 100000) + " " + t("сум") + '</small><em>' + status + '</em></div>';
+      }).join("");
+    }
   }
 
 
