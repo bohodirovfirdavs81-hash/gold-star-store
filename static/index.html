@@ -8,6 +8,7 @@
   <title>Gold Star — Telegram Store</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -4095,12 +4096,14 @@ margin: 10px auto 12px;
     }
     .goldstar-splash-ring {
       position: absolute;
+      top: 50%;
+      left: 50%;
       width: 34%;
       height: 34%;
       border: 1.5px solid rgba(244,198,94,.58);
       border-radius: 50%;
       opacity: 0;
-      transform: scale(.25);
+      transform: translate(-50%, -50%) scale(.25);
       box-shadow: 0 0 12px rgba(244,198,94,.12);
       animation: gssRipple 2.4s cubic-bezier(.16,.72,.25,1) infinite;
       pointer-events: none;
@@ -4166,7 +4169,7 @@ margin: 10px auto 12px;
 /* Расширяющиеся световые кольца */
 @keyframes gssRipple {
   0% {
-    transform: scale(.25);
+    transform: translate(-50%, -50%) scale(.25);
     opacity: 0;
   }
 
@@ -4179,7 +4182,7 @@ margin: 10px auto 12px;
   }
 
   100% {
-    transform: scale(2.85);
+    transform: translate(-50%, -50%) scale(2.85);
     opacity: 0;
   }
 }
@@ -4365,6 +4368,36 @@ margin: 10px auto 12px;
 .atp-timer.is-finished { border-color: rgba(244,198,94,.28); }
 .atp-timer.is-finished .bar { stroke: #f4c65e; filter: none; }
 .atp-timer.is-finished .atp-clock { color: #f4c65e; animation: none; }
+</style>
+<style>
+/* Gold Star splash typography and precise center-origin ripples */
+.goldstar-splash-name {
+  font-family: 'Cinzel', Georgia, serif !important;
+  font-size: clamp(27px, 7vw, 36px) !important;
+  font-weight: 700 !important;
+  letter-spacing: .12em !important;
+  line-height: 1.2 !important;
+  color: #fff7e4 !important;
+  text-shadow: 0 2px 18px rgba(244,198,94,.22);
+}
+.goldstar-splash-art { position: relative; }
+.goldstar-splash-ring {
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) scale(.25);
+}
+@keyframes gssRipple {
+  0% {
+    transform: translate(-50%, -50%) scale(.25);
+    opacity: 0;
+  }
+  12% { opacity: .72; }
+  76% { opacity: .18; }
+  100% {
+    transform: translate(-50%, -50%) scale(2.85);
+    opacity: 0;
+  }
+}
 </style>
 </head>
 <body>
