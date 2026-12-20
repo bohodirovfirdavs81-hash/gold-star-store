@@ -121,74 +121,92 @@ app.config["SECRET_KEY"] = (
 app.register_blueprint(api.api)
 
 
-db.init_db()
-
-db.execute("""
-CREATE TABLE IF NOT EXISTS user_preferences (
-    user_id BIGINT PRIMARY KEY,
-    language_code TEXT NOT NULL DEFAULT 'ru',
-    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-)
-""")
+# Database initialization runs after the WSGI app has finished importing.
+# This lets the platform's liveness check respond while Neon initializes.
+_database_ready = threading.Event()
 
 
-def _ensure_table_column(table: str, column: str, definition: str) -> None:
-    rows = db.fetchall(f"PRAGMA table_info({table})")
-    existing = {str(row["name"]) for row in rows}
-    if column not in existing:
-        db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+def _initialize_database() -> None:
+    db.init_db()
 
-
-db.execute("""
-CREATE TABLE IF NOT EXISTS inbox_updates (
-    update_id BIGINT PRIMARY KEY,
-    status TEXT NOT NULL DEFAULT 'received',
-    received_at TEXT NOT NULL,
-    processed_at TEXT,
-    error TEXT,
-    attempts INTEGER NOT NULL DEFAULT 0,
-    processing_started_at TEXT
-)
-""")
-_ensure_table_column("inbox_updates", "attempts", "INTEGER NOT NULL DEFAULT 0")
-_ensure_table_column("inbox_updates", "processing_started_at", "TEXT")
-
-
-db.execute("""
-CREATE TABLE IF NOT EXISTS referrals (
-    invitee_id BIGINT PRIMARY KEY,
-    inviter_id BIGINT NOT NULL,
-    subscription_rewarded INTEGER NOT NULL DEFAULT 0,
-    first_topup_rewarded INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-)
-""")
-
-if isinstance(db.get_connection(), db._Connection):
     db.execute("""
-    ALTER TABLE inbox_updates
-    ALTER COLUMN update_id TYPE BIGINT
-    USING update_id::BIGINT
-    """)
-    db.execute("""
-    ALTER TABLE referrals
-    ALTER COLUMN invitee_id TYPE BIGINT
-    USING invitee_id::BIGINT
-    """)
-    db.execute("""
-    ALTER TABLE referrals
-    ALTER COLUMN inviter_id TYPE BIGINT
-    USING inviter_id::BIGINT
+    CREATE TABLE IF NOT EXISTS user_preferences (
+        user_id BIGINT PRIMARY KEY,
+        language_code TEXT NOT NULL DEFAULT 'ru',
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
     """)
 
-autopay.init()
-tolovapi_service.init_tables()
 
-logger.info("База данных и безопасные миграции проверены")
+    def _ensure_table_column(table: str, column: str, definition: str) -> None:
+        rows = db.fetchall(f"PRAGMA table_info({table})")
+        existing = {str(row["name"]) for row in rows}
+        if column not in existing:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
-import catalog_startup  # noqa: E402,F401
+    db.execute("""
+    CREATE TABLE IF NOT EXISTS inbox_updates (
+        update_id BIGINT PRIMARY KEY,
+        status TEXT NOT NULL DEFAULT 'received',
+        received_at TEXT NOT NULL,
+        processed_at TEXT,
+        error TEXT,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        processing_started_at TEXT
+    )
+    """)
+    _ensure_table_column("inbox_updates", "attempts", "INTEGER NOT NULL DEFAULT 0")
+    _ensure_table_column("inbox_updates", "processing_started_at", "TEXT")
+
+
+    db.execute("""
+    CREATE TABLE IF NOT EXISTS referrals (
+        invitee_id BIGINT PRIMARY KEY,
+        inviter_id BIGINT NOT NULL,
+        subscription_rewarded INTEGER NOT NULL DEFAULT 0,
+        first_topup_rewarded INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """)
+
+    if isinstance(db.get_connection(), db._Connection):
+        db.execute("""
+        ALTER TABLE inbox_updates
+        ALTER COLUMN update_id TYPE BIGINT
+        USING update_id::BIGINT
+        """)
+        db.execute("""
+        ALTER TABLE referrals
+        ALTER COLUMN invitee_id TYPE BIGINT
+        USING invitee_id::BIGINT
+        """)
+        db.execute("""
+        ALTER TABLE referrals
+        ALTER COLUMN inviter_id TYPE BIGINT
+        USING inviter_id::BIGINT
+        """)
+
+    autopay.init()
+    tolovapi_service.init_tables()
+
+    logger.info("База данных и безопасные миграции проверены")
+
+
+    import catalog_startup  # noqa: E402,F401
+
+
+@app.before_request
+def _require_database_ready():
+    if request.path == "/health" or request.path.startswith("/static/"):
+        return None
+    if not _database_ready.is_set():
+        return jsonify({
+            "ok": False,
+            "error": "Service is starting; database is not ready yet",
+        }), 503
+    return None
 
 
 CHANNEL_USERNAME = "@GoldStarUz_News"
@@ -3388,9 +3406,11 @@ def index():
 
 @app.get("/health")
 def health():
+    # Liveness only: database readiness is enforced for application routes.
     return jsonify({
         "ok": True,
         "service": "Gold Star",
+        "database_ready": _database_ready.is_set(),
     }), 200
 
 
@@ -3458,12 +3478,31 @@ def configure_webhook():
         logger.exception("Не удалось установить webhook")
 
 
-if config.AUTO_SET_WEBHOOK:
-    configure_webhook()
+def _database_startup_worker() -> None:
+    try:
+        logger.info("Database startup: beginning schema initialization")
+        _initialize_database()
+        _database_ready.set()
+        logger.info("Database startup: schema initialization completed")
+    except Exception:
+        logger.exception("Database startup failed; application routes will remain unavailable")
+        return
 
-start_topup_expiry_worker()
-start_autopay_worker()
-start_tolovapi_expiry_worker()
+    if config.AUTO_SET_WEBHOOK:
+        configure_webhook()
+
+    start_topup_expiry_worker()
+    start_autopay_worker()
+    start_tolovapi_expiry_worker()
+    logger.info("Database startup: background workers started")
+
+
+_database_startup_thread = threading.Thread(
+    target=_database_startup_worker,
+    name="database-startup",
+    daemon=True,
+)
+_database_startup_thread.start()
 
 
 if __name__ == "__main__":
