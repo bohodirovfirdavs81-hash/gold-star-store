@@ -1031,16 +1031,6 @@ if (languageButton) {
     // Cashback tiers and the "Ещё" control are intentionally hidden.
   }
 
-  function openCashbackModal() {
-    const total = Math.max(0, Number(state.profile?.stats?.total_topups_uzs || 0));
-    const rate = Math.min(15, Math.max(1, Math.floor(total / 100000)));
-    const levels = Array.from({ length: 15 }, (_, index) => {
-      const level = index + 1;
-      const status = level === rate ? t("Активен") : level < rate ? t("Пройден") : t("Следующий");
-      return `<div class="cashback-level${level === rate ? " active" : ""}"><span>✦</span><div><b>${level}%</b><small>${t("От")} ${money(level * 100000)} ${t("сум")}</small></div><em>${status}</em></div>`;
-    }).join("");
-    openModal(t("Уровни кешбэка"), `<div class="cashback-panel"><div class="cashback-panel-top"><div><span class="bonus-hero-label">GOLD STAR CASHBACK</span><h3>${t("Ваш уровень кешбэка")}</h3></div><strong class="cashback-current-rate">${rate}%</strong></div><div class="cashback-levels">${levels}</div><p class="cashback-note">${t("Учитываются подтверждённые пополнения.")}</p></div>`);
-  }
 
   function showPage(pageId) {
     const pages = [
