@@ -558,8 +558,25 @@ button {
 }
 
 .rating-arrow {
-  font-size: 23px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
   color: #b7a5ca;
+}
+.rating-arrow svg,
+.atp-home-arrow svg,
+.category-card-arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 
@@ -722,8 +739,12 @@ button {
   position: absolute;
   right: 12px;
   bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
   color: var(--gold);
-  font-size: 16px;
 }
 
 
@@ -2868,7 +2889,8 @@ margin: 10px auto 12px;
 .category-card-arrow {
   right: 10px;
   bottom: 9px;
-  font-size: 13px;
+  width: 16px;
+  height: 16px;
   opacity: .8;
 }
 
@@ -4346,7 +4368,8 @@ margin: 10px auto 12px;
 .atp-home-pending span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px}
 .atp-home-pending b{font-size:12px;font-weight:800}
 .atp-home-pending small{font-size:11px;color:#bdb1ca}
-.atp-home-arrow{font-size:24px;color:#c9b9d8;line-height:1}
+.atp-home-arrow{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;color:#c9b9d8}
+.atp-home-arrow svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .atp-card-network{font-size:12px!important;letter-spacing:1.4px}
 .atp-transfer-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:rgba(255,255,255,.055)}
 .atp-transfer-card>div{min-width:0;display:flex;flex-direction:column;gap:5px}
@@ -4539,7 +4562,7 @@ margin: 10px auto 12px;
           <button class="atp-home-pending hidden" id="atpHomePending" type="button">
             <span class="atp-home-dot"></span>
             <span><b>Ожидаем оплату</b><small id="atpHomePendingAmount"></small></span>
-            <span class="atp-home-arrow">›</span>
+            <span class="atp-home-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span>
           </button>
         </section>
 
@@ -4571,7 +4594,7 @@ margin: 10px auto 12px;
             <div class="rating-position" id="ratingPosition">Ваш рейтинг: —</div>
           </div>
 
-          <span class="rating-arrow">›</span>
+          <span class="rating-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span>
         </section>
 
 
@@ -4588,28 +4611,28 @@ margin: 10px auto 12px;
             <span class="category-art">⭐</span>
             <span class="category-card-title">Stars</span>
             <span class="category-card-description">Telegram Stars</span>
-            <span class="category-card-arrow">↗</span>
+            <span class="category-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
           </button>
 
           <button class="category-card category-gifts" data-category="gifts" type="button">
   <span class="category-art">🧸</span>
   <span class="category-card-title" data-i18n="Gifts">Gifts</span>
   <span class="category-card-description" data-i18n="Telegram Gifts">Telegram Gifts</span>
-  <span class="category-card-arrow">↗</span>
+  <span class="category-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
           </button>
 
           <button class="category-card category-premium" data-category="premium" type="button">
             <span class="category-art">💎</span>
             <span class="category-card-title">Premium</span>
             <span class="category-card-description">Premium подписка</span>
-            <span class="category-card-arrow">↗</span>
+            <span class="category-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
           </button>
 
           <button class="category-card category-bonuses" id="homeBonusesButton" type="button">
             <span class="category-art">🎁</span>
             <span class="category-card-title">Bonuses</span>
             <span class="category-card-description">Бонусы и приглашения</span>
-            <span class="category-card-arrow">↗</span>
+            <span class="category-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
           </button>
         </div>
 
