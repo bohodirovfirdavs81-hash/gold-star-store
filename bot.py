@@ -3521,6 +3521,15 @@ def index():
         }), 404
 
 
+@app.get("/admin")
+def admin_mini_app():
+    try:
+        return app.send_static_file("admin.html")
+    except Exception:
+        logger.exception("Не удалось открыть static/admin.html")
+        return jsonify({"ok": False, "error": "Admin Mini App not found"}), 404
+
+
 @app.get("/health")
 def health():
     # Liveness only: database readiness is enforced for application routes.
