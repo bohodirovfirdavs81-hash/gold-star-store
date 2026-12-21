@@ -5065,7 +5065,7 @@ body { font-size: 13px; }
       }, 30000);
     })();
   </script>
-  <script src="/static/script.js?v=46"></script>
+  <script src="/static/script.js?v=47"></script>
   <script>
     (() => {
       "use strict";
@@ -5204,5 +5204,64 @@ body { font-size: 13px; }
 
 #mainBalanceCard .primary-button{margin-top:6px!important}
 </style>
+
+<style id="gold-star-auto-topup-redesign-v47">
+.modal-panel:has(.atp-invoice){
+  width:min(100%,520px)!important;
+  max-height:92dvh!important;
+  overflow-y:auto!important;
+  padding:20px 16px calc(18px + env(safe-area-inset-bottom,0px))!important;
+  border-radius:25px 25px 0 0!important;
+  background:linear-gradient(155deg,#21172d 0%,#15101e 55%,#100c17 100%)!important;
+  border:1px solid rgba(193,138,255,.2)!important;
+}
+.atp-invoice{gap:13px!important}
+.atp-invoice .atp-stage{padding:0 0 5px!important}
+.atp-invoice .atp-card3d{width:min(100%,320px)!important}
+.atp-invoice .atp-pay-grid{gap:10px!important}
+.atp-invoice .atp-amount-row{
+  padding:14px!important;
+  border-color:rgba(244,198,94,.3)!important;
+  background:linear-gradient(135deg,rgba(244,198,94,.12),rgba(255,255,255,.035))!important;
+}
+.atp-invoice .atp-amount-row b{font-size:25px!important;color:#ffe5a0!important}
+.atp-invoice .atp-transfer-card{
+  min-height:76px!important;
+  padding:14px!important;
+  background:rgba(255,255,255,.045)!important;
+  border-color:rgba(193,138,255,.18)!important;
+}
+.atp-invoice .atp-warning{
+  margin:0!important;
+  padding:10px 12px!important;
+  border-radius:12px!important;
+  border:1px solid rgba(244,198,94,.24)!important;
+  background:rgba(244,198,94,.08)!important;
+  color:#ffe5a0!important;
+  line-height:1.45!important;
+}
+.atp-invoice .atp-credit-row{
+  padding:14px!important;
+  border-radius:15px!important;
+  background:rgba(50,190,130,.09)!important;
+}
+.atp-invoice .atp-timer{
+  padding:13px!important;
+  border-radius:16px!important;
+  background:rgba(255,255,255,.035)!important;
+}
+.atp-invoice .atp-paid-action{
+  min-height:56px!important;
+  border-radius:15px!important;
+  font-size:15px!important;
+}
+.atp-invoice .atp-receipt-warning{line-height:1.55!important}
+@media(max-width:380px){
+  .modal-panel:has(.atp-invoice){padding-left:12px!important;padding-right:12px!important}
+  .atp-invoice .atp-amount-row b{font-size:22px!important}
+  .atp-invoice .atp-round-copy{width:42px;height:42px}
+}
+</style>
+
 </body>
 </html>
