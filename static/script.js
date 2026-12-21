@@ -3717,18 +3717,23 @@ function bindEvents() {
     });
 
     $("#topupButton")?.addEventListener("click", openTopup);
-    $("#atpHomePending")?.addEventListener("click", async () => {
+    $("#atpHomePending")?.addEventListener("click", () => {
       const pending = autoState.pending;
       if (!pending?.id) return;
-      try {
-        const latest = await api("/auto-topups/" + encodeURIComponent(pending.id));
-        if (latest.status === "paid") renderAutoPaid(latest);
-        else if (["cancelled", "expired"].includes(String(latest.status || "").toLowerCase())) {
-          autoState.pending = null;
-          $("#atpHomePending")?.classList.add("hidden");
-          renderAutoClosed(latest, latest.status);
-        } else renderAutoInvoice(latest);
-      } catch (error) { toast(error.message || "Не удалось открыть заявку."); }
+
+      // Open the already-known invoice immediately; refresh its status in the background.
+      const pendingId = String(pending.id);
+      renderAutoInvoice(pending);
+
+      api("/auto-topups/" + encodeURIComponent(pendingId))
+        .then(latest => {
+          if (String(autoState.id || "") !== pendingId) return;
+          const status = String(latest.status || "").toLowerCase();
+          if (status === "paid") renderAutoPaid(latest);
+          else if (["cancelled", "expired"].includes(status)) renderAutoClosed(latest, status);
+          else autoState.pending = { ...pending, ...latest };
+        })
+        .catch(error => console.warn("Не удалось обновить статус заявки:", error));
     });
     $("#supportButton")?.addEventListener("click", support);
     $("#profileSupportButton")?.addEventListener("click", support);
