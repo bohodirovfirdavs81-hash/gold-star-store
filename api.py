@@ -1418,7 +1418,7 @@ def auto_topup_create():
     except tolovapi_service.TolovApiError as exc:
         if exc.error_code == "amount_busy":
             return jsonify({"ok": False, "code": "amount_busy", "error": str(exc),
-                            "suggestions": [exc.suggested_amount + 2] if exc.suggested_amount else []}), 409
+                            "suggestions": []}), 409
         if exc.error_code == "network_error":
             return error(str(exc), 503)
         return error(str(exc), 400)
