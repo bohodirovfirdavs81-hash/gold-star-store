@@ -5748,6 +5748,38 @@ body { font-size: 13px; }
 .atp-compact-invoice #atpTimer {
   display: none !important;
 }
+
+/* Gold Star: align every payment section to one shared width. */
+.atp-compact-invoice > .atp-goldstar-card,
+.atp-compact-invoice > .atp-compact-payment-row,
+.atp-compact-invoice > .atp-compact-warning,
+.atp-compact-invoice > .atp-compact-credit,
+.atp-compact-invoice > .atp-paid-action,
+.atp-compact-invoice > .atp-invoice-links {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  align-self: center !important;
+}
+.atp-compact-invoice > .atp-goldstar-card,
+.atp-compact-invoice > .atp-compact-payment-row,
+.atp-compact-invoice > .atp-compact-credit,
+.atp-compact-invoice > .atp-paid-action {
+  flex: 0 0 auto !important;
+}
+.atp-compact-invoice > .atp-invoice-links {
+  display: flex !important;
+  gap: 10px !important;
+}
+.atp-compact-invoice > .atp-invoice-links > button {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
 </style>
 
 </body>
