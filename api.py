@@ -1845,7 +1845,7 @@ def admin_mini_app_order_status(order_id: int):
     try:
         result = admin.change_order_status(uid, order_id, status, comment)
         return success(dict(result) if result else None, "Статус заказа обновлён")
-    except (ValueError, PermissionError) as exc:
+    except (ValueError, PermissionError, shop.ShopError) as exc:
         return error(str(exc), 409)
     except Exception:
         logger.exception("Ошибка изменения заказа #%s из Admin Mini App", order_id)
