@@ -2705,12 +2705,9 @@ if (orderId != null) {
 
     openModal(t("Автопополнение") + " #" + data.id, `
       <div class="atp-sheet atp-invoice">
-        ${cardFace(type, `
-          <div class="atp-card-amount"><span>${money(amount)}</span> <small>${escapeHTML(t("сум"))}</small></div>
-          <div class="atp-card-bottom">
-            <span class="atp-card-holder"><small>ПОЛУЧАТЕЛЬ</small><b>${escapeHTML(holder || "Firdavs B.")}</b></span>
-            <span>GOLD STAR</span>
-          </div>
+        ${cardFace("UZCARD", `
+          <div class="atp-invoice-card-number">${escapeHTML(number.replace(/(\d{4})(?=\d)/g, "$1 ").trim() || "Номер карты недоступен")}</div>
+          <div class="atp-invoice-card-holder">${escapeHTML(holder || "Firdavs B.")}</div>
         `)}
         <div class="atp-pay-grid">
           <div class="atp-pay-row atp-amount-row">
@@ -2719,11 +2716,7 @@ if (orderId != null) {
             <button class="atp-copy-icon atp-round-copy" id="atpCopyAmount" type="button" aria-label="Скопировать сумму">▢</button>
           </div>
           ${amount % 1000 !== 0 ? `<p class="atp-warning">Переведите точную сумму ${money(transferAmount)} сум. Не округляйте её.</p>` : ""}
-          <div class="atp-transfer-card">
-            <div><small>ПЕРЕВЕДИТЕ НА ЭТУ КАРТУ · ${escapeHTML(holder || "Firdavs B.")}</small>
-              <b>${escapeHTML(number.replace(/(\d{4})(?=\d)/g, "$1 ").trim())}</b></div>
-            <button class="atp-copy-icon atp-round-copy" id="atpCopyCard" type="button" aria-label="Скопировать номер карты">▢</button>
-          </div>
+
           <div class="atp-credit-row"><small>НА БАЛАНС ПОСТУПИТ РОВНО</small>
             <b>${money(amount)} ${escapeHTML(t("сум"))}</b></div>
         </div>
