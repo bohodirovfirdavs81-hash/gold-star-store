@@ -123,7 +123,7 @@ def _next_order_id():
             "SELECT last_value FROM tolovapi_order_counter WHERE id = 1"
         )
         sequence = int(row["last_value"] or 0)
-        order_id = "98" + str(sequence).zfill(11)
+        order_id = str(980000 + sequence)
         # Protect against any legacy/reference collision without touching old orders.
         while db.fetchone(
             "SELECT order_id FROM tolovapi_orders WHERE order_id = ?",
@@ -136,7 +136,7 @@ def _next_order_id():
                 "SELECT last_value FROM tolovapi_order_counter WHERE id = 1"
             )
             sequence = int(row["last_value"] or 0)
-            order_id = "98" + str(sequence).zfill(11)
+            order_id = str(980000 + sequence)
         return order_id
 
 
