@@ -4583,6 +4583,40 @@ body { font-size: 13px; }
 }
 
 </style>
+
+<style id="gold-star-payment-reference-v1">
+.modal-panel:has(.atp-compact-invoice){max-height:94vh!important;padding:25px 0 22px!important;background:radial-gradient(ellipse at 50% 0%,rgba(135,82,177,.17),transparent 58%),#191722!important;border-color:rgba(255,255,255,.055)!important}
+.modal-panel:has(.atp-compact-invoice)>h3{margin:0 28px 18px!important;padding:0 20px!important;font-size:20px!important;font-weight:800!important;color:#f8f6fb!important}
+.modal-panel:has(.atp-compact-invoice) .modal-close{z-index:5;top:13px;right:16px;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.075);color:#d8d5df;font-size:27px;line-height:1}
+.atp-compact-invoice{padding:0 16px 8px!important;gap:0!important;background:transparent!important}
+.atp-compact-invoice .atp-goldstar-card{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;width:100%;aspect-ratio:1.58;min-height:195px;max-height:350px;margin:0 0 24px;padding:clamp(17px,5vw,28px);border:2px solid #c7a45b;border-radius:27px;background:radial-gradient(ellipse at 100% 0%,rgba(132,76,155,.32),transparent 53%),radial-gradient(ellipse at 15% 100%,rgba(59,39,76,.3),transparent 48%),linear-gradient(125deg,#201a2a 0%,#21162b 52%,#30203d 100%);box-shadow:0 9px 30px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,235,180,.16)}
+.atp-compact-invoice .atp-goldstar-card:before{content:"";position:absolute;z-index:-1;width:72%;aspect-ratio:1;border:1px solid rgba(213,188,229,.14);border-radius:50%;right:-25%;bottom:-68%;box-shadow:0 0 0 17px rgba(255,255,255,.018),0 0 0 35px rgba(255,255,255,.012)}
+.atp-compact-invoice .atp-goldstar-card:after{content:"";position:absolute;z-index:-1;inset:0;opacity:.22;background-image:radial-gradient(circle at 15% 20%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 48% 65%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 82% 22%,#fff 0 1px,transparent 1.5px);background-size:83px 77px}
+.atp-compact-invoice .atp-goldstar-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.atp-compact-invoice .atp-goldstar-chip{display:inline-flex;align-items:center;padding:10px 14px;border:1px solid rgba(255,255,255,.19);border-radius:12px;background:rgba(255,255,255,.09);color:#f1edf6;font-size:clamp(11px,3.3vw,15px);font-weight:850;letter-spacing:2px}
+.atp-compact-invoice .atp-goldstar-brand{display:flex;align-items:center;gap:8px;color:#e9bd66;font-size:clamp(13px,3.9vw,20px);font-weight:850;white-space:nowrap}
+.atp-compact-invoice .atp-goldstar-mark{font-size:27px;line-height:1;color:#f4c65e}
+.atp-compact-invoice .atp-goldstar-card-number-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.atp-compact-invoice .atp-goldstar-card-number-row .atp-compact-card-number{min-width:0;color:#f8f6fa;font-size:clamp(17px,5vw,25px)!important;font-weight:800;letter-spacing:1.2px!important;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.atp-compact-invoice .atp-goldstar-card-number-row .atp-compact-copy{flex:0 0 48px;width:48px;height:48px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(255,255,255,.09);color:#ded9e6}
+.atp-compact-invoice .atp-goldstar-card-holder{display:flex;flex-direction:column;gap:5px}
+.atp-compact-invoice .atp-goldstar-card-holder small{color:#b995df;font-size:10px;font-weight:800;letter-spacing:1.1px}
+.atp-compact-invoice .atp-goldstar-card-holder strong{color:#f7f4fa;font-size:14px;font-weight:800;letter-spacing:.55px;text-transform:uppercase}
+.atp-compact-invoice .atp-compact-amount-row{min-height:112px!important;margin:0!important;padding:17px 16px!important;border:1px solid rgba(205,191,222,.13)!important;border-radius:20px!important;background:rgba(255,255,255,.035)!important}
+.atp-compact-invoice .atp-compact-amount-row .atp-compact-payment-main small{font-size:clamp(11px,3.4vw,15px)!important;font-weight:600!important;color:#c9c5d0!important}
+.atp-compact-invoice .atp-compact-amount-row .atp-compact-payment-main b{font-size:clamp(25px,6.2vw,33px)!important;font-weight:850!important;color:#fff!important}
+.atp-compact-invoice .atp-compact-amount-row .atp-compact-copy{flex-basis:50px;width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,.08);color:#ddd9e5}
+.atp-compact-invoice .atp-compact-warning{margin:10px 0 24px!important;padding:0!important;color:#e9c875!important;font-size:clamp(12px,3.5vw,15px)!important;font-weight:600!important}
+.atp-compact-invoice .atp-compact-credit{margin:0 0 24px!important;padding:20px 17px!important;text-align:left!important;border:1px solid rgba(196,170,225,.16);border-radius:20px;background:rgba(255,255,255,.035);color:#c8c4ce!important}
+.atp-compact-invoice .atp-compact-credit strong{display:flex;align-items:center;gap:9px;color:#73d9ad;font-size:clamp(15px,4.1vw,20px);font-weight:800;line-height:1.4}
+.atp-compact-invoice .atp-credit-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:#67dba7;box-shadow:0 0 0 5px rgba(103,219,167,.12)}
+.atp-compact-invoice .atp-compact-credit p{margin:10px 0 0;color:#c4c0cb;font-size:clamp(12px,3.6vw,15px);line-height:1.55}
+.atp-compact-invoice .atp-compact-timer{display:none!important}
+.atp-compact-invoice .atp-paid-action{min-height:62px!important;margin:0!important;border-radius:19px!important;background:linear-gradient(110deg,#ffdc83,#f0b443 58%,#e6a63a)!important;color:#21182a!important;font-size:clamp(17px,4.4vw,21px)!important;font-weight:850!important;box-shadow:0 7px 22px rgba(224,169,64,.18),inset 0 1px 0 rgba(255,255,255,.35)!important}
+.atp-compact-invoice .atp-compact-links{display:flex!important;justify-content:space-around!important;gap:12px!important;margin:20px 0 0!important}
+.atp-compact-invoice .atp-compact-links button{min-height:40px!important;color:#d1cbd9!important;font-size:clamp(13px,3.8vw,16px)!important;font-weight:650!important}
+@media(max-width:380px){.modal-panel:has(.atp-compact-invoice){padding-top:22px!important}.atp-compact-invoice{padding-left:14px!important;padding-right:14px!important}.atp-compact-invoice .atp-goldstar-card{min-height:185px;margin-bottom:19px;padding:16px;border-radius:23px}.atp-compact-invoice .atp-goldstar-card-number-row .atp-compact-card-number{font-size:16px!important;letter-spacing:.6px!important}.atp-compact-invoice .atp-compact-amount-row{min-height:102px!important;padding:14px!important}.atp-compact-invoice .atp-compact-warning{margin-bottom:19px!important}.atp-compact-invoice .atp-compact-credit{margin-bottom:19px!important;padding:16px 14px!important}.atp-compact-invoice .atp-paid-action{min-height:58px!important}}
+</style>
 </head>
 <body>
   <div id="goldStarSplash" class="goldstar-splash" role="status" aria-live="polite" aria-label="Загрузка Gold Star">
@@ -5077,7 +5111,7 @@ body { font-size: 13px; }
       }, 30000);
     })();
   </script>
-  <script src="/static/script.js?v=57"></script>
+  <script src="/static/script.js?v=58"></script>
   <script>
     (() => {
       "use strict";

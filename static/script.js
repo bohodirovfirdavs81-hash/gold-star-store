@@ -2717,7 +2717,21 @@ if (orderId != null) {
 
     openModal(t("Оплата"), `
       <div class="atp-sheet atp-invoice atp-compact-invoice">
-        <div class="atp-compact-payment-row">
+        <div class="atp-goldstar-card">
+          <div class="atp-goldstar-card-top">
+            <span class="atp-goldstar-chip">${escapeHTML(type)}</span>
+            <span class="atp-goldstar-brand"><span class="atp-goldstar-mark">✦</span> GOLD STAR</span>
+          </div>
+          <div class="atp-goldstar-card-number-row">
+            <b class="atp-compact-card-number">${escapeHTML(number.replace(/(\\d{4})(?=\\d)/g, "$1 ").trim() || "Номер карты недоступен")}</b>
+            <button class="atp-compact-copy" id="atpCopyCard" type="button" aria-label="Скопировать номер карты"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.8"/></svg></button>
+          </div>
+          <div class="atp-goldstar-card-holder">
+            <small>ВЛАДЕЛЕЦ КАРТЫ</small>
+            <strong>${escapeHTML(holder || "GOLD STAR")}</strong>
+          </div>
+        </div>
+        <div class="atp-compact-payment-row atp-compact-amount-row">
           <div class="atp-compact-payment-main">
             <small>1. Ровно эту сумму</small>
             <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b>
@@ -2725,17 +2739,10 @@ if (orderId != null) {
           <button class="atp-compact-copy" id="atpCopyAmount" type="button" aria-label="Скопировать сумму"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.8"/></svg></button>
         </div>
         ${uniqueAmountValid ? `<p class="atp-compact-warning">Не округляйте до ${money(amount)} сум!</p>` : `<p class="atp-compact-warning">Не удалось получить точную сумму перевода. Обратитесь в поддержку.</p>`}
-        <div class="atp-compact-payment-row atp-compact-card-row">
-          <div class="atp-compact-payment-main">
-            <small>2. Переведите на карту</small>
-            <b class="atp-compact-card-number">${escapeHTML(number.replace(/(\\d{4})(?=\\d)/g, "$1 ").trim() || "Номер карты недоступен")}</b>
-            <span class="atp-compact-card-holder-label">ПОЛУЧАТЕЛЬ</span>
-            <strong class="atp-compact-card-holder">${escapeHTML(holder || "GOLD STAR")}</strong>
-            <span class="atp-compact-card-type">GOLD STAR · ${escapeHTML(type)}</span>
-          </div>
-          <button class="atp-compact-copy" id="atpCopyCard" type="button" aria-label="Скопировать номер карты"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.8"/></svg></button>
+        <div class="atp-compact-credit">
+          <strong><span class="atp-credit-dot"></span>На баланс поступит: ${money(amount)} сум</strong>
+          <p>Зачисление происходит автоматически после перевода. Если возникнет задержка — нажмите «Я оплатил» и пришлите чек.</p>
         </div>
-        <div class="atp-compact-credit">На баланс придёт ${money(amount)} сум</div>
         <div class="atp-timer atp-compact-timer" id="atpTimer">
           <svg class="atp-ring" viewBox="0 0 64 64" aria-hidden="true">
             <circle class="track" cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="5"/>
@@ -2747,7 +2754,6 @@ if (orderId != null) {
             <small>Переведите точную сумму в течение пяти минут. Поступление проверяется автоматически.</small>
           </div>
         </div>
-        <p class="atp-compact-description">После перевода нажмите «Я оплатил». Если деньги не поступят автоматически, отправьте чек в Telegram.</p>
         <button class="atp-paid-action" id="atpPaid" type="button" ${uniqueAmountValid ? "" : "disabled"}>Я оплатил</button>
         <div class="atp-invoice-links atp-compact-links">
           <button id="atpSupport" type="button">Поддержка</button>
