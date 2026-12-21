@@ -585,6 +585,10 @@ def approve_topup_once(
         if topup["status"] != "pending":
             raise PaymentError("Заявка уже обработана")
 
+        # A top-up must have a receipt before any code path can credit the wallet.
+        if not topup["receipt_file_id"]:
+            raise PaymentError("Нельзя подтвердить пополнение до получения чека")
+
         user_id = _int(topup["user_id"])
         amount = _int(topup["amount_uzs"])
 
