@@ -1432,16 +1432,39 @@ def auto_topup_create():
 @api.get("/auto-topups/<string:topup_id>")
 @require_telegram_user
 def auto_topup_details(topup_id):
+    user_id = _user_id()
+    status_check_pending = False
     try:
-        data = tolovapi_service.get_order(topup_id, _user_id())
-        if not data:
-            return error("Заявка не найдена", 404)
-        if data["status"] == "paid":
-            wallet = db.get_wallet(_user_id())
-            data["balance_uzs"] = int(wallet["balance_uzs"]) if wallet else 0
-        return success(data)
-    except tolovapi_service.TolovApiError as exc:
-        return error(str(exc), 502)
+        data = tolovapi_service.get_order(topup_id, user_id)
+    except tolovapi_service.TolovApiError:
+        # The invoice is already stored locally. A temporary TolovAPI outage
+        # must not prevent the user from reopening and viewing that invoice.
+        logger.exception(
+            "Не удалось обновить статус TolovAPI #%s; показываем сохранённую заявку",
+            topup_id,
+        )
+        data = tolovapi_service.get_order(
+            topup_id,
+            user_id,
+            refresh=False,
+        )
+        status_check_pending = True
+
+    if not data:
+        return error("Заявка не найдена", 404)
+
+    if data["status"] == "paid":
+        wallet = db.get_wallet(user_id)
+        data["balance_uzs"] = int(wallet["balance_uzs"]) if wallet else 0
+
+    if status_check_pending:
+        data["status_check_pending"] = True
+        data["status_message"] = (
+            "Заявка загружена. Не удалось обновить статус оплаты; "
+            "проверка повторится при следующем обновлении."
+        )
+
+    return success(data)
 
 
 @api.post("/auto-topups/<string:topup_id>/cancel")
