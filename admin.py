@@ -114,7 +114,7 @@ def get_stats(admin_id: int) -> dict[str, int]:
         """
         SELECT COUNT(*) AS total
         FROM wallet_orders
-        WHERE status IN ('pending', 'processing')
+        WHERE status IN ('pending', 'paid', 'processing')
         """
     )
 
@@ -510,7 +510,7 @@ def change_order_status(
                 SET status = 'processing',
                     updated_at = ?
                 WHERE id = ?
-                  AND status IN ('pending', 'processing')
+                  AND status IN ('pending', 'paid', 'processing')
                 """,
                 (db.now(), order_id),
             )
