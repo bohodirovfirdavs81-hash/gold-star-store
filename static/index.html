@@ -5077,7 +5077,7 @@ body { font-size: 13px; }
       }, 30000);
     })();
   </script>
-  <script src="/static/script.js?v=55"></script>
+  <script src="/static/script.js?v=56"></script>
   <script>
     (() => {
       "use strict";
@@ -5335,6 +5335,29 @@ body { font-size: 13px; }
 .atp-compact-invoice .atp-compact-links #atpCancel{color:#c9c5ce}
 .atp-compact-invoice .atp-timer,.atp-compact-invoice .atp-receipt-warning{display:none!important}
 @media(max-width:360px){.atp-compact-invoice{padding:14px!important}.atp-compact-invoice .atp-compact-payment-row{padding:12px 11px;gap:8px}.atp-compact-invoice .atp-compact-copy{flex-basis:40px;width:40px;height:40px}.atp-compact-invoice .atp-compact-links button{font-size:10px}}
+</style>
+
+<style id="gold-star-autopay-refine-v1">
+.atp-compact-invoice .atp-compact-payment-row{min-height:86px;padding:17px 16px!important}
+.atp-compact-invoice .atp-compact-payment-main small{font-size:10px!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important}
+.atp-compact-invoice .atp-compact-payment-main b{font-size:clamp(20px,5.2vw,25px)!important}
+.atp-compact-invoice .atp-compact-card-row{min-height:116px!important;padding:17px 16px!important}
+.atp-compact-invoice .atp-compact-card-number{font-size:clamp(16px,4.3vw,19px)!important;letter-spacing:.25px!important}
+.atp-compact-invoice .atp-compact-card-holder-label{margin-top:3px;color:#a98bd3;font-size:9px;font-weight:800;letter-spacing:1px}
+.atp-compact-invoice .atp-compact-card-holder{color:#ffe5a0;font-size:15px;font-weight:850;letter-spacing:.45px;line-height:1.25;overflow-wrap:anywhere}
+.atp-compact-invoice .atp-compact-card-type{font-size:9px!important;letter-spacing:.8px!important}
+.atp-compact-invoice .atp-compact-timer{display:flex!important;align-items:center;gap:12px;margin:12px 0 15px;padding:12px 14px;border-radius:15px;background:rgba(255,255,255,.035);border:1px solid rgba(67,209,139,.2)}
+.atp-compact-invoice .atp-compact-timer .atp-ring{width:58px;height:58px;flex:0 0 58px}
+.atp-compact-invoice .atp-compact-timer-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px}
+.atp-compact-invoice .atp-compact-timer-copy strong{color:#f4f2f6;font-size:13px;font-weight:800}
+.atp-compact-invoice .atp-compact-timer-copy .atp-clock{color:#75e2a8;font-size:18px;font-weight:850;font-variant-numeric:tabular-nums}
+.atp-compact-invoice .atp-compact-timer-copy small{color:#aaa6b0;font-size:10px;line-height:1.4}
+.atp-compact-invoice .atp-compact-links{justify-content:space-around!important}
+.atp-compact-invoice .atp-compact-links button{flex:0 1 48%!important}
+.atp-compact-invoice .atp-compact-links #atpCancel{color:#c9c5ce}
+.atp-compact-invoice .atp-timer.is-urgent{border-color:rgba(255,110,110,.45)}
+.atp-compact-invoice .atp-timer.is-urgent .atp-clock{color:#ff9a9a}
+@media(max-width:360px){.atp-compact-invoice .atp-compact-payment-row{padding:15px 12px!important}.atp-compact-invoice .atp-compact-card-row{min-height:110px!important}.atp-compact-invoice .atp-compact-timer{padding:10px 11px;gap:9px}}
 </style>
 </body>
 </html>
