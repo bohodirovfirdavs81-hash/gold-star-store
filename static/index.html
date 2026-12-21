@@ -4679,6 +4679,47 @@ body { font-size: 13px; }
  .atp-compact-invoice .atp-compact-amount-row{width:calc(100% + 24px)!important;margin-left:-12px!important;margin-right:-12px!important;min-height:68px!important;padding:8px 11px!important}
 }
 </style>
+
+<style id="gold-star-payment-copy-width-v4">
+/* All payment panels below the bank card share one wider alignment. */
+.atp-compact-invoice{overflow:visible!important}
+.atp-compact-invoice .atp-compact-amount-row,
+.atp-compact-invoice .atp-compact-credit,
+.atp-compact-invoice .atp-paid-action,
+.atp-compact-invoice .atp-compact-waiting,
+.atp-compact-invoice .atp-auto-waiting,
+.atp-compact-invoice .atp-payment-status{
+ width:calc(100% + 28px)!important;
+ max-width:none!important;
+ margin-left:-14px!important;
+ margin-right:-14px!important;
+ box-sizing:border-box!important;
+}
+.atp-compact-invoice .atp-compact-amount-row{position:relative!important;z-index:2!important;display:flex!important;align-items:center!important}
+.atp-compact-invoice .atp-compact-amount-row .atp-compact-copy,
+.atp-compact-invoice .atp-goldstar-card-number-row .atp-compact-copy{
+ position:relative!important;z-index:10!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;
+}
+.atp-compact-invoice .atp-inline-timer,
+.atp-compact-invoice .atp-inline-timer *{pointer-events:none!important}
+.atp-compact-invoice .atp-inline-timer{position:relative!important;z-index:1!important;flex-shrink:0!important}
+.atp-compact-invoice .atp-compact-credit{padding:12px 14px!important;text-align:left!important;border-radius:16px!important}
+.atp-compact-invoice .atp-paid-action{display:block!important}
+.atp-compact-invoice .atp-compact-warning{width:calc(100% + 28px)!important;margin-left:-14px!important;margin-right:-14px!important;box-sizing:border-box!important;padding-left:14px!important}
+@media(max-width:390px){
+ .atp-compact-invoice .atp-compact-amount-row,
+ .atp-compact-invoice .atp-compact-credit,
+ .atp-compact-invoice .atp-paid-action,
+ .atp-compact-invoice .atp-compact-waiting,
+ .atp-compact-invoice .atp-auto-waiting,
+ .atp-compact-invoice .atp-payment-status,
+ .atp-compact-invoice .atp-compact-warning{
+  width:calc(100% + 24px)!important;
+  margin-left:-12px!important;
+  margin-right:-12px!important;
+ }
+}
+</style>
 </head>
 <body>
   <div id="goldStarSplash" class="goldstar-splash" role="status" aria-live="polite" aria-label="Загрузка Gold Star">
@@ -5173,7 +5214,7 @@ body { font-size: 13px; }
       }, 30000);
     })();
   </script>
-  <script src="/static/script.js?v=59"></script>
+  <script src="/static/script.js?v=60"></script>
   <script>
     (() => {
       "use strict";
