@@ -2702,7 +2702,7 @@ if (orderId != null) {
     const number = String(data.card_number || "");
     const holder = String(data.card_holder || "");
     const amount = Number(data.amount_uzs || 0);
-    const transferAmount = Number(data.transfer_amount_uzs || amount);
+    const transferAmount = Number(data.transfer_amount_uzs || 0);\n    const uniqueAmountValid = data.unique_amount_valid !== false && transferAmount > 0 && transferAmount < amount;
     const circle = 2 * Math.PI * 28;
 
     openModal(t("Автопополнение") + " #" + data.id, `
@@ -2720,7 +2720,7 @@ if (orderId != null) {
               <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b></div>
             <button class="atp-copy-icon atp-round-copy" id="atpCopyAmount" type="button" aria-label="Скопировать сумму">▢</button>
           </div>
-          <p class="atp-warning">Переведите ровно ${money(transferAmount)} сум. Не округляйте сумму и не переводите сумму пополнения ${money(amount)} сум.</p>
+          ${uniqueAmountValid ? `<p class="atp-warning">Переведите ровно ${money(transferAmount)} сум. Не округляйте сумму и не переводите сумму пополнения ${money(amount)} сум.</p>` : ""}
 
           <div class="atp-credit-row"><small>НА БАЛАНС ПОСТУПИТ РОВНО</small>
             <b>${money(amount)} ${escapeHTML(t("сум"))}</b></div>
@@ -2739,7 +2739,7 @@ if (orderId != null) {
             <small>Проверяем перевод автоматически. Если за минуту не поступит — попросим чек в Telegram.</small>
           </div>
         </div>
-        <button class="atp-paid-action" id="atpPaid" type="button">Я оплатил</button>
+        <button class="atp-paid-action" id="atpPaid" type="button" ${uniqueAmountValid ? "" : "disabled"}>Я оплатил</button>
         <div class="atp-invoice-links">
           <button id="atpSupport" type="button">Поддержка</button>
           <button id="atpOtherMethod" type="button">Другой способ оплаты</button>
