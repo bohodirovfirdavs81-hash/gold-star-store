@@ -26,7 +26,7 @@ def _now():
 
 def _request(path, payload=None, method="POST"):
     if not SHOP_ID or not SHOP_KEY:
-        raise TolovApiError("TolovAPI не настроен: проверьте переменные Render.", "config_error")
+        raise TolovApiError("TolovAPI не настроен: проверьте переменные EthioDeploy.", "config_error")
     params = {"shop_id": SHOP_ID, **(payload or {})}
     try:
         if method == "GET":
