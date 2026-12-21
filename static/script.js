@@ -2779,7 +2779,9 @@ if (orderId != null) {
       await copyText(digitsOf(number), "Номер карты скопирован");
     });
     $("#atpSupport")?.addEventListener("click", () => {
-      if (SUPPORT_URL) window.open(SUPPORT_URL, "_blank");
+      if (!SUPPORT_URL) return;
+      if (tg?.openTelegramLink) tg.openTelegramLink(SUPPORT_URL);
+      else window.open(SUPPORT_URL, "_blank");
     });
     $("#atpOtherMethod")?.addEventListener("click", () => {
       clearInterval(autoState.timer);
