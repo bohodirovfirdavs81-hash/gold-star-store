@@ -2730,12 +2730,25 @@ if (orderId != null) {
             <small>ВЛАДЕЛЕЦ КАРТЫ</small>
             <strong>${escapeHTML(holder || "GOLD STAR")}</strong>
           </div>
+          <div class="atp-goldstar-order-ref">АВТОПОПОЛНЕНИЕ №${escapeHTML(data.id)}</div>
         </div>
         <div class="atp-compact-payment-row atp-compact-amount-row">
           <div class="atp-compact-payment-main">
             <small>1. Ровно эту сумму</small>
             <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b>
           </div>
+        <div class="atp-timer atp-compact-timer atp-inline-timer" id="atpTimer">
+                    <svg class="atp-ring" viewBox="0 0 64 64" aria-hidden="true">
+                      <circle class="track" cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="5"/>
+                      <circle class="bar" id="atpRingBar" cx="32" cy="32" r="28" fill="none" stroke="#43d18b" stroke-width="5" stroke-linecap="round" transform="rotate(-90 32 32)" stroke-dasharray="${circle}" stroke-dashoffset="0"/>
+                    </svg>
+                    <div class="atp-compact-timer-copy">
+                      <strong>Ожидаем перевод</strong>
+                      <b class="atp-clock" id="atpClock">05:00</b>
+                      <small>Переведите точную сумму в течение пяти минут. Поступление проверяется автоматически.</small>
+                    </div>
+                  </div>
+           
           <button class="atp-compact-copy" id="atpCopyAmount" type="button" aria-label="Скопировать сумму"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.8"/></svg></button>
         </div>
         ${uniqueAmountValid ? `<p class="atp-compact-warning">Не округляйте до ${money(amount)} сум!</p>` : `<p class="atp-compact-warning">Не удалось получить точную сумму перевода. Обратитесь в поддержку.</p>`}
@@ -2743,18 +2756,7 @@ if (orderId != null) {
           <strong><span class="atp-credit-dot"></span>На баланс поступит: ${money(amount)} сум</strong>
           <p>Зачисление происходит автоматически после перевода. Если возникнет задержка — нажмите «Я оплатил» и пришлите чек.</p>
         </div>
-        <div class="atp-timer atp-compact-timer" id="atpTimer">
-          <svg class="atp-ring" viewBox="0 0 64 64" aria-hidden="true">
-            <circle class="track" cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="5"/>
-            <circle class="bar" id="atpRingBar" cx="32" cy="32" r="28" fill="none" stroke="#43d18b" stroke-width="5" stroke-linecap="round" transform="rotate(-90 32 32)" stroke-dasharray="${circle}" stroke-dashoffset="0"/>
-          </svg>
-          <div class="atp-compact-timer-copy">
-            <strong>Ожидаем перевод</strong>
-            <b class="atp-clock" id="atpClock">05:00</b>
-            <small>Переведите точную сумму в течение пяти минут. Поступление проверяется автоматически.</small>
-          </div>
-        </div>
-        <button class="atp-paid-action" id="atpPaid" type="button" ${uniqueAmountValid ? "" : "disabled"}>Я оплатил</button>
+       <button class="atp-paid-action" id="atpPaid" type="button" ${uniqueAmountValid ? "" : "disabled"}>Я оплатил</button>
         <div class="atp-invoice-links atp-compact-links">
           <button id="atpSupport" type="button">Поддержка</button>
           <button id="atpCancel" type="button">Отменить</button>
@@ -2873,18 +2875,17 @@ if (orderId != null) {
       const waitForCredit = async () => {
         if (session !== autoState.session) return;
         if (await check()) return;
-        if (Date.now() - startedAt >= 60000) {
-          paidButton.disabled = true;
-          paidButton.textContent = "Открываем Telegram…";
+        if (Date.now() - startedAt >= 12000) {
+          paidButton.textContent = "Переходим к отправке чека…";
           const url = "https://t.me/GoldStar_uz_bot?start=autotopup_" + encodeURIComponent(data.id);
-          toast("Платёж пока не найден. Отправьте чек в боте.");
+          toast("Автоматическая оплата пока не найдена. Отправьте чек для ручной проверки.");
           if (tg?.openTelegramLink) tg.openTelegramLink(url);
           else window.location.href = url;
           return;
         }
-        autoState.poll = setTimeout(waitForCredit, 5000);
+        autoState.poll = setTimeout(waitForCredit, 2000);
       };
-      autoState.poll = setTimeout(waitForCredit, 5000);
+      autoState.poll = setTimeout(waitForCredit, 2000);
     });
   }
 
