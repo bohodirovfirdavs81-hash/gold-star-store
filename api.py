@@ -1718,13 +1718,27 @@ def admin_topup_receipt(topup_id: int):
         file_url = f"https://api.telegram.org/file/bot{token}/{file_path}"
         with urllib.request.urlopen(urllib.request.Request(file_url, headers={"User-Agent":"GoldStar/1.0"}), timeout=20) as response:
             raw = response.read(12 * 1024 * 1024 + 1)
-            content_type = response.headers.get("Content-Type", "image/jpeg")
+            content_type = (response.headers.get("Content-Type", "") or "").split(";", 1)[0].lower()
         if len(raw) > 12 * 1024 * 1024:
             return error("Файл чека слишком большой для предпросмотра", 413)
-        if not content_type.startswith("image/"):
-            content_type = "image/jpeg"
+
+        # Telegram may return application/octet-stream; infer the safe preview type
+        # from the file extension instead of pretending every attachment is JPEG.
+        extension = str(file_path).rsplit(".", 1)[-1].lower() if "." in str(file_path) else ""
+        extension_types = {
+            "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png",
+            "webp": "image/webp", "gif": "image/gif", "pdf": "application/pdf",
+        }
+        if content_type not in {"image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"}:
+            content_type = extension_types.get(extension, "")
+        if not content_type:
+            return error("Формат чека не поддерживается для предпросмотра", 415)
+
         encoded = base64.b64encode(raw).decode("ascii")
-        return success({"data_url":f"data:{content_type};base64,{encoded}"})
+        return success({
+            "data_url": f"data:{content_type};base64,{encoded}",
+            "mime_type": content_type,
+        })
     except Exception:
         logger.exception("Не удалось получить чек пополнения #%s", topup_id)
         return error("Не удалось загрузить чек из Telegram", 502)
@@ -1817,3 +1831,22 @@ def internal_error(exc):
         "Внутренняя ошибка сервера",
         500,
             )
+
+
+@api.post("/admin/orders/<int:order_id>/change-status")
+@require_telegram_user
+def admin_mini_app_order_status(order_id: int):
+    uid = _user_id()
+    if not _admin_api_guard("mini_app_order_status"):
+        return error("Доступ запрещён", 403)
+    body = _body()
+    status = str(body.get("status") or "").strip().lower()
+    comment = str(body.get("comment") or "").strip()[:500]
+    try:
+        result = admin.change_order_status(uid, order_id, status, comment)
+        return success(dict(result) if result else None, "Статус заказа обновлён")
+    except (ValueError, PermissionError, shop.ShopError) as exc:
+        return error(str(exc), 409)
+    except Exception:
+        logger.exception("Ошибка изменения заказа #%s из Admin Mini App", order_id)
+        return error("Не удалось изменить заказ", 500)
