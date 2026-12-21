@@ -2500,13 +2500,15 @@ if (orderId != null) {
   }
 
   function cardFace(type, body) {
-    const kind = type === "HUMO" ? "humo" : "uzcard";
+    const network = String(type || "").toUpperCase();
+    const kind = network === "HUMO" ? "humo" : "uzcard";
+    const label = network === "HUMO" || network === "UZCARD" ? network : "BANK";
     return `
       <div class="atp-stage" id="atpStage">
         <div class="atp-float">
           <div class="atp-card3d atp-card-${kind}">
             <div class="atp-card-top">
-              <span class="atp-card-network">${kind === "humo" ? "HUMO" : "UZCARD"}</span>
+              <span class="atp-card-network">${label}</span>
               <span class="atp-card-brand">GOLD STAR</span>
             </div>
             ${body}
