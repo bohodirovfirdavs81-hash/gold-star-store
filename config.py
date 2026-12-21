@@ -104,7 +104,7 @@ CARDXABAR_CHAT_ID = (os.getenv("CARDXABAR_CHAT_ID", "") or "").strip()
 AUTO_TOPUP_ENABLED = _env_bool("AUTO_TOPUP_ENABLED", False)
 AUTO_CARD_TYPE = (os.getenv("AUTO_CARD_TYPE", "") or "").strip().upper()
 AUTO_CARD_NUMBER = (os.getenv("AUTO_CARD_NUMBER", "") or "").strip()
-AUTO_CARD_HOLDER = (os.getenv("AUTO_CARD_HOLDER", "") or "").strip()
+AUTO_CARD_HOLDER = (os.getenv("AUTO_CARD_HOLDER", "Firdavs B.") or "Firdavs B.").strip()
 
 AUTO_UZCARD_BOT = (
     os.getenv("AUTO_UZCARD_BOT", CARDXABAR_BOT_USERNAME)
