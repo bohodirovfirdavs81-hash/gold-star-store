@@ -2506,7 +2506,7 @@ if (orderId != null) {
         <div class="atp-float">
           <div class="atp-card3d atp-card-${kind}">
             <div class="atp-card-top">
-              <span class="atp-card-network">КАРТА</span>
+              <span class="atp-card-network">${kind === "humo" ? "HUMO" : "UZCARD"}</span>
               <span class="atp-card-brand">GOLD STAR</span>
             </div>
             ${body}
