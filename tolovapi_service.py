@@ -63,8 +63,13 @@ def init_tables():
 
 def _public(row):
     expires = row.get("expires_at")
-    try: left = max(0, int((datetime.fromisoformat(str(expires).replace("Z", "+00:00")) - datetime.now(timezone.utc)).total_seconds()))
-    except Exception: left = 0
+    try:
+        expiry = datetime.fromisoformat(str(expires).replace("Z", "+00:00"))
+        if expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=timezone.utc)
+        left = max(0, int((expiry - datetime.now(timezone.utc)).total_seconds()))
+    except (TypeError, ValueError, OverflowError):
+        left = 0
     return {"id": str(row["order_id"]),
             "amount_uzs": int(row["requested_amount_uzs"]),
             "transfer_amount_uzs": int(row["transfer_amount_uzs"]),
