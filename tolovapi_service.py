@@ -76,7 +76,7 @@ def _public(row):
             "transfer_amount_uzs": int(row["transfer_amount_uzs"]),
             "card_type": str(row.get("card_type") or _detect_card_type(row.get("card_number")) or "BANK"),
             "card_number": str(row.get("card_number") or ""),
-            "card_holder": str(row.get("card_holder") or ""), "status": row["status"], "created_at": row["created_at"],
+            "card_holder": str(row.get("card_holder") or getattr(config, "AUTO_CARD_HOLDER", "") or ""),\n            "unique_amount_valid": int(row["transfer_amount_uzs"]) < int(row["requested_amount_uzs"]),\n            "status": row["status"], "created_at": row["created_at"],
             "expires_at": expires, "paid_at": row.get("paid_at"), "seconds_left": left,
             "window_sec": WINDOW_SEC}
 
@@ -158,7 +158,7 @@ def create_order(user_id, requested_amount):
         raise TolovApiError("TolovAPI вернул другую сумму перевода. Заявка не создана; обратитесь в поддержку.", "invalid_amount")
     expiry = data.get("expires_at") or datetime.fromtimestamp(time.time() + WINDOW_SEC, timezone.utc).isoformat(timespec="seconds")
     card_type = str(data.get("card_type") or data.get("card_brand") or _detect_card_type(card) or "").upper()
-    card_holder = str(data.get("card_holder") or data.get("holder") or "").strip()[:64]
+    card_holder = str(data.get("card_holder") or data.get("holder") or getattr(config, "AUTO_CARD_HOLDER", "") or "").strip()[:64]
     db.execute("UPDATE tolovapi_orders SET transfer_amount_uzs=?,payment_id=?,card_number=?,card_last4=?,card_type=?,card_holder=?,expires_at=?,status='pending' WHERE order_id=? AND status='creating'",
         (amount,str(payment_id),str(card),str(card)[-4:],card_type,card_holder,str(expiry),oid))
     row = db.fetchone("SELECT * FROM tolovapi_orders WHERE order_id=?", (oid,))
