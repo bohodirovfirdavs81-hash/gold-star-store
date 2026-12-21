@@ -2433,7 +2433,7 @@ if (orderId != null) {
               <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b></div>
             <button class="atp-copy-icon atp-round-copy" id="atpCopyAmount" type="button" aria-label="Скопировать сумму">▢</button>
           </div>
-          <p class="atp-warning">Не округляйте сумму до ${money(amount)} сум!</p>
+          ${transferAmount !== amount ? `<p class="atp-warning">Переведите точную сумму ${money(transferAmount)} сум. Не округляйте её.</p>` : ""}
           <div class="atp-transfer-card">
             <div><small>ПЕРЕВЕДИТЕ НА ЭТУ КАРТУ · ${escapeHTML(holder || "Firdavs B.")}</small>
               <b>${escapeHTML(number.replace(/(\d{4})(?=\d)/g, "$1 ").trim())}</b></div>
@@ -2467,11 +2467,21 @@ if (orderId != null) {
     $("#atpHomePending")?.classList.remove("hidden");
     const homeAmount = $("#atpHomePendingAmount");
     if (homeAmount) homeAmount.textContent = `${money(amount)} сум · заявка #${data.id}`;
-    autoState.total = 300;
-    const serverDeadline = data.expires_at ? Date.parse(data.expires_at) : NaN;
+    autoState.total = Math.max(1, Number(data.window_sec) || 300);
+    const parseDeadline = value => {
+      if (value == null || value === "") return NaN;
+      const raw = String(value).trim();
+      const normalized = /^\\d{4}-\\d{2}-\\d{2}T/.test(raw) && !/(Z|[+-]\\d{2}:?\\d{2})$/i.test(raw)
+        ? raw + "Z"
+        : raw;
+      const parsed = Date.parse(normalized);
+      return Number.isFinite(parsed) ? parsed : NaN;
+    };
+    const serverDeadline = parseDeadline(data.expires_at);
+    const secondsLeft = Number(data.seconds_left);
     autoState.deadline = Number.isFinite(serverDeadline)
       ? serverDeadline
-      : Date.now() + Math.max(0, Number(data.seconds_left ?? 300)) * 1000;
+      : Date.now() + (Number.isFinite(secondsLeft) && secondsLeft > 0 ? secondsLeft : autoState.total) * 1000;
 
     bindCardTilt($("#atpStage"));
     $("#atpCopyAmount")?.addEventListener("click", async () => {
@@ -2575,10 +2585,17 @@ if (orderId != null) {
         renderAutoClosed(data, data.status);
         return;
       }
-      const serverDeadline = data.expires_at ? Date.parse(data.expires_at) : NaN;
-      autoState.deadline = Number.isFinite(serverDeadline)
-        ? serverDeadline
-        : Date.now() + Math.max(0, Number(data.seconds_left || 0)) * 1000;
+      const rawExpiry = data.expires_at == null ? "" : String(data.expires_at).trim();
+      const normalizedExpiry = /^\\d{4}-\\d{2}-\\d{2}T/.test(rawExpiry) && !/(Z|[+-]\\d{2}:?\\d{2})$/i.test(rawExpiry)
+        ? rawExpiry + "Z"
+        : rawExpiry;
+      const serverDeadline = rawExpiry ? Date.parse(normalizedExpiry) : NaN;
+      const secondsLeft = Number(data.seconds_left);
+      if (Number.isFinite(serverDeadline) && serverDeadline > Date.now()) {
+        autoState.deadline = serverDeadline;
+      } else if (!Number.isFinite(serverDeadline) && Number.isFinite(secondsLeft) && secondsLeft > 0) {
+        autoState.deadline = Date.now() + secondsLeft * 1000;
+      }
     } catch (_) {}
     if (session === autoState.session) {
       clearTimeout(autoState.poll);
