@@ -282,6 +282,31 @@ def create_topup(
                 "У тебя уже есть незавершённая заявка на пополнение"
             )
 
+        # The customer transfers a slightly adjusted amount so incoming
+        # payments can be matched to the exact top-up request. The wallet
+        # credit remains the originally requested amount_uzs.
+        transfer_amount = 0
+        for offset in range(1, 10):
+            candidate = amount_uzs - offset
+            if candidate <= 0:
+                continue
+            used = db.fetchone(
+                """
+                SELECT id FROM topups
+                WHERE transfer_amount_uzs = ?
+                  AND status = 'pending'
+                LIMIT 1
+                """,
+                (candidate,),
+            )
+            if used is None:
+                transfer_amount = candidate
+                break
+        if not transfer_amount:
+            raise PaymentError(
+                "Не удалось подобрать уникальную сумму. Попробуйте позже."
+            )
+
         timestamp = _now()
 
         cursor = db.execute(
@@ -289,16 +314,18 @@ def create_topup(
             INSERT INTO topups (
                 user_id,
                 amount_uzs,
+                transfer_amount_uzs,
                 status,
                 idempotency_key,
                 created_at,
                 updated_at
             )
-            VALUES (?, ?, 'pending', ?, ?, ?)
+            VALUES (?, ?, ?, 'pending', ?, ?, ?)
             """,
             (
                 user_id,
                 amount_uzs,
+                transfer_amount,
                 key,
                 timestamp,
                 timestamp,
