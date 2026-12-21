@@ -3003,13 +3003,17 @@ if (orderId != null) {
           ? requisites
           : JSON.stringify(requisites, null, 2);
         const rawCardNumber = String(result.card_number || "").trim();
-        const cardSource = rawCardNumber || requisitesText;
-        const cardMatch = cardSource.match(/(?:\d[\s-]*){16,19}/);
-        const extractedCardDigits = cardMatch
-          ? cardMatch[0].replace(/\D/g, "")
-          : rawCardNumber.replace(/\D/g, "");
-        const cardNumber = extractedCardDigits.length >= 16
-          ? (extractedCardDigits.slice(0, 19).match(/.{1,4}/g) || []).join(" ")
+        // Read the card number from the dedicated field first, then from requisites.
+        // Keep only digits for validation and explicitly group them for display.
+        const cardSources = [rawCardNumber, requisitesText].filter(Boolean);
+        const cardCandidates = cardSources.flatMap(source =>
+          (source.match(/\d(?:[\s-]*\d){15,18}/g) || [])
+            .map(candidate => candidate.replace(/\D/g, ""))
+            .filter(candidate => candidate.length >= 16 && candidate.length <= 19)
+        );
+        const extractedCardDigits = cardCandidates[0] || "";
+        const cardNumber = extractedCardDigits
+          ? extractedCardDigits.match(/.{1,4}/g).join(" ")
           : "";
         const cardType = String(result.card_type || "БАНКОВСКАЯ КАРТА").trim().toUpperCase();
         const recipientName = String(result.recipient_name || "").trim();
