@@ -2750,7 +2750,6 @@ if (orderId != null) {
         <button class="atp-paid-action" id="atpPaid" type="button" ${uniqueAmountValid ? "" : "disabled"}>Я оплатил</button>
         <div class="atp-invoice-links atp-compact-links">
           <button id="atpSupport" type="button">Поддержка</button>
-          <button id="atpOtherMethod" type="button">Другой способ</button>
           <button id="atpCancel" type="button">Отменить</button>
         </div>
       </div>
