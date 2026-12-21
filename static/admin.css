@@ -5,3 +5,5 @@
 @media(min-width:520px){.app{padding-top:26px}.hero h1{font-size:30px}}
 
 .receipt{display:block;width:100%;max-height:520px;object-fit:contain;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#09060f}
+
+.field-label{display:block;color:var(--muted);font-size:11px;margin-top:12px}.price-input{margin-top:6px}.toggle{display:flex;align-items:center;gap:8px;color:#ded4e8;font-size:12px;margin-top:12px}.toggle input{accent-color:#9b55ff;width:17px;height:17px}
