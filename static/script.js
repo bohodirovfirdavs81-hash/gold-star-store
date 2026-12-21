@@ -2436,33 +2436,51 @@ if (orderId != null) {
       return false;
     }
 
+    // Modern clipboard API (available in secure contexts).
     try {
-      if (navigator.clipboard && window.isSecureContext) {
+      if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
-      } else {
-        throw new Error("clipboard_api_unavailable");
+        hapticTap();
+        if (message) toast(message);
+        return true;
       }
-    } catch (_) {
-      const area = document.createElement("textarea");
-      area.value = text;
-      area.setAttribute("readonly", "");
-      area.setAttribute("aria-hidden", "true");
-      area.style.position = "fixed";
-      area.style.left = "-9999px";
-      area.style.top = "0";
-      area.style.opacity = "0";
-      area.style.fontSize = "16px";
-      document.body.appendChild(area);
-      area.focus();
-      area.select();
-      area.setSelectionRange(0, area.value.length);
-      let copied = false;
-      try { copied = document.execCommand("copy"); } catch (_) {}
-      area.remove();
-      if (!copied) {
-        toast("Не удалось скопировать. Выделите номер карты вручную.");
-        return false;
-      }
+    } catch (_) {}
+
+    // Telegram Android WebView fallback: select a real textarea and invoke copy
+    // synchronously while still inside the user's click gesture.
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.setAttribute("aria-hidden", "true");
+    area.setAttribute("tabindex", "-1");
+    area.style.cssText = [
+      "position:fixed",
+      "left:0",
+      "top:0",
+      "width:2px",
+      "height:2px",
+      "padding:0",
+      "margin:0",
+      "border:0",
+      "outline:0",
+      "boxShadow:none",
+      "background:transparent",
+      "color:transparent",
+      "fontSize:16px",
+      "opacity:0.01",
+      "zIndex:2147483647"
+    ].join(";");
+    document.body.appendChild(area);
+    area.focus({ preventScroll: true });
+    area.select();
+    area.setSelectionRange(0, area.value.length);
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch (_) {}
+    area.remove();
+
+    if (!copied) {
+      toast("Не удалось скопировать. Нажмите и удерживайте номер или сумму.");
+      return false;
     }
 
     hapticTap();
@@ -2787,12 +2805,20 @@ if (orderId != null) {
       : Date.now() + (Number.isFinite(secondsLeft) && secondsLeft > 0 ? secondsLeft : autoState.total) * 1000;
 
     bindCardTilt($("#atpStage"));
-    $("#atpCopyAmount")?.addEventListener("click", async () => {
-      await copyText(transferAmount, "");
-    });
-    $("#atpCopyCard")?.addEventListener("click", async () => {
-      await copyText(digitsOf(number), "");
-    });
+    const bindCopyButton = (selector, value) => {
+      const button = $(selector);
+      if (!button) return;
+      button.disabled = false;
+      button.removeAttribute("disabled");
+      button.style.pointerEvents = "auto";
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        void copyText(value, "");
+      }, { passive: false });
+    };
+    bindCopyButton("#atpCopyAmount", String(transferAmount));
+    bindCopyButton("#atpCopyCard", digitsOf(number));
     $("#atpSupport")?.addEventListener("click", () => {
       if (!SUPPORT_URL) return;
       if (tg?.openTelegramLink) tg.openTelegramLink(SUPPORT_URL);
