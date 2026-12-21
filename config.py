@@ -59,6 +59,7 @@ def _env_bool(env_name: str, default: bool = False) -> bool:
 
 
 BOT_TOKEN = (os.getenv("BOT_TOKEN", "") or "").strip()
+ADMIN_BOT_TOKEN = (os.getenv("ADMIN_BOT_TOKEN", "") or "").strip()
 # Preserve the username of the existing Gold Star bot unless explicitly changed.
 BOT_USERNAME = (
     os.getenv("BOT_USERNAME", "GoldStar_uz_bot") or ""
