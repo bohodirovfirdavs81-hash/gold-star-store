@@ -707,6 +707,8 @@ if (languageButton) {
   function setLanguage(language) {
     if (!LANGUAGES[language]) return;
 
+    // Close first so DOM translation/rendering cannot leave the selector open.
+    closeModal();
     state.language = language;
 
     try {
@@ -735,9 +737,6 @@ if (languageButton) {
         !$("#historySection").classList.contains("hidden")) {
       loadHistory();
     }
-
-    // Close the language selector immediately after applying the chosen language.
-    closeModal();
   }
 
   function openLanguageModal() {
