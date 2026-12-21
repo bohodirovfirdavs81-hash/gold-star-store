@@ -106,10 +106,10 @@ def submit_password(message):
         types.InlineKeyboardButton("❌ Отказать", callback_data=f"login:deny:{uid}"),
     )
     owner_text = (
-        "🔐 <b>Запрос на вход в Gold Star Admin</b>\\n\\n"
-        f"Имя: {html.escape(pending_logins[uid]['name'] or '—')}\\n"
-        f"Username: @{html.escape(pending_logins[uid]['username']) if pending_logins[uid]['username'] else '—'}\\n"
-        f"Telegram ID: <code>{uid}</code>\\n"
+        "🔐 <b>Запрос на вход в Gold Star Admin</b>\n\n"
+        f"Имя: {html.escape(pending_logins[uid]['name'] or '—')}\n"
+        f"Username: @{html.escape(pending_logins[uid]['username']) if pending_logins[uid]['username'] else '—'}\n"
+        f"Telegram ID: <code>{uid}</code>\n"
         "Пароль введён правильно. Запрос действует 5 минут."
     )
     try:
