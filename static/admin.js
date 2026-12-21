@@ -74,7 +74,7 @@
     }));
   }
   async function renderOrders() {
-    panel.innerHTML='<h2 class="section-title">Заказы</h2><div class="toolbar"><button class="filter" data-status="">Все</button><button class="filter" data-status="pending">Новые</button><button class="filter" data-status="processing">В работе</button><button class="filter" data-status="delivered">Выполнены</button></div><div class="list" id="items"><div class="loading">Загрузка…</div></div>';
+    panel.innerHTML='<h2 class="section-title">Заказы</h2><div class="toolbar"><button class="filter" data-status="">Все</button><button class="filter" data-status="pending">Новые</button><button class="filter" data-status="paid">Оплачены</button><button class="filter" data-status="processing">В работе</button><button class="filter" data-status="delivered">Выполнены</button></div><div class="list" id="items"><div class="loading">Загрузка…</div></div>';
     panel.querySelectorAll("[data-status]").forEach(b=>b.addEventListener("click",()=>loadOrders(b.dataset.status)));
     await loadOrders("");
   }
@@ -82,7 +82,7 @@
     const host=document.getElementById("items");host.innerHTML='<div class="loading">Загрузка…</div>';
     const rows=(await api("/admin/orders?limit=100")).filter(x=>!status || String(x.status||"")===status);
     if(!rows.length){host.innerHTML='<div class="empty">Заказов нет.</div>';return;}
-    host.innerHTML=rows.map(x=>'<article class="item"><div class="item-head"><strong>Заказ #'+x.id+'</strong><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="meta">Пользователь: '+x.user_id+'<br>Товар: '+esc(x.product_title||"—")+'<br>Получатель: '+esc(x.recipient||"—")+'<br>Сумма: '+money(x.total_price_uzs)+'<br>Дата: '+esc(x.created_at||"—")+'</div>'+(["pending","paid","processing"].includes(x.status)?'<div class="actions">'+(x.status!=="processing"?'<button class="btn primary" data-status="processing" data-id="'+x.id+'">В работу</button>':'')+'<button class="btn good" data-status="delivered" data-id="'+x.id+'">Выполнен</button><button class="btn danger" data-status="rejected" data-id="'+x.id+'">Отклонить / возврат</button></div>':'')+'</article>').join("");
+    host.innerHTML=rows.map(x=>'<article class="item"><div class="item-head"><strong>Заказ #'+x.id+'</strong><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="meta">Пользователь: '+x.user_id+'<br>Товар: '+esc(x.product_title||"—")+'<br>Получатель: '+esc(x.recipient||"—")+'<br>Сумма: '+money(x.total_price_uzs)+'<br>Дата: '+esc(x.created_at||"—")+'</div>'+(["pending","paid","processing"].includes(x.status)?'<div class="actions">'+(x.status!=="processing"?'<button class="btn primary" data-status="processing" data-id="'+x.id+'">В работу</button>':'')+((["paid","processing"].includes(x.status))?'<button class="btn good" data-status="delivered" data-id="'+x.id+'">Выполнен</button><button class="btn danger" data-status="rejected" data-id="'+x.id+'">Отклонить / возврат</button>':'')+'</div>':'')+'</article>').join("");
     host.querySelectorAll("[data-status][data-id]").forEach(b=>b.addEventListener("click",async()=>{
       const id=b.dataset.id,status=b.dataset.status;
       if(!confirm("Изменить заказ #"+id+" на «"+status+"»?"))return;
