@@ -217,6 +217,42 @@ def menu_callback(call):
         bot.send_message(call.message.chat.id, f"Не удалось открыть раздел: {html.escape(str(exc))}")
 
 
+
+@bot.callback_query_handler(func=lambda c: str(c.data or "").startswith("adm:"))
+def legacy_admin_callback(call):
+    if not guard(call):
+        return
+    parts = str(call.data or "").split(":")
+    if len(parts) != 4:
+        bot.answer_callback_query(call.id, "Некорректная команда", show_alert=True)
+        return
+    _, kind, action, raw_id = parts
+    try:
+        item_id = int(raw_id)
+        admin_id = int(call.from_user.id)
+        if kind == "topup" and action == "approve":
+            admin_service.approve_topup(admin_id, item_id)
+            bot.answer_callback_query(call.id, "Пополнение подтверждено")
+            bot.edit_message_caption("✅ Пополнение подтверждено.", call.message.chat.id, call.message.message_id)
+        elif kind == "topup" and action == "reject":
+            admin_service.reject_topup(admin_id, item_id)
+            bot.answer_callback_query(call.id, "Заявка отклонена")
+            bot.edit_message_caption("❌ Пополнение отклонено.", call.message.chat.id, call.message.message_id)
+        elif kind == "order" and action == "deliver":
+            admin_service.change_order_status(admin_id, item_id, "delivered", "Выдано через Gold Star Admin")
+            bot.answer_callback_query(call.id, "Заказ выполнен")
+            bot.edit_message_text("✅ Заказ выполнен.", call.message.chat.id, call.message.message_id)
+        elif kind == "order" and action == "cancel":
+            admin_service.change_order_status(admin_id, item_id, "rejected", "Возврат через Gold Star Admin")
+            bot.answer_callback_query(call.id, "Возврат выполнен")
+            bot.edit_message_text("↩️ Заказ отменён, возврат выполнен.", call.message.chat.id, call.message.message_id)
+        else:
+            bot.answer_callback_query(call.id, "Неизвестное действие", show_alert=True)
+    except Exception as exc:
+        logger.exception("Legacy admin action failed")
+        bot.answer_callback_query(call.id, str(exc)[:180], show_alert=True)
+
+
 @bot.callback_query_handler(func=lambda c: str(c.data or "").startswith("adm_action:"))
 def action_callback(call):
     if not guard(call):
