@@ -114,7 +114,7 @@ def get_stats(admin_id: int) -> dict[str, int]:
         """
         SELECT COUNT(*) AS total
         FROM wallet_orders
-        WHERE status IN ('pending', 'processing')
+        WHERE status IN ('pending', 'paid', 'processing')
         """
     )
 
