@@ -29,7 +29,7 @@
   document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
   function metric(label, value) { return '<div class="metric"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>'; }
   async function renderStats() {
-    const s = await api("/admin/stats");
+    const s = await api("/admin/dashboard");
     welcome.textContent = "Вы вошли в административный режим.";
     panel.innerHTML = '<h2 class="section-title">Обзор магазина</h2><div class="grid">'+
       metric("Пользователи",s.users)+metric("Активные товары",s.products)+
@@ -46,9 +46,9 @@
   async function loadTopups(status) {
     const host = document.getElementById("items");
     host.innerHTML = '<div class="loading">Загрузка…</div>';
-    const rows = await api("/admin/topups?status="+encodeURIComponent(status));
+    const rows = (await api("/admin/topups?limit=100")).filter(x => String(x.status || "").toLowerCase() === status);
     if (!rows.length) { host.innerHTML='<div class="empty">Заявок нет.</div>'; return; }
-    host.innerHTML = rows.map(x => '<article class="item"><div class="item-head"><strong>Пополнение #'+x.id+'</strong><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="meta">Пользователь: '+x.user_id+'<br>Сумма: '+money(x.amount_uzs)+'<br>Дата: '+esc(x.created_at||"—")+'<br>Чек: '+(x.has_receipt?'получен':'не приложен')+(x.receipt_note?'<br>Комментарий: '+esc(x.receipt_note):'')+'</div>'+(status==="pending"?'<div class="actions"><button class="btn good" data-action="approve" data-id="'+x.id+'" '+(!x.has_receipt?'disabled title="Нет чека"':'')+'>Подтвердить</button><button class="btn danger" data-action="reject" data-id="'+x.id+'">Отклонить</button></div>':'')+'</article>').join("");
+    host.innerHTML = rows.map(x => '<article class="item"><div class="item-head"><strong>Пополнение #'+x.id+'</strong><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="meta">Пользователь: '+x.user_id+'<br>Сумма: '+money(x.amount_uzs)+'<br>Дата: '+esc(x.created_at||"—")+'<br>Чек: '+(Boolean(x.receipt_file_id)?'получен':'не приложен')+(x.receipt_note?'<br>Комментарий: '+esc(x.receipt_note):'')+'</div>'+(status==="pending"?'<div class="actions"><button class="btn good" data-action="approve" data-id="'+x.id+'" '+(!x.has_receipt?'disabled title="Нет чека"':'')+'>Подтвердить</button><button class="btn danger" data-action="reject" data-id="'+x.id+'">Отклонить</button></div>':'')+'</article>').join("");
     host.querySelectorAll("[data-action]").forEach(b => b.addEventListener("click", async () => {
       const decision=b.dataset.action, id=b.dataset.id;
       if (!confirm((decision==="approve"?"Подтвердить":"Отклонить")+" пополнение #"+id+"?")) return;
@@ -64,14 +64,14 @@
   }
   async function loadOrders(status) {
     const host=document.getElementById("items");host.innerHTML='<div class="loading">Загрузка…</div>';
-    const rows=await api("/admin/orders"+(status?"?status="+encodeURIComponent(status):""));
+    const rows=(await api("/admin/orders?limit=100")).filter(x=>!status || String(x.status||"")===status);
     if(!rows.length){host.innerHTML='<div class="empty">Заказов нет.</div>';return;}
-    host.innerHTML=rows.map(x=>'<article class="item"><div class="item-head"><strong>Заказ #'+x.id+'</strong><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="meta">Пользователь: '+x.user_id+'<br>Товар: '+esc(x.product_title||"—")+'<br>Получатель: '+esc(x.recipient||"—")+'<br>Сумма: '+money(x.total_uzs)+'<br>Дата: '+esc(x.created_at||"—")+'</div>'+(["pending","processing"].includes(x.status)?'<div class="actions"><button class="btn primary" data-status="processing" data-id="'+x.id+'">В работу</button><button class="btn good" data-status="delivered" data-id="'+x.id+'">Выполнен</button><button class="btn danger" data-status="rejected" data-id="'+x.id+'">Отклонить / возврат</button></div>':'')+'</article>').join("");
+    host.innerHTML=rows.map(x=>'<article class="item"><div class="item-head"><strong>Заказ #'+x.id+'</strong><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="meta">Пользователь: '+x.user_id+'<br>Товар: '+esc(x.product_title||"—")+'<br>Получатель: '+esc(x.recipient||"—")+'<br>Сумма: '+money(x.total_price_uzs)+'<br>Дата: '+esc(x.created_at||"—")+'</div>'+(["pending","processing"].includes(x.status)?'<div class="actions"><button class="btn primary" data-status="processing" data-id="'+x.id+'">В работу</button><button class="btn good" data-status="delivered" data-id="'+x.id+'">Выполнен</button><button class="btn danger" data-status="rejected" data-id="'+x.id+'">Отклонить / возврат</button></div>':'')+'</article>').join("");
     host.querySelectorAll("[data-status][data-id]").forEach(b=>b.addEventListener("click",async()=>{
       const id=b.dataset.id,status=b.dataset.status;
       if(!confirm("Изменить заказ #"+id+" на «"+status+"»?"))return;
       b.disabled=true;
-      try{await api("/admin/orders/"+id+"/status",{method:"POST",body:{status}});message("Заказ #"+id+" обновлён.");await loadOrders(status==="processing"?"processing":"");}
+      try{await api("/admin/orders/"+id+"/change-status",{method:"POST",body:{status}});message("Заказ #"+id+" обновлён.");await loadOrders(status==="processing"?"processing":"");}
       catch(e){message(e.message);b.disabled=false;}
     }));
   }
@@ -81,7 +81,7 @@
       e.preventDefault();const id=document.getElementById("userId").value.trim(),host=document.getElementById("userResult");
       if(!/^\d+$/.test(id)){host.innerHTML='<div class="empty">Введите числовой Telegram ID.</div>';return;}
       host.innerHTML='<div class="loading">Поиск…</div>';
-      try{const u=await api("/admin/users/"+id);host.innerHTML='<article class="item"><strong>'+esc(u.first_name||"Пользователь")+'</strong><div class="meta">ID: '+u.id+'<br>Username: '+(u.username?'@'+esc(u.username):"—")+'<br>Баланс: '+money(u.balance_uzs)+'<br>Бонусы: '+money(u.bonus_uzs)+'</div></article>';}
+      try{const result=await api("/admin/users/"+id);const u=result.user;host.innerHTML='<article class="item"><strong>'+esc(u.first_name||"Пользователь")+'</strong><div class="meta">ID: '+u.telegram_id+'<br>Username: '+(u.username?'@'+esc(u.username):"—")+'<br>Баланс: '+money(u.balance_uzs)+'<br>Бонусы: '+money(u.bonus_uzs)+'</div></article>';}
       catch(err){host.innerHTML='<div class="empty">'+esc(err.message)+'</div>';}
     });
   }
