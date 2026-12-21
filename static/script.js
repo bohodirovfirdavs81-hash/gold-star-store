@@ -2431,21 +2431,43 @@ if (orderId != null) {
 
   async function copyText(value, message) {
     const text = String(value ?? "");
+    if (!text) {
+      toast("Нечего копировать.");
+      return false;
+    }
+
     try {
-      await navigator.clipboard.writeText(text);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error("clipboard_api_unavailable");
+      }
     } catch (_) {
       const area = document.createElement("textarea");
       area.value = text;
       area.setAttribute("readonly", "");
+      area.setAttribute("aria-hidden", "true");
       area.style.position = "fixed";
+      area.style.left = "-9999px";
+      area.style.top = "0";
       area.style.opacity = "0";
+      area.style.fontSize = "16px";
       document.body.appendChild(area);
+      area.focus();
       area.select();
-      try { document.execCommand("copy"); } catch (_) {}
+      area.setSelectionRange(0, area.value.length);
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch (_) {}
       area.remove();
+      if (!copied) {
+        toast("Не удалось скопировать. Выделите номер карты вручную.");
+        return false;
+      }
     }
+
     hapticTap();
     if (message) toast(message);
+    return true;
   }
 
   function autoLimits() {
@@ -2764,7 +2786,7 @@ if (orderId != null) {
       await copyText(transferAmount, "Сумма скопирована");
     });
     $("#atpCopyCard")?.addEventListener("click", async () => {
-      await copyText(digitsOf(number), "Номер карты скопирован");
+      await copyText(digitsOf(number), "");
     });
     $("#atpSupport")?.addEventListener("click", () => {
       if (!SUPPORT_URL) return;
