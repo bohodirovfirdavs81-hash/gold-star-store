@@ -2740,7 +2740,6 @@ if (orderId != null) {
           </div>
           <div class="atp-goldstar-card-footer">
             <div class="atp-goldstar-card-holder"><small>ВЛАДЕЛЕЦ КАРТЫ</small><strong>${escapeHTML(holder || "GOLD STAR")}</strong></div>
-            <div class="atp-goldstar-order-ref">АВТОПОПОЛНЕНИЕ №${escapeHTML(data.id)}</div>
           </div>
         </div>
 
