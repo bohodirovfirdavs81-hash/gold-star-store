@@ -49,7 +49,22 @@
     const rows = (await api("/admin/topups?limit=100")).filter(x => String(x.status || "").toLowerCase() === status);
     if (!rows.length) { host.innerHTML='<div class="empty">Заявок нет.</div>'; return; }
     host.innerHTML = rows.map(x => '<article class="item"><div class="item-head"><strong>Пополнение #'+x.id+'</strong><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="meta">Пользователь: '+x.user_id+'<br>Сумма: '+money(x.amount_uzs)+'<br>Дата: '+esc(x.created_at||"—")+'<br>Чек: '+(Boolean(x.receipt_file_id)?'получен':'не приложен')+(x.receipt_note?'<br>Комментарий: '+esc(x.receipt_note):'')+'</div>'+(status==="pending"?'<div class="actions">'+(x.receipt_file_id?'<button class="btn" data-receipt="'+x.id+'">Посмотреть чек</button>':'<span class="badge">Чек не приложен</span>')+'<button class="btn good" data-action="approve" data-id="'+x.id+'" '+(!x.receipt_file_id?'disabled title="Нет чека"':'')+'>Подтвердить</button><button class="btn danger" data-action="reject" data-id="'+x.id+'">Отклонить</button></div><div id="receipt-'+x.id+'"></div>':'')+'</article>').join("");
-    host.querySelectorAll("[data-receipt]").forEach(b => b.addEventListener("click", async () => { const id=b.dataset.receipt; b.disabled=true; try { const receipt=await api("/admin/topups/"+id+"/receipt"); document.getElementById("receipt-"+id).innerHTML='<img class="receipt" alt="Чек пополнения" src="'+esc(receipt.data_url)+'">'; } catch(e) { message(e.message); } finally { b.disabled=false; } }));
+    host.querySelectorAll("[data-receipt]").forEach(b => b.addEventListener("click", async () => {
+      const id = b.dataset.receipt;
+      const target = document.getElementById("receipt-" + id);
+      b.disabled = true;
+      try {
+        const receipt = await api("/admin/topups/" + id + "/receipt");
+        if (receipt.mime_type === "application/pdf") {
+          target.innerHTML = '<iframe class="receipt-pdf" title="PDF-чек" src="' + esc(receipt.data_url) + '"></iframe><a class="receipt-link" href="' + esc(receipt.data_url) + '" target="_blank" rel="noopener">Открыть PDF отдельно</a>';
+        } else if (String(receipt.mime_type || "").startsWith("image/")) {
+          target.innerHTML = '<img class="receipt" alt="Чек пополнения" src="' + esc(receipt.data_url) + '">';
+        } else {
+          throw new Error("Формат чека не поддерживается для просмотра.");
+        }
+      } catch(e) { message(e.message); }
+      finally { b.disabled = false; }
+    }));
     host.querySelectorAll("[data-action]").forEach(b => b.addEventListener("click", async () => {
       const decision=b.dataset.action, id=b.dataset.id;
       if (!confirm((decision==="approve"?"Подтвердить":"Отклонить")+" пополнение #"+id+"?")) return;
@@ -67,7 +82,7 @@
     const host=document.getElementById("items");host.innerHTML='<div class="loading">Загрузка…</div>';
     const rows=(await api("/admin/orders?limit=100")).filter(x=>!status || String(x.status||"")===status);
     if(!rows.length){host.innerHTML='<div class="empty">Заказов нет.</div>';return;}
-    host.innerHTML=rows.map(x=>'<article class="item"><div class="item-head"><strong>Заказ #'+x.id+'</strong><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="meta">Пользователь: '+x.user_id+'<br>Товар: '+esc(x.product_title||"—")+'<br>Получатель: '+esc(x.recipient||"—")+'<br>Сумма: '+money(x.total_price_uzs)+'<br>Дата: '+esc(x.created_at||"—")+'</div>'+(["pending","paid","processing"].includes(x.status)?'<div class="actions"><button class="btn primary" data-status="processing" data-id="'+x.id+'">В работу</button>'+(["paid","processing"].includes(x.status)?'<button class="btn good" data-status="delivered" data-id="'+x.id+'">Выполнен</button><button class="btn danger" data-status="rejected" data-id="'+x.id+'">Отклонить / возврат</button>':'')+'</div>':'')+'</article>').join("");
+    host.innerHTML=rows.map(x=>'<article class="item"><div class="item-head"><strong>Заказ #'+x.id+'</strong><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="meta">Пользователь: '+x.user_id+'<br>Товар: '+esc(x.product_title||"—")+'<br>Получатель: '+esc(x.recipient||"—")+'<br>Сумма: '+money(x.total_price_uzs)+'<br>Дата: '+esc(x.created_at||"—")+'</div>'+(["pending","paid","processing"].includes(x.status)?'<div class="actions">'+(x.status!=="processing"?'<button class="btn primary" data-status="processing" data-id="'+x.id+'">В работу</button>':'')+'<button class="btn good" data-status="delivered" data-id="'+x.id+'">Выполнен</button><button class="btn danger" data-status="rejected" data-id="'+x.id+'">Отклонить / возврат</button></div>':'')+'</article>').join("");
     host.querySelectorAll("[data-status][data-id]").forEach(b=>b.addEventListener("click",async()=>{
       const id=b.dataset.id,status=b.dataset.status;
       if(!confirm("Изменить заказ #"+id+" на «"+status+"»?"))return;
