@@ -736,8 +736,8 @@ if (languageButton) {
       loadHistory();
     }
 
-    // Keep the selector open so the chosen language is visibly marked.
-    openLanguageModal();
+    // Close the language selector immediately after applying the chosen language.
+    closeModal();
   }
 
   function openLanguageModal() {
