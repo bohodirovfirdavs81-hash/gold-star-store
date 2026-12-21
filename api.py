@@ -1817,3 +1817,138 @@ def internal_error(exc):
         "Внутренняя ошибка сервера",
         500,
             )
+
+# ---------------------------------------------------------------------------
+# Gold Star Admin Mini App API
+# All endpoints verify Telegram WebApp initData AND the server-side admin ID.
+# ---------------------------------------------------------------------------
+
+def require_admin_user(function):
+    @wraps(function)
+    @require_telegram_user
+    def wrapper(*args, **kwargs):
+        if not admin.is_admin(_user_id()):
+            return error("Доступ запрещён", 403)
+        return function(*args, **kwargs)
+    return wrapper
+
+
+@api.get("/admin/stats")
+@require_admin_user
+def admin_stats():
+    try:
+        return success(admin.get_stats(_user_id()))
+    except Exception:
+        logger.exception("Admin Mini App: stats failed")
+        return error("Не удалось загрузить статистику", 500)
+
+
+@api.get("/admin/topups")
+@require_admin_user
+def admin_topups():
+    status = (request.args.get("status") or "pending").strip().lower()
+    try:
+        rows = admin.get_topups(_user_id(), status=status, limit=50, offset=0)
+        items = []
+        for row in rows:
+            item = dict(row)
+            items.append({
+                "id": int(item.get("id") or 0),
+                "user_id": int(item.get("user_id") or 0),
+                "amount_uzs": int(item.get("amount_uzs") or 0),
+                "status": str(item.get("status") or ""),
+                "created_at": str(item.get("created_at") or ""),
+                "receipt_note": str(item.get("receipt_note") or ""),
+                "has_receipt": bool(item.get("receipt_file_id")),
+            })
+        return success(items)
+    except ValueError as exc:
+        return error(str(exc))
+    except Exception:
+        logger.exception("Admin Mini App: topups failed")
+        return error("Не удалось загрузить пополнения", 500)
+
+
+@api.post("/admin/topups/<int:topup_id>/decision")
+@require_admin_user
+def admin_topup_decision(topup_id):
+    data = _body()
+    decision = str(data.get("decision") or "").strip().lower()
+    comment = str(data.get("comment") or "").strip()[:500]
+    try:
+        if decision == "approve":
+            result = admin.approve_topup(_user_id(), topup_id, comment or "Подтверждено из Admin Mini App")
+        elif decision == "reject":
+            result = admin.reject_topup(_user_id(), topup_id, comment or "Отклонено из Admin Mini App")
+        else:
+            return error("Неизвестное действие")
+        return success(result, "Заявка обработана")
+    except (ValueError, PermissionError) as exc:
+        return error(str(exc), 409)
+    except Exception:
+        logger.exception("Admin Mini App: topup decision failed")
+        return error("Не удалось обработать заявку", 500)
+
+
+@api.get("/admin/orders")
+@require_admin_user
+def admin_orders():
+    status = (request.args.get("status") or "").strip().lower() or None
+    try:
+        rows = admin.get_orders(_user_id(), limit=50, offset=0, status=status)
+        items = []
+        for row in rows:
+            item = dict(row)
+            items.append({
+                "id": int(item.get("id") or 0),
+                "user_id": int(item.get("user_id") or 0),
+                "product_title": str(item.get("product_title") or item.get("title") or ""),
+                "recipient": str(item.get("recipient") or ""),
+                "total_uzs": int(item.get("total_uzs") or item.get("total_price_uzs") or 0),
+                "status": str(item.get("status") or ""),
+                "created_at": str(item.get("created_at") or ""),
+            })
+        return success(items)
+    except ValueError as exc:
+        return error(str(exc))
+    except Exception:
+        logger.exception("Admin Mini App: orders failed")
+        return error("Не удалось загрузить заказы", 500)
+
+
+@api.post("/admin/orders/<int:order_id>/status")
+@require_admin_user
+def admin_order_status(order_id):
+    data = _body()
+    status = str(data.get("status") or "").strip().lower()
+    comment = str(data.get("comment") or "").strip()[:500]
+    try:
+        result = admin.change_order_status(_user_id(), order_id, status, comment)
+        return success(result, "Статус заказа обновлён")
+    except (ValueError, PermissionError) as exc:
+        return error(str(exc), 409)
+    except Exception:
+        logger.exception("Admin Mini App: order status failed")
+        return error("Не удалось изменить заказ", 500)
+
+
+@api.get("/admin/users/<int:target_user_id>")
+@require_admin_user
+def admin_user_lookup(target_user_id):
+    try:
+        user = db.get_user(target_user_id)
+        if not user:
+            return error("Пользователь не найден", 404)
+        wallet = db.get_wallet(target_user_id) or {}
+        user = dict(user)
+        wallet = dict(wallet)
+        return success({
+            "id": int(target_user_id),
+            "first_name": str(user.get("first_name") or ""),
+            "username": str(user.get("username") or ""),
+            "balance_uzs": int(wallet.get("balance_uzs") or 0),
+            "bonus_uzs": int(wallet.get("bonus_uzs") or 0),
+        })
+    except Exception:
+        logger.exception("Admin Mini App: user lookup failed")
+        return error("Не удалось найти пользователя", 500)
