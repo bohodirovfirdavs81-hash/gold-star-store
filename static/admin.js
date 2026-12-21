@@ -1,0 +1,102 @@
+(() => {
+  "use strict";
+  const tg = window.Telegram?.WebApp;
+  const panel = document.getElementById("panel");
+  const notice = document.getElementById("notice");
+  const welcome = document.getElementById("welcome");
+  const state = { tab: "stats", initData: tg?.initData || "" };
+  if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#0b0713"); tg.setBackgroundColor("#0b0713"); } catch (_) {} }
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const money = value => new Intl.NumberFormat("ru-RU").format(Number(value || 0)) + " сум";
+  function message(text) { notice.textContent = text; notice.hidden = !text; }
+  async function api(path, options = {}) {
+    if (!state.initData) throw new Error("Откройте панель через Telegram, чтобы подтвердить вход.");
+    const response = await fetch("/api" + path, {
+      method: options.method || "GET",
+      headers: {"X-Telegram-Init-Data": state.initData, "Content-Type":"application/json"},
+      body: options.body ? JSON.stringify(options.body) : undefined
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) throw new Error(payload.error || "Ошибка запроса");
+    return payload.data;
+  }
+  function loading() { panel.innerHTML = '<div class="loading">Загрузка…</div>'; }
+  function setTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    render().catch(e => { message(e.message); panel.innerHTML = '<div class="empty">Не удалось загрузить данные.</div>'; });
+  }
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  function metric(label, value) { return '<div class="metric"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>'; }
+  async function renderStats() {
+    const s = await api("/admin/stats");
+    welcome.textContent = "Вы вошли в административный режим.";
+    panel.innerHTML = '<h2 class="section-title">Обзор магазина</h2><div class="grid">'+
+      metric("Пользователи",s.users)+metric("Активные товары",s.products)+
+      metric("Ожидают пополнения",s.pending_topups)+metric("Заказы в работе",s.pending_orders)+
+      metric("Выполненные заказы",s.paid_orders)+metric("Всего пополнено",money(s.approved_topups_uzs))+
+      metric("Баланс кошельков",money(s.wallet_balance_uzs))+metric("Бонусные балансы",money(s.wallet_bonus_uzs))+
+      '</div>';
+  }
+  async function renderTopups() {
+    panel.innerHTML = '<h2 class="section-title">Заявки на пополнение</h2><div class="toolbar"><button class="filter" data-status="pending">Ожидают</button><button class="filter" data-status="approved">Одобрены</button><button class="filter" data-status="rejected">Отклонены</button></div><div class="list" id="items"><div class="loading">Загрузка…</div></div>';
+    panel.querySelectorAll("[data-status]").forEach(b => b.addEventListener("click", () => loadTopups(b.dataset.status)));
+    await loadTopups("pending");
+  }
+  async function loadTopups(status) {
+    const host = document.getElementById("items");
+    host.innerHTML = '<div class="loading">Загрузка…</div>';
+    const rows = await api("/admin/topups?status="+encodeURIComponent(status));
+    if (!rows.length) { host.innerHTML='<div class="empty">Заявок нет.</div>'; return; }
+    host.innerHTML = rows.map(x => '<article class="item"><div class="item-head"><strong>Пополнение #'+x.id+'</strong><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="meta">Пользователь: '+x.user_id+'<br>Сумма: '+money(x.amount_uzs)+'<br>Дата: '+esc(x.created_at||"—")+'<br>Чек: '+(x.has_receipt?'получен':'не приложен')+(x.receipt_note?'<br>Комментарий: '+esc(x.receipt_note):'')+'</div>'+(status==="pending"?'<div class="actions"><button class="btn good" data-action="approve" data-id="'+x.id+'" '+(!x.has_receipt?'disabled title="Нет чека"':'')+'>Подтвердить</button><button class="btn danger" data-action="reject" data-id="'+x.id+'">Отклонить</button></div>':'')+'</article>').join("");
+    host.querySelectorAll("[data-action]").forEach(b => b.addEventListener("click", async () => {
+      const decision=b.dataset.action, id=b.dataset.id;
+      if (!confirm((decision==="approve"?"Подтвердить":"Отклонить")+" пополнение #"+id+"?")) return;
+      b.disabled=true;
+      try { await api("/admin/topups/"+id+"/decision",{method:"POST",body:{decision}}); message("Заявка #"+id+" обработана."); await loadTopups(status); }
+      catch(e){ message(e.message); b.disabled=false; }
+    }));
+  }
+  async function renderOrders() {
+    panel.innerHTML='<h2 class="section-title">Заказы</h2><div class="toolbar"><button class="filter" data-status="">Все</button><button class="filter" data-status="pending">Новые</button><button class="filter" data-status="processing">В работе</button><button class="filter" data-status="delivered">Выполнены</button></div><div class="list" id="items"><div class="loading">Загрузка…</div></div>';
+    panel.querySelectorAll("[data-status]").forEach(b=>b.addEventListener("click",()=>loadOrders(b.dataset.status)));
+    await loadOrders("");
+  }
+  async function loadOrders(status) {
+    const host=document.getElementById("items");host.innerHTML='<div class="loading">Загрузка…</div>';
+    const rows=await api("/admin/orders"+(status?"?status="+encodeURIComponent(status):""));
+    if(!rows.length){host.innerHTML='<div class="empty">Заказов нет.</div>';return;}
+    host.innerHTML=rows.map(x=>'<article class="item"><div class="item-head"><strong>Заказ #'+x.id+'</strong><span class="badge '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="meta">Пользователь: '+x.user_id+'<br>Товар: '+esc(x.product_title||"—")+'<br>Получатель: '+esc(x.recipient||"—")+'<br>Сумма: '+money(x.total_uzs)+'<br>Дата: '+esc(x.created_at||"—")+'</div>'+(["pending","processing"].includes(x.status)?'<div class="actions"><button class="btn primary" data-status="processing" data-id="'+x.id+'">В работу</button><button class="btn good" data-status="delivered" data-id="'+x.id+'">Выполнен</button><button class="btn danger" data-status="rejected" data-id="'+x.id+'">Отклонить / возврат</button></div>':'')+'</article>').join("");
+    host.querySelectorAll("[data-status][data-id]").forEach(b=>b.addEventListener("click",async()=>{
+      const id=b.dataset.id,status=b.dataset.status;
+      if(!confirm("Изменить заказ #"+id+" на «"+status+"»?"))return;
+      b.disabled=true;
+      try{await api("/admin/orders/"+id+"/status",{method:"POST",body:{status}});message("Заказ #"+id+" обновлён.");await loadOrders(status==="processing"?"processing":"");}
+      catch(e){message(e.message);b.disabled=false;}
+    }));
+  }
+  function renderUsers() {
+    panel.innerHTML='<h2 class="section-title">Поиск пользователя</h2><form class="searchrow" id="lookup"><input class="input" id="userId" inputmode="numeric" placeholder="Telegram ID" required><button class="btn primary">Найти</button></form><div id="userResult"></div>';
+    document.getElementById("lookup").addEventListener("submit",async e=>{
+      e.preventDefault();const id=document.getElementById("userId").value.trim(),host=document.getElementById("userResult");
+      if(!/^\d+$/.test(id)){host.innerHTML='<div class="empty">Введите числовой Telegram ID.</div>';return;}
+      host.innerHTML='<div class="loading">Поиск…</div>';
+      try{const u=await api("/admin/users/"+id);host.innerHTML='<article class="item"><strong>'+esc(u.first_name||"Пользователь")+'</strong><div class="meta">ID: '+u.id+'<br>Username: '+(u.username?'@'+esc(u.username):"—")+'<br>Баланс: '+money(u.balance_uzs)+'<br>Бонусы: '+money(u.bonus_uzs)+'</div></article>';}
+      catch(err){host.innerHTML='<div class="empty">'+esc(err.message)+'</div>';}
+    });
+  }
+  async function render() {
+    loading();message("");
+    if(state.tab==="stats") return renderStats();
+    if(state.tab==="topups") return renderTopups();
+    if(state.tab==="orders") return renderOrders();
+    renderUsers();
+  }
+  if (!state.initData) {
+    welcome.textContent="Панель доступна только при открытии из Telegram.";
+    panel.innerHTML='<div class="empty">Откройте Gold Star в Telegram и нажмите «Администратор». Не вводите здесь пароли или токены.</div>';
+  } else {
+    if(tg)tg.MainButton?.hide();
+    render().catch(e=>{welcome.textContent="Не удалось подтвердить права администратора.";message(e.message);panel.innerHTML='<div class="empty">Доступ не предоставлен. Проверьте Telegram ID в ADMIN_IDS.</div>';});
+  }
+})();
