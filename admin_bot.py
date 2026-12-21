@@ -1,4 +1,5 @@
 import html
+import hmac
 import logging
 import time
 
@@ -16,6 +17,14 @@ logging.basicConfig(
 )
 logger = logging.getLogger("goldstar.admin_bot")
 
+# Login approvals are intentionally kept in process memory. A restart clears
+# all sessions and pending requests, so users must authenticate again.
+LOGIN_TTL_SECONDS = 300
+MAX_PASSWORD_ATTEMPTS = 5
+login_sessions = set()
+pending_logins = {}
+password_attempts = {}
+
 if not config.ADMIN_BOT_TOKEN:
     raise RuntimeError("ADMIN_BOT_TOKEN не задан в настройках")
 
@@ -28,7 +37,140 @@ bot = telebot.TeleBot(
 
 
 def allowed(user_id):
-    return admin_service.is_admin(user_id)
+    uid = int(user_id or 0)
+    return (
+        uid == config.ADMIN_OWNER_ID
+        or (admin_service.is_admin(uid) and uid in login_sessions)
+    )
+
+
+def request_login(message):
+    uid = int(message.from_user.id)
+    if not admin_service.is_admin(uid):
+        bot.send_message(message.chat.id, "⛔ Ваш Telegram ID не добавлен в список ADMIN_IDS.")
+        return
+
+    if not config.ADMIN_OWNER_ID or config.ADMIN_OWNER_ID not in config.ADMIN_IDS:
+        bot.send_message(message.chat.id, "⚠️ Владелец не настроен правильно. Проверь ADMIN_OWNER_ID и ADMIN_IDS.")
+        logger.error("ADMIN_OWNER_ID must be included in ADMIN_IDS")
+        return
+
+    if not config.ADMIN_BOT_PASSWORD:
+        bot.send_message(message.chat.id, "⚠️ Не задан ADMIN_BOT_PASSWORD в EthioDeploy.")
+        return
+
+    bot.send_message(message.chat.id, "🔐 Введите пароль для запроса доступа к Gold Star Admin.")
+
+
+def submit_password(message):
+    uid = int(message.from_user.id)
+    now = time.time()
+    attempts, started = password_attempts.get(uid, (0, now))
+    if now - started > 600:
+        attempts, started = 0, now
+
+    # Remove the password message from the chat where Telegram permits it.
+    try:
+        bot.delete_message(message.chat.id, message.message_id)
+    except Exception:
+        pass
+
+    if not admin_service.is_admin(uid):
+        bot.send_message(message.chat.id, "⛔ Ваш Telegram ID не имеет права запрашивать доступ.")
+        return
+
+    if attempts >= MAX_PASSWORD_ATTEMPTS:
+        bot.send_message(message.chat.id, "⛔ Слишком много попыток. Попробуйте через 10 минут.")
+        return
+
+    if not hmac.compare_digest(str(message.text or "").strip(), config.ADMIN_BOT_PASSWORD):
+        password_attempts[uid] = (attempts + 1, started)
+        bot.send_message(message.chat.id, "❌ Неверный пароль. Попробуйте ещё раз командой /start.")
+        return
+
+    password_attempts.pop(uid, None)
+    expires_at = now + LOGIN_TTL_SECONDS
+    pending_logins[uid] = {
+        "chat_id": int(message.chat.id),
+        "expires_at": expires_at,
+        "username": str(message.from_user.username or ""),
+        "name": " ".join(x for x in [
+            str(message.from_user.first_name or ""),
+            str(message.from_user.last_name or ""),
+        ] if x).strip(),
+    }
+
+    markup = types.InlineKeyboardMarkup(row_width=2)
+    markup.row(
+        types.InlineKeyboardButton("✅ Принять вход", callback_data=f"login:approve:{uid}"),
+        types.InlineKeyboardButton("❌ Отказать", callback_data=f"login:deny:{uid}"),
+    )
+    owner_text = (
+        "🔐 <b>Запрос на вход в Gold Star Admin</b>\\n\\n"
+        f"Имя: {html.escape(pending_logins[uid]['name'] or '—')}\\n"
+        f"Username: @{html.escape(pending_logins[uid]['username']) if pending_logins[uid]['username'] else '—'}\\n"
+        f"Telegram ID: <code>{uid}</code>\\n"
+        "Пароль введён правильно. Запрос действует 5 минут."
+    )
+    try:
+        bot.send_message(config.ADMIN_OWNER_ID, owner_text, reply_markup=markup)
+    except Exception:
+        logger.exception("Не удалось отправить запрос владельцу")
+        pending_logins.pop(uid, None)
+        bot.send_message(message.chat.id, "⚠️ Не удалось отправить запрос владельцу. Попробуйте позже.")
+        return
+
+    bot.send_message(message.chat.id, "⏳ Пароль верный. Запрос отправлен владельцу. Дождитесь решения.")
+
+
+@bot.callback_query_handler(func=lambda c: str(c.data or "").startswith("login:"))
+def login_decision(call):
+    if int(call.from_user.id) != int(config.ADMIN_OWNER_ID or 0):
+        bot.answer_callback_query(call.id, "Только владелец может решать запросы.", show_alert=True)
+        return
+
+    parts = str(call.data or "").split(":")
+    if len(parts) != 3 or parts[1] not in {"approve", "deny"}:
+        bot.answer_callback_query(call.id, "Некорректный запрос.", show_alert=True)
+        return
+
+    try:
+        target_id = int(parts[2])
+    except ValueError:
+        bot.answer_callback_query(call.id, "Некорректный Telegram ID.", show_alert=True)
+        return
+
+    pending = pending_logins.get(target_id)
+    if not pending or pending["expires_at"] < time.time():
+        pending_logins.pop(target_id, None)
+        bot.answer_callback_query(call.id, "Запрос истёк или уже обработан.", show_alert=True)
+        try:
+            bot.edit_message_reply_markup(call.message.chat.id, call.message.message_id, reply_markup=None)
+        except Exception:
+            pass
+        return
+
+    pending_logins.pop(target_id, None)
+    if parts[1] == "approve":
+        login_sessions.add(target_id)
+        decision = "✅ Вход принят. Доступ к админ-панели открыт."
+        owner_result = f"✅ Запрос пользователя <code>{target_id}</code> принят."
+    else:
+        login_sessions.discard(target_id)
+        decision = "❌ Владелец отказал во входе."
+        owner_result = f"❌ Запрос пользователя <code>{target_id}</code> отклонён."
+
+    bot.answer_callback_query(call.id, "Решение сохранено.")
+    try:
+        bot.edit_message_text(owner_result, call.message.chat.id, call.message.message_id)
+    except Exception:
+        pass
+    try:
+        bot.send_message(pending["chat_id"], decision)
+        if parts[1] == "approve":
+            send_home(pending["chat_id"])
+    except Exception:
+        logger.exception("Не удалось уведомить пользователя о решении")
 
 
 def guard(message_or_call):
@@ -141,9 +283,27 @@ def show_orders(chat_id, admin_id):
 
 @bot.message_handler(commands=["start", "admin"])
 def start(message):
-    if not guard(message):
+    uid = int(message.from_user.id)
+    if allowed(uid):
+        send_home(message.chat.id)
         return
-    send_home(message.chat.id)
+    request_login(message)
+
+
+@bot.message_handler(commands=["logout"])
+def logout(message):
+    login_sessions.discard(int(message.from_user.id))
+    bot.send_message(message.chat.id, "Вы вышли из админ-панели. Для нового входа отправьте /start.")
+
+
+@bot.message_handler(
+    func=lambda m: bool(m.text)
+    and not str(m.text).startswith("/")
+    and admin_service.is_admin(m.from_user.id)
+    and int(m.from_user.id) not in login_sessions
+)
+def password_message(message):
+    submit_password(message)
 
 
 @bot.message_handler(commands=["stats"])
