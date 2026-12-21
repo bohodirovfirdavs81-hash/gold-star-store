@@ -5536,6 +5536,59 @@ body { font-size: 13px; }
  .atp-compact-invoice .atp-compact-amount-row .atp-compact-payment-main b{font-size:22px!important}
  .atp-compact-invoice .atp-compact-credit{padding:11px 12px!important}
 }
+
+/* Final alignment: amount label and value share one left edge; timer sits below credit panel. */
+.atp-compact-invoice .atp-compact-amount-row{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:12px!important;
+  min-height:82px!important;
+  padding:13px 14px!important;
+}
+.atp-compact-invoice .atp-compact-amount-row .atp-compact-payment-main{
+  display:flex!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  gap:5px!important;
+  text-align:left!important;
+}
+.atp-compact-invoice .atp-compact-amount-row .atp-compact-payment-main small{
+  display:block!important;
+  width:100%!important;
+  margin:0!important;
+  line-height:1.25!important;
+  text-align:left!important;
+}
+.atp-compact-invoice .atp-compact-amount-row .atp-compact-payment-main b{
+  display:block!important;
+  margin:0!important;
+  line-height:1.15!important;
+  text-align:left!important;
+}
+.atp-compact-invoice #atpTimer{
+  position:relative!important;
+  inset:auto!important;
+  display:flex!important;
+  width:100%!important;
+  min-height:52px!important;
+  margin:10px 0 12px!important;
+  padding:9px 12px!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  order:initial!important;
+  float:none!important;
+}
+@media(max-width:380px){
+  .atp-compact-invoice .atp-compact-amount-row{gap:9px!important;padding:11px 12px!important}
+  .atp-compact-invoice .atp-compact-amount-row .atp-compact-payment-main small{font-size:11px!important;line-height:1.2!important}
+  .atp-compact-invoice #atpTimer{margin-top:9px!important}
+}
+
 </style>
 
 </body>
