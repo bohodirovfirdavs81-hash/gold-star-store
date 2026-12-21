@@ -86,11 +86,30 @@
       catch(err){host.innerHTML='<div class="empty">'+esc(err.message)+'</div>';}
     });
   }
+
+  async function renderCatalog() {
+    panel.innerHTML='<h2 class="section-title">Каталог товаров</h2><div class="list" id="products"><div class="loading">Загрузка…</div></div>';
+    const products=await api("/admin/products");
+    const host=document.getElementById("products");
+    if(!products.length){host.innerHTML='<div class="empty">Товары не найдены.</div>';return;}
+    host.innerHTML=products.map(p=>'<article class="item"><div class="item-head"><strong>'+esc(p.title)+'</strong><span class="badge">'+esc(p.category_title||p.category_slug||"Каталог")+'</span></div><div class="meta">SKU: '+esc(p.sku||"—")+' · ID: '+p.id+'<br>Цена XTR: '+esc(p.price_xtr??"—")+'</div><label class="field-label">Цена в сумах<input class="input price-input" inputmode="numeric" type="number" min="0" max="1000000000" value="'+Number(p.price_uzs||0)+'" data-price="'+p.id+'"></label><label class="toggle"><input type="checkbox" data-active="'+p.id+'" '+(Number(p.active)===1?'checked':'')+'> Товар активен</label><div class="actions"><button class="btn primary" data-save-product="'+p.id+'">Сохранить</button></div></article>').join("");
+    host.querySelectorAll("[data-save-product]").forEach(b=>b.addEventListener("click",async()=>{
+      const id=b.dataset.saveProduct, price=host.querySelector('[data-price="'+id+'"]'), active=host.querySelector('[data-active="'+id+'"]');
+      const value=Number(price.value);
+      if(!Number.isInteger(value)||value<0||value>1000000000){message("Укажите корректную цену.");return;}
+      b.disabled=true;
+      try{await api("/admin/products/"+id,{method:"PATCH",body:{price_uzs:value,active:active.checked}});message("Товар #"+id+" обновлён.");}
+      catch(e){message(e.message);}
+      finally{b.disabled=false;}
+    }));
+  }
+
   async function render() {
     loading();message("");
     if(state.tab==="stats") return renderStats();
     if(state.tab==="topups") return renderTopups();
     if(state.tab==="orders") return renderOrders();
+    if(state.tab==="catalog") return renderCatalog();
     renderUsers();
   }
   if (!state.initData) {
