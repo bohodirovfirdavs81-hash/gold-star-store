@@ -2705,9 +2705,12 @@ if (orderId != null) {
 
     openModal(t("Автопополнение") + " #" + data.id, `
       <div class="atp-sheet atp-invoice">
-        ${cardFace("UZCARD", `
-          <div class="atp-invoice-card-number">${escapeHTML(number.replace(/(\d{4})(?=\d)/g, "$1 ").trim() || "Номер карты недоступен")}</div>
-          <div class="atp-invoice-card-holder">${escapeHTML(holder || "Firdavs B.")}</div>
+        ${cardFace(type, `
+          <div class="atp-invoice-card-number-row">
+            <div class="atp-invoice-card-number">${escapeHTML(number.replace(/(\d{4})(?=\d)/g, "$1 ").trim() || "Номер карты недоступен")}</div>
+            <button class="atp-copy-icon atp-card-copy" id="atpCopyCard" type="button" aria-label="Скопировать номер карты">▢</button>
+          </div>
+          <div class="atp-invoice-card-holder"><small>ВЛАДЕЛЕЦ КАРТЫ</small><b>${escapeHTML(holder || "Не указан")}</b></div>
         `)}
         <div class="atp-pay-grid">
           <div class="atp-pay-row atp-amount-row">
@@ -2715,7 +2718,7 @@ if (orderId != null) {
               <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b></div>
             <button class="atp-copy-icon atp-round-copy" id="atpCopyAmount" type="button" aria-label="Скопировать сумму">▢</button>
           </div>
-          ${amount % 1000 !== 0 ? `<p class="atp-warning">Переведите точную сумму ${money(transferAmount)} сум. Не округляйте её.</p>` : ""}
+          <p class="atp-warning">Переведите ровно ${money(transferAmount)} сум. Не округляйте сумму и не переводите сумму пополнения ${money(amount)} сум.</p>
 
           <div class="atp-credit-row"><small>НА БАЛАНС ПОСТУПИТ РОВНО</small>
             <b>${money(amount)} ${escapeHTML(t("сум"))}</b></div>
@@ -2735,6 +2738,11 @@ if (orderId != null) {
           </div>
         </div>
         <button class="atp-paid-action" id="atpPaid" type="button">Я оплатил</button>
+        <div class="atp-invoice-links">
+          <button id="atpSupport" type="button">Поддержка</button>
+          <button id="atpOtherMethod" type="button">Другой способ оплаты</button>
+          <button id="atpCancel" type="button">Отменить заявку</button>
+        </div>
         <p class="atp-receipt-warning">Поддельные чеки запрещены. За отправку поддельного чека аккаунт может быть заблокирован.</p>
       </div>
     `);
@@ -2767,6 +2775,28 @@ if (orderId != null) {
     });
     $("#atpCopyCard")?.addEventListener("click", async () => {
       await copyText(digitsOf(number), "Номер карты скопирован");
+    });
+    $("#atpSupport")?.addEventListener("click", () => {
+      if (SUPPORT_URL) window.open(SUPPORT_URL, "_blank");
+    });
+    $("#atpOtherMethod")?.addEventListener("click", () => {
+      clearInterval(autoState.timer);
+      clearTimeout(autoState.poll);
+      openTopup();
+    });
+    $("#atpCancel")?.addEventListener("click", async event => {
+      const button = event.currentTarget;
+      if (button.disabled) return;
+      button.disabled = true;
+      button.textContent = "Отменяем…";
+      try {
+        const result = await api("/auto-topups/" + encodeURIComponent(data.id) + "/cancel", { method: "POST" });
+        renderAutoClosed(result, result.status || "cancelled");
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = "Отменить заявку";
+        toast(error.message || "Не удалось отменить заявку");
+      }
     });
 
     const bar = $("#atpRingBar");
