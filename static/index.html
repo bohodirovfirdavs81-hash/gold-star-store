@@ -4665,6 +4665,20 @@ body { font-size: 13px; }
 }
 </style>
 </style>
+
+<style id="gold-star-payment-dimensions-v3">
+/* Keep the card compact and make the exact-amount panel visibly wider. */
+.atp-compact-invoice .atp-goldstar-card{width:100%!important;max-width:100%!important;aspect-ratio:2.05!important;min-height:0!important;max-height:none!important;margin-left:0!important;margin-right:0!important}
+.atp-compact-invoice .atp-compact-amount-row{width:calc(100% + 28px)!important;max-width:none!important;min-height:72px!important;height:auto!important;margin-left:-14px!important;margin-right:-14px!important;padding:9px 14px!important;box-sizing:border-box!important;border-radius:16px!important}
+.atp-compact-invoice .atp-compact-amount-row .atp-compact-payment-main small{font-size:10px!important;line-height:1.15!important}
+.atp-compact-invoice .atp-compact-amount-row .atp-compact-payment-main b{font-size:clamp(22px,5.5vw,27px)!important;line-height:1.12!important}
+.atp-compact-invoice .atp-compact-amount-row .atp-compact-copy{width:36px!important;height:36px!important;flex-basis:36px!important}
+.atp-compact-invoice .atp-inline-timer{padding:5px 7px!important;gap:5px!important}
+@media(max-width:390px){
+ .atp-compact-invoice .atp-goldstar-card{aspect-ratio:1.95!important}
+ .atp-compact-invoice .atp-compact-amount-row{width:calc(100% + 24px)!important;margin-left:-12px!important;margin-right:-12px!important;min-height:68px!important;padding:8px 11px!important}
+}
+</style>
 </head>
 <body>
   <div id="goldStarSplash" class="goldstar-splash" role="status" aria-live="polite" aria-label="Загрузка Gold Star">
