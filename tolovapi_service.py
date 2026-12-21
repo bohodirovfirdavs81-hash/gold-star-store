@@ -55,6 +55,7 @@ def init_tables():
         created_at TEXT NOT NULL, paid_at TEXT)""")
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_tolovapi_payment_id ON tolovapi_orders(payment_id) WHERE payment_id IS NOT NULL")
     db.execute("CREATE INDEX IF NOT EXISTS idx_tolovapi_user_status ON tolovapi_orders(user_id, status)")
+    db.execute("CREATE TABLE IF NOT EXISTS tolovapi_order_counter (id INTEGER PRIMARY KEY, last_value BIGINT NOT NULL)")
     # Receipt metadata is optional and added in-place for existing deployments.
     for column, definition in (("receipt_file_id", "TEXT"), ("receipt_kind", "TEXT"), ("receipt_at", "TEXT"), ("card_type", "TEXT"), ("card_holder", "TEXT")):
         try:
@@ -108,6 +109,37 @@ def _choose_transfer_amount(requested_amount):
             return candidate
     raise TolovApiError("Не удалось подобрать свободную уникальную сумму. Попробуйте ещё раз.", "amount_busy")
 
+def _next_order_id():
+    """Return a persistent sequential numeric reference beginning with 98."""
+    with db.transaction():
+        db.execute(
+            "INSERT INTO tolovapi_order_counter (id, last_value) VALUES (1, 0) "
+            "ON CONFLICT(id) DO NOTHING"
+        )
+        db.execute(
+            "UPDATE tolovapi_order_counter SET last_value = last_value + 1 WHERE id = 1"
+        )
+        row = db.fetchone(
+            "SELECT last_value FROM tolovapi_order_counter WHERE id = 1"
+        )
+        sequence = int(row["last_value"] or 0)
+        order_id = "98" + str(sequence).zfill(11)
+        # Protect against any legacy/reference collision without touching old orders.
+        while db.fetchone(
+            "SELECT order_id FROM tolovapi_orders WHERE order_id = ?",
+            (order_id,),
+        ):
+            db.execute(
+                "UPDATE tolovapi_order_counter SET last_value = last_value + 1 WHERE id = 1"
+            )
+            row = db.fetchone(
+                "SELECT last_value FROM tolovapi_order_counter WHERE id = 1"
+            )
+            sequence = int(row["last_value"] or 0)
+            order_id = "98" + str(sequence).zfill(11)
+        return order_id
+
+
 def create_order(user_id, requested_amount):
     init_tables()
     active = db.fetchone("SELECT * FROM tolovapi_orders WHERE user_id = ? AND status IN ('creating','pending') ORDER BY created_at DESC LIMIT 1", (int(user_id),))
@@ -116,7 +148,7 @@ def create_order(user_id, requested_amount):
         if active.get("status") == "creating":
             raise TolovApiError("Предыдущий запрос ещё проверяется. Не создавайте повторный платёж; обратитесь в поддержку, если заявка долго не появляется.", "creation_uncertain")
         return _public(active), True
-    oid = str(time.time_ns())
+    oid = _next_order_id()
     now = _now()
     transfer_amount = _choose_transfer_amount(requested_amount)
     db.execute(
