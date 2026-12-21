@@ -2382,9 +2382,13 @@ background: #fff;
   font-size:11px; font-weight:800;
 }
 .topup-requisites-card {
-  padding:16px; border-radius:17px; background:linear-gradient(145deg,#241832,#171020);
-  border:1px solid rgba(193,138,255,.24);
+  padding:22px; min-height:168px; border-radius:20px; background:linear-gradient(145deg,#2b1b3b,#171020);
+  border:1px solid rgba(193,138,255,.30); box-shadow:0 12px 28px rgba(0,0,0,.20);
 }
+.topup-card-heading { font-size:12px; }
+.topup-card-symbol { width:34px; height:34px; border-radius:11px; font-size:17px; }
+.topup-card-number { margin-top:20px; font-size:clamp(21px,5.6vw,27px); letter-spacing:1.2px; }
+.topup-recipient { margin-top:19px; padding-top:15px; font-size:12px; }
 .topup-card-heading { display:flex; align-items:center; gap:8px; color:#d6c4e8; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.7px; }
 .topup-card-symbol {
   display:grid; place-items:center; width:28px; height:28px; border-radius:9px;
@@ -5214,7 +5218,7 @@ body { font-size: 13px; }
       }, 30000);
     })();
   </script>
-  <script src="/static/script.js?v=63"></script>
+  <script src="/static/script.js?v=64"></script>
   <script>
     (() => {
       "use strict";

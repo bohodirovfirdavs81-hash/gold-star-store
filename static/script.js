@@ -2998,6 +2998,7 @@ if (orderId != null) {
 
         const topup = result.topup || result;
         const topupId = topup.id ?? topup.topup_id ?? "—";
+        const transferAmount = Number(topup.transfer_amount_uzs || amount);
         const requisites = result.requisites ?? result.payment_details ?? "";
         const requisitesText = typeof requisites === "string"
           ? requisites
@@ -3030,7 +3031,7 @@ if (orderId != null) {
               <span class="topup-step-label">ЗАЯВКА #${escapeHTML(topupId)}</span>
               <h4>Переведите точную сумму</h4>
               <div class="topup-value-row">
-                <div class="topup-total">${money(amount)} <span>сум</span></div>
+                <div class="topup-total">${money(transferAmount)} <span>сум</span></div>
                 <button class="topup-copy-amount" id="copyTopupAmount" type="button"><span aria-hidden="true">▢</span> Скопировать</button>
               </div>
             </div>
@@ -3094,7 +3095,7 @@ if (orderId != null) {
         }
 
         $("#copyTopupAmount")?.addEventListener("click", () => {
-          copyTopupValue(amount, "Сумма скопирована.");
+          copyTopupValue(transferAmount, "Сумма перевода скопирована.");
         });
 
         $("#copyTopupCard")?.addEventListener("click", () => {
