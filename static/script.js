@@ -2768,7 +2768,7 @@ if (orderId != null) {
 
     bindCardTilt($("#atpStage"));
     $("#atpCopyAmount")?.addEventListener("click", async () => {
-      await copyText(transferAmount, "Сумма скопирована");
+      await copyText(transferAmount, "");
     });
     $("#atpCopyCard")?.addEventListener("click", async () => {
       await copyText(digitsOf(number), "");
