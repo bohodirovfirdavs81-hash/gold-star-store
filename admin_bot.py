@@ -1,3 +1,4 @@
+import html
 import logging
 import time
 
@@ -125,8 +126,8 @@ def show_orders(chat_id, admin_id):
         text = (
             f"<b>Заказ #{int(row['id'])}</b>\n"
             f"Пользователь: <code>{int(row['user_id'])}</code>\n"
-            f"Товар: {telebot.util.escape(str(row.get('product_title') or '—'))}\n"
-            f"Получатель: {telebot.util.escape(str(row.get('recipient') or '—'))}\n"
+            f"Товар: {html.escape(str(row.get('product_title') or '—'))}\n"
+            f"Получатель: {html.escape(str(row.get('recipient') or '—'))}\n"
             f"Сумма: <b>{total:,} сум</b>\n"
             f"Статус: {row['status']}"
         ).replace(",", " ")
@@ -186,8 +187,8 @@ def user_lookup(message):
         message.chat.id,
         "<b>👤 Пользователь</b>\n"
         f"ID: <code>{user_id}</code>\n"
-        f"Имя: {telebot.util.escape(str(user.get('first_name') or '—'))}\n"
-        f"Username: @{telebot.util.escape(username) if username else '—'}\n"
+        f"Имя: {html.escape(str(user.get('first_name') or '—'))}\n"
+        f"Username: @{html.escape(username) if username else '—'}\n"
         f"Баланс: <b>{balance:,} сум</b>\n"
         f"Бонусы: <b>{bonus:,} сум</b>".replace(",", " "),
     )
@@ -213,7 +214,7 @@ def menu_callback(call):
             )
     except Exception as exc:
         logger.exception("Admin menu error")
-        bot.send_message(call.message.chat.id, f"Не удалось открыть раздел: {telebot.util.escape(str(exc))}")
+        bot.send_message(call.message.chat.id, f"Не удалось открыть раздел: {html.escape(str(exc))}")
 
 
 @bot.callback_query_handler(func=lambda c: str(c.data or "").startswith("adm_action:"))
