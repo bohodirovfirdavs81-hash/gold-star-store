@@ -510,7 +510,7 @@ def change_order_status(
                 SET status = 'processing',
                     updated_at = ?
                 WHERE id = ?
-                  AND status IN ('pending', 'processing')
+                  AND status IN ('pending', 'paid', 'processing')
                 """,
                 (db.now(), order_id),
             )
