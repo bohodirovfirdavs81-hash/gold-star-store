@@ -2471,7 +2471,7 @@ if (orderId != null) {
     const parseDeadline = value => {
       if (value == null || value === "") return NaN;
       const raw = String(value).trim();
-      const normalized = /^\\d{4}-\\d{2}-\\d{2}T/.test(raw) && !/(Z|[+-]\\d{2}:?\\d{2})$/i.test(raw)
+      const normalized = /^\d{4}-\d{2}-\d{2}T/.test(raw) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(raw)
         ? raw + "Z"
         : raw;
       const parsed = Date.parse(normalized);
@@ -2586,7 +2586,7 @@ if (orderId != null) {
         return;
       }
       const rawExpiry = data.expires_at == null ? "" : String(data.expires_at).trim();
-      const normalizedExpiry = /^\\d{4}-\\d{2}-\\d{2}T/.test(rawExpiry) && !/(Z|[+-]\\d{2}:?\\d{2})$/i.test(rawExpiry)
+      const normalizedExpiry = /^\d{4}-\d{2}-\d{2}T/.test(rawExpiry) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(rawExpiry)
         ? rawExpiry + "Z"
         : rawExpiry;
       const serverDeadline = rawExpiry ? Date.parse(normalizedExpiry) : NaN;
