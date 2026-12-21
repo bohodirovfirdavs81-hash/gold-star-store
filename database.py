@@ -807,6 +807,7 @@ def init_db() -> None:
             ("updated_at", "TEXT"),
             ("confirmed_at", "TEXT"),
             ("receipt_deadline_at", "TEXT"),
+            ("transfer_amount_uzs", "INTEGER NOT NULL DEFAULT 0"),
         ],
         "wallet_orders": [
             ("user_id", "INTEGER"),
