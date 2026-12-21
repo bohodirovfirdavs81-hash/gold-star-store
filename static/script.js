@@ -2719,7 +2719,7 @@ if (orderId != null) {
       <div class="atp-sheet atp-invoice atp-compact-invoice">
         <div class="atp-compact-payment-row">
           <div class="atp-compact-payment-main">
-            <small>1. РОВНО ЭТУ СУММУ</small>
+            <small>1. Ровно эту сумму</small>
             <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b>
           </div>
           <button class="atp-compact-copy" id="atpCopyAmount" type="button" aria-label="Скопировать сумму"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.8"/></svg></button>
@@ -2727,13 +2727,25 @@ if (orderId != null) {
         ${uniqueAmountValid ? `<p class="atp-compact-warning">Не округляйте до ${money(amount)} сум!</p>` : `<p class="atp-compact-warning">Не удалось получить точную сумму перевода. Обратитесь в поддержку.</p>`}
         <div class="atp-compact-payment-row atp-compact-card-row">
           <div class="atp-compact-payment-main">
-            <small>2. ПЕРЕВЕДИТЕ НА КАРТУ · ${escapeHTML(holder || "GOLD STAR")}</small>
+            <small>2. Переведите на карту</small>
             <b class="atp-compact-card-number">${escapeHTML(number.replace(/(\\d{4})(?=\\d)/g, "$1 ").trim() || "Номер карты недоступен")}</b>
+            <span class="atp-compact-card-holder-label">ПОЛУЧАТЕЛЬ</span>
+            <strong class="atp-compact-card-holder">${escapeHTML(holder || "GOLD STAR")}</strong>
             <span class="atp-compact-card-type">GOLD STAR · ${escapeHTML(type)}</span>
           </div>
-          <button class="atp-compact-copy" id="atpCopyCard" type="button" aria-label="Скопировать номер карты"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.8"/></svg></button>
         </div>
         <div class="atp-compact-credit">На баланс придёт ${money(amount)} сум</div>
+        <div class="atp-timer atp-compact-timer" id="atpTimer">
+          <svg class="atp-ring" viewBox="0 0 64 64" aria-hidden="true">
+            <circle class="track" cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="5"/>
+            <circle class="bar" id="atpRingBar" cx="32" cy="32" r="28" fill="none" stroke="#43d18b" stroke-width="5" stroke-linecap="round" transform="rotate(-90 32 32)" stroke-dasharray="${circle}" stroke-dashoffset="0"/>
+          </svg>
+          <div class="atp-compact-timer-copy">
+            <strong>Ожидаем перевод</strong>
+            <b class="atp-clock" id="atpClock">05:00</b>
+            <small>Переведите точную сумму в течение пяти минут. Поступление проверяется автоматически.</small>
+          </div>
+        </div>
         <p class="atp-compact-description">После перевода нажмите «Я оплатил». Если деньги не поступят автоматически, отправьте чек в Telegram.</p>
         <button class="atp-paid-action" id="atpPaid" type="button" ${uniqueAmountValid ? "" : "disabled"}>Я оплатил</button>
         <div class="atp-invoice-links atp-compact-links">
@@ -2770,18 +2782,10 @@ if (orderId != null) {
     $("#atpCopyAmount")?.addEventListener("click", async () => {
       await copyText(transferAmount, "");
     });
-    $("#atpCopyCard")?.addEventListener("click", async () => {
-      await copyText(digitsOf(number), "");
-    });
     $("#atpSupport")?.addEventListener("click", () => {
       if (!SUPPORT_URL) return;
       if (tg?.openTelegramLink) tg.openTelegramLink(SUPPORT_URL);
       else window.open(SUPPORT_URL, "_blank");
-    });
-    $("#atpOtherMethod")?.addEventListener("click", () => {
-      clearInterval(autoState.timer);
-      clearTimeout(autoState.poll);
-      openTopup();
     });
     $("#atpCancel")?.addEventListener("click", async event => {
       const button = event.currentTarget;
