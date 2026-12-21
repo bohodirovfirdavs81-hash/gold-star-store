@@ -3009,7 +3009,7 @@ if (orderId != null) {
           ? cardMatch[0].replace(/\D/g, "")
           : rawCardNumber.replace(/\D/g, "");
         const cardNumber = extractedCardDigits.length >= 16
-          ? extractedCardDigits.slice(0, 19).replace(/(\d{4})(?=\d)/g, "$1 ").trim()
+          ? (extractedCardDigits.slice(0, 19).match(/.{1,4}/g) || []).join(" ")
           : "";
         const cardType = String(result.card_type || "БАНКОВСКАЯ КАРТА").trim().toUpperCase();
         const recipientName = String(result.recipient_name || "").trim();
