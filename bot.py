@@ -324,6 +324,9 @@ def main_keyboard(user_id=None):
     markup = types.InlineKeyboardMarkup(row_width=2)
     if config.WEBAPP_URL:
         markup.row(types.InlineKeyboardButton(text=labels["shop"], web_app=types.WebAppInfo(url=config.WEBAPP_URL)))
+    if user_id and int(user_id) in config.ADMIN_IDS and config.WEBAPP_URL:
+        admin_url = config.WEBAPP_URL.rstrip("/") + "/admin"
+        markup.row(types.InlineKeyboardButton(text="🛡 Администратор", web_app=types.WebAppInfo(url=admin_url)))
     markup.row(types.InlineKeyboardButton(text=labels["topup"], callback_data="menu:topup"))
     markup.row(types.InlineKeyboardButton(text=labels["bonuses"], callback_data="menu:bonuses"))
     markup.row(types.InlineKeyboardButton(text=labels["profile"], callback_data="menu:profile"))
