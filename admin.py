@@ -7,6 +7,17 @@ import payments
 import shop
 from utils import bot, h, uzs
 
+try:
+    import telebot
+    ADMIN_NOTIFICATION_BOT = (
+        telebot.TeleBot(config.ADMIN_BOT_TOKEN, parse_mode="HTML")
+        if config.ADMIN_BOT_TOKEN else bot
+    )
+except Exception:
+    logger = logging.getLogger(__name__)
+    logger.exception("Не удалось создать клиент уведомлений админ-бота")
+    ADMIN_NOTIFICATION_BOT = bot
+
 logger = logging.getLogger(__name__)
 
 
@@ -50,7 +61,7 @@ def _row_dict(row):
 def _send_admin_message(text: str, markup=None) -> None:
     for admin_id in config.ADMIN_IDS:
         try:
-            bot.send_message(
+            ADMIN_NOTIFICATION_BOT.send_message(
                 int(admin_id),
                 text,
                 reply_markup=markup,
@@ -367,7 +378,7 @@ def send_topup_to_admins(topup_id: int) -> None:
     for admin_id in config.ADMIN_IDS:
         try:
             if receipt:
-                bot.send_photo(
+                ADMIN_NOTIFICATION_BOT.send_photo(
                     int(admin_id),
                     receipt,
                     caption=text,
@@ -375,7 +386,7 @@ def send_topup_to_admins(topup_id: int) -> None:
                     parse_mode="HTML",
                 )
             else:
-                bot.send_message(
+                ADMIN_NOTIFICATION_BOT.send_message(
                     int(admin_id),
                     text,
                     parse_mode="HTML",
