@@ -2702,7 +2702,8 @@ if (orderId != null) {
     const number = String(data.card_number || "");
     const holder = String(data.card_holder || "");
     const amount = Number(data.amount_uzs || 0);
-    const transferAmount = Number(data.transfer_amount_uzs || 0);\n    const uniqueAmountValid = data.unique_amount_valid !== false && transferAmount > 0 && transferAmount < amount;
+    const transferAmount = Number(data.transfer_amount_uzs || 0);
+    const uniqueAmountValid = data.unique_amount_valid !== false && transferAmount > 0 && transferAmount < amount;
     const circle = 2 * Math.PI * 28;
 
     openModal(t("Автопополнение") + " #" + data.id, `
