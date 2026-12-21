@@ -1,6 +1,7 @@
 """TolovAPI integration. Credentials are read only from environment variables."""
 import logging
 import os
+import secrets
 import time
 from datetime import datetime, timezone
 
@@ -55,7 +56,7 @@ def init_tables():
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_tolovapi_payment_id ON tolovapi_orders(payment_id) WHERE payment_id IS NOT NULL")
     db.execute("CREATE INDEX IF NOT EXISTS idx_tolovapi_user_status ON tolovapi_orders(user_id, status)")
     # Receipt metadata is optional and added in-place for existing deployments.
-    for column, definition in (("receipt_file_id", "TEXT"), ("receipt_kind", "TEXT"), ("receipt_at", "TEXT")):
+    for column, definition in (("receipt_file_id", "TEXT"), ("receipt_kind", "TEXT"), ("receipt_at", "TEXT"), ("card_type", "TEXT"), ("card_holder", "TEXT")):
         try:
             db.execute(f"ALTER TABLE tolovapi_orders ADD COLUMN {column} {definition}")
         except Exception:
@@ -73,10 +74,37 @@ def _public(row):
     return {"id": str(row["order_id"]),
             "amount_uzs": int(row["requested_amount_uzs"]),
             "transfer_amount_uzs": int(row["transfer_amount_uzs"]),
-            "card_type": "BANK", "card_number": str(row.get("card_number") or ""),
-            "card_holder": "Firdavs B.", "status": row["status"], "created_at": row["created_at"],
+            "card_type": str(row.get("card_type") or _detect_card_type(row.get("card_number")) or "BANK"),
+            "card_number": str(row.get("card_number") or ""),
+            "card_holder": str(row.get("card_holder") or ""), "status": row["status"], "created_at": row["created_at"],
             "expires_at": expires, "paid_at": row.get("paid_at"), "seconds_left": left,
             "window_sec": WINDOW_SEC}
+
+def _detect_card_type(number):
+    digits = "".join(ch for ch in str(number or "") if ch.isdigit())
+    if digits.startswith("9860"):
+        return "HUMO"
+    if digits.startswith(("8600", "5614", "6262")):
+        return "UZCARD"
+    return ""
+
+
+def _choose_transfer_amount(requested_amount):
+    """Choose a unique active transfer amount strictly below the wallet credit."""
+    requested_amount = int(requested_amount)
+    if requested_amount < 2:
+        raise TolovApiError("Сумма слишком мала для уникального перевода.", "invalid_amount")
+    candidates = list(range(max(1, requested_amount - 99), requested_amount))
+    secrets.SystemRandom().shuffle(candidates)
+    for candidate in candidates:
+        taken = db.fetchone(
+            "SELECT order_id FROM tolovapi_orders WHERE transfer_amount_uzs=? "
+            "AND status IN ('creating','pending') LIMIT 1",
+            (candidate,),
+        )
+        if not taken:
+            return candidate
+    raise TolovApiError("Не удалось подобрать свободную уникальную сумму. Попробуйте ещё раз.", "amount_busy")
 
 def create_order(user_id, requested_amount):
     init_tables()
@@ -88,23 +116,36 @@ def create_order(user_id, requested_amount):
         return _public(active), True
     oid = str(time.time_ns())
     now = _now()
-    db.execute("INSERT INTO tolovapi_orders (order_id,user_id,requested_amount_uzs,transfer_amount_uzs,status,created_at) VALUES (?,?,?,?, 'creating', ?)", (oid,int(user_id),int(requested_amount),int(requested_amount),now))
-    # The transfer amount is intentionally 2 UZS below the wallet credit.
-    # The requested amount remains the exact amount credited after verification.
-    transfer_amount = int(requested_amount) - 2
-    if transfer_amount <= 0:
-        db.execute("UPDATE tolovapi_orders SET status='failed' WHERE order_id=?", (oid,))
-        raise TolovApiError("Сумма слишком мала для создания уникального перевода.", "invalid_amount")
-    try:
-        result = _request("payment/create", {"order_id": oid, "amount": transfer_amount})
-    except TolovApiError as exc:
-        if exc.error_code == "amount_busy":
-            db.execute("UPDATE tolovapi_orders SET status='amount_busy' WHERE order_id=?", (oid,))
-        elif exc.error_code != "network_error":
-            db.execute("UPDATE tolovapi_orders SET status='failed' WHERE order_id=?", (oid,))
-        # Network timeout is intentionally left in creating: do not duplicate an uncertain provider request.
-        raise
-    data = result.get("data") if isinstance(result.get("data"), dict) else result
+    transfer_amount = _choose_transfer_amount(requested_amount)
+    db.execute(
+        "INSERT INTO tolovapi_orders (order_id,user_id,requested_amount_uzs,transfer_amount_uzs,status,created_at) "
+        "VALUES (?,?,?,?, 'creating', ?)",
+        (oid, int(user_id), int(requested_amount), transfer_amount, now),
+    )
+    # Retry only explicit provider amount collisions; never retry uncertain network failures.
+    data = None
+    last_busy = None
+    for _attempt in range(12):
+        try:
+            result = _request("payment/create", {"order_id": oid, "amount": transfer_amount})
+            data = result.get("data") if isinstance(result.get("data"), dict) else result
+            break
+        except TolovApiError as exc:
+            if exc.error_code != "amount_busy":
+                if exc.error_code != "network_error":
+                    db.execute("UPDATE tolovapi_orders SET status='failed' WHERE order_id=?", (oid,))
+                # Network timeout remains creating to prevent duplicate provider payments.
+                raise
+            last_busy = exc
+            try:
+                transfer_amount = _choose_transfer_amount(requested_amount)
+            except TolovApiError:
+                db.execute("UPDATE tolovapi_orders SET status='amount_busy' WHERE order_id=?", (oid,))
+                raise
+            db.execute("UPDATE tolovapi_orders SET transfer_amount_uzs=? WHERE order_id=? AND status='creating'", (transfer_amount, oid))
+    if data is None:
+        db.execute("UPDATE tolovapi_orders SET status='amount_busy' WHERE order_id=?", (oid,))
+        raise last_busy or TolovApiError("Не удалось подобрать уникальную сумму перевода.", "amount_busy")
     payment_id = data.get("payment_id")
     amount = data.get("amount")
     card = data.get("card_number")
@@ -116,8 +157,10 @@ def create_order(user_id, requested_amount):
         db.execute("UPDATE tolovapi_orders SET status='failed' WHERE order_id=?", (oid,))
         raise TolovApiError("TolovAPI вернул другую сумму перевода. Заявка не создана; обратитесь в поддержку.", "invalid_amount")
     expiry = data.get("expires_at") or datetime.fromtimestamp(time.time() + WINDOW_SEC, timezone.utc).isoformat(timespec="seconds")
-    db.execute("UPDATE tolovapi_orders SET transfer_amount_uzs=?,payment_id=?,card_number=?,card_last4=?,expires_at=?,status='pending' WHERE order_id=? AND status='creating'",
-        (amount,str(payment_id),str(card),str(card)[-4:],str(expiry),oid))
+    card_type = str(data.get("card_type") or data.get("card_brand") or _detect_card_type(card) or "").upper()
+    card_holder = str(data.get("card_holder") or data.get("holder") or "").strip()[:64]
+    db.execute("UPDATE tolovapi_orders SET transfer_amount_uzs=?,payment_id=?,card_number=?,card_last4=?,card_type=?,card_holder=?,expires_at=?,status='pending' WHERE order_id=? AND status='creating'",
+        (amount,str(payment_id),str(card),str(card)[-4:],card_type,card_holder,str(expiry),oid))
     row = db.fetchone("SELECT * FROM tolovapi_orders WHERE order_id=?", (oid,))
     return _public(dict(row)), False
 
