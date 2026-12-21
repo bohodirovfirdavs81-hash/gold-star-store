@@ -76,7 +76,9 @@ def _public(row):
             "transfer_amount_uzs": int(row["transfer_amount_uzs"]),
             "card_type": str(row.get("card_type") or _detect_card_type(row.get("card_number")) or "BANK"),
             "card_number": str(row.get("card_number") or ""),
-            "card_holder": str(row.get("card_holder") or getattr(config, "AUTO_CARD_HOLDER", "") or ""),\n            "unique_amount_valid": int(row["transfer_amount_uzs"]) < int(row["requested_amount_uzs"]),\n            "status": row["status"], "created_at": row["created_at"],
+            "card_holder": str(row.get("card_holder") or getattr(config, "AUTO_CARD_HOLDER", "") or ""),
+            "unique_amount_valid": int(row["transfer_amount_uzs"]) < int(row["requested_amount_uzs"]),
+            "status": row["status"], "created_at": row["created_at"],
             "expires_at": expires, "paid_at": row.get("paid_at"), "seconds_left": left,
             "window_sec": WINDOW_SEC}
 
