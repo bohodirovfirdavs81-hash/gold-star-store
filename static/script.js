@@ -2733,6 +2733,7 @@ if (orderId != null) {
             <strong class="atp-compact-card-holder">${escapeHTML(holder || "GOLD STAR")}</strong>
             <span class="atp-compact-card-type">GOLD STAR · ${escapeHTML(type)}</span>
           </div>
+          <button class="atp-compact-copy" id="atpCopyCard" type="button" aria-label="Скопировать номер карты"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.8"/></svg></button>
         </div>
         <div class="atp-compact-credit">На баланс придёт ${money(amount)} сум</div>
         <div class="atp-timer atp-compact-timer" id="atpTimer">
@@ -2780,6 +2781,9 @@ if (orderId != null) {
     bindCardTilt($("#atpStage"));
     $("#atpCopyAmount")?.addEventListener("click", async () => {
       await copyText(transferAmount, "");
+    });
+    $("#atpCopyCard")?.addEventListener("click", async () => {
+      await copyText(digitsOf(number), "");
     });
     $("#atpSupport")?.addEventListener("click", () => {
       if (!SUPPORT_URL) return;
