@@ -28,7 +28,7 @@
     language: "ru"
   };
 
-  const autoState = { session: 0, timer: 0, poll: 0, deadline: 0, total: 240, id: null, config: null, pending: null };
+  const autoState = { session: 0, poll: 0, id: null, config: null, pending: null };
 
   const LANGUAGES = {
     ru: { name: "Русский", flag: "🇷🇺", short: "RU" },
@@ -2414,9 +2414,7 @@ if (orderId != null) {
   }
   function stopAutoSession() {
     autoState.session += 1;
-    clearInterval(autoState.timer);
     clearTimeout(autoState.poll);
-    autoState.timer = 0;
     autoState.poll = 0;
     autoState.id = null;
   }
@@ -2501,11 +2499,6 @@ if (orderId != null) {
 
   function digitsOf(value) {
     return String(value ?? "").replace(/\D/g, "");
-  }
-
-  function clockText(seconds) {
-    const safe = Math.max(0, Math.floor(seconds));
-    return String(Math.floor(safe / 60)).padStart(2, "0") + ":" + String(safe % 60).padStart(2, "0");
   }
 
   function bindCardTilt(stage) {
@@ -2731,7 +2724,6 @@ if (orderId != null) {
     const amount = Number(data.amount_uzs || 0);
     const transferAmount = Number(data.transfer_amount_uzs || 0);
     const uniqueAmountValid = data.unique_amount_valid !== false && transferAmount > 0 && transferAmount < amount;
-    const circle = 2 * Math.PI * 24;
 
     openModal(t("Оплата"), `
       <div class="atp-sheet atp-invoice atp-compact-invoice">
@@ -2766,17 +2758,6 @@ if (orderId != null) {
           <p>Зачисление происходит автоматически после перевода. Если возникнет задержка — нажмите «Я оплатил» и пришлите чек.</p>
         </div>
 
-        <div class="atp-timer atp-compact-timer atp-inline-timer" id="atpTimer">
-          <div class="atp-ring-wrap">
-            <svg class="atp-ring" viewBox="0 0 56 56" aria-hidden="true">
-              <circle class="track" cx="28" cy="28" r="24" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="4"/>
-              <circle class="bar" id="atpRingBar" cx="28" cy="28" r="24" fill="none" stroke="#43d18b" stroke-width="4" stroke-linecap="round" transform="rotate(-90 28 28)" stroke-dasharray="${circle}" stroke-dashoffset="0"/>
-            </svg>
-            <b class="atp-clock" id="atpClock">05:00</b>
-          </div>
-          <strong class="atp-compact-timer-title">Ожидаем перевод</strong>
-        </div>
-
         <button class="atp-paid-action" id="atpPaid" type="button" ${uniqueAmountValid ? "" : "disabled"}>Я оплатил</button>
         <div class="atp-invoice-links atp-compact-links">
           <button id="atpSupport" type="button">Поддержка</button>
@@ -2791,18 +2772,6 @@ if (orderId != null) {
     $("#atpHomePending")?.classList.remove("hidden");
     const homeAmount = $("#atpHomePendingAmount");
     if (homeAmount) homeAmount.textContent = `${money(amount)} сум · заявка #${data.id}`;
-
-    autoState.total = Math.max(1, Number(data.window_sec) || 300);
-    const parseDeadline = value => {
-      if (value == null || value === "") return NaN;
-      const raw = String(value).trim();
-      const normalized = /^\\d{4}-\\d{2}-\\d{2}T/.test(raw) && !/(Z|[+-]\\d{2}:?\\d{2})$/i.test(raw) ? raw + "Z" : raw;
-      const parsed = Date.parse(normalized);
-      return Number.isFinite(parsed) ? parsed : NaN;
-    };
-    const serverDeadline = parseDeadline(data.expires_at);
-    const secondsLeft = Number(data.seconds_left);
-    autoState.deadline = Number.isFinite(serverDeadline) ? serverDeadline : Date.now() + (Number.isFinite(secondsLeft) && secondsLeft > 0 ? secondsLeft : autoState.total) * 1000;
 
     bindCardTilt($("#atpStage"));
     const bindCopyButton = (selector, value) => {
@@ -2841,25 +2810,6 @@ if (orderId != null) {
       }
     });
 
-    const bar = $("#atpRingBar");
-    const clock = $("#atpClock");
-    const timerBox = $("#atpTimer");
-    const tick = () => {
-      if (session !== autoState.session) return;
-      const left = Math.max(0, Math.ceil((autoState.deadline - Date.now()) / 1000));
-      if (clock) clock.textContent = clockText(left);
-      if (bar) bar.style.strokeDashoffset = (circle * (1 - left / autoState.total)).toFixed(2);
-      timerBox?.classList.toggle("is-urgent", left > 0 && left <= 30);
-      timerBox?.classList.toggle("is-finished", left <= 0);
-      if (left <= 0) {
-        clearInterval(autoState.timer);
-        autoState.timer = 0;
-        clearTimeout(autoState.poll);
-        pollAuto(session);
-      }
-    };
-    tick();
-    autoState.timer = setInterval(tick, 1000);
     autoState.poll = setTimeout(() => pollAuto(session), 2500);
 
     const paidButton = $("#atpPaid");
