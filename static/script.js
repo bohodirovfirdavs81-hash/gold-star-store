@@ -2531,14 +2531,6 @@ if (orderId != null) {
           </span>
           <span class="atp-badge">${escapeHTML(autoLimits().minutes + " " + t("мин"))}</span>
         </button>
-        <button class="atp-tile atp-tile-manual" id="atpChooseManual" type="button">
-          <span class="atp-tile-icon atp-icon-manual">🧾</span>
-          <span class="atp-tile-body">
-            <b>${escapeHTML(t("Пополнение с чеком"))}</b>
-            <small>${escapeHTML(t("Отправьте чек — администратор проверит вручную"))}</small>
-          </span>
-          <span class="atp-arrow">›</span>
-        </button>
       </div>
     `);
 
@@ -2552,11 +2544,6 @@ if (orderId != null) {
       hapticTap();
       openAutoTopup();
     });
-    $("#atpChooseManual")?.addEventListener("click", () => {
-      hapticTap();
-      openManualTopup();
-    });
-
     api("/auto-topups/config").then(cfg => {
       if (session !== autoState.session) return;
       autoState.config = cfg;
