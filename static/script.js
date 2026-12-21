@@ -2698,7 +2698,7 @@ if (orderId != null) {
         ${cardFace(type, `
           <div class="atp-invoice-card-number-row">
             <div class="atp-invoice-card-number">${escapeHTML(number.replace(/(\d{4})(?=\d)/g, "$1 ").trim() || "Номер карты недоступен")}</div>
-            <button class="atp-copy-icon atp-card-copy" id="atpCopyCard" type="button" aria-label="Скопировать номер карты">▢</button>
+            <button class="atp-copy-icon atp-card-copy" id="atpCopyCard" type="button" aria-label="Скопировать номер карты"><span aria-hidden="true">▢</span><span>Скопировать</span></button>
           </div>
           <div class="atp-invoice-card-holder"><small>ВЛАДЕЛЕЦ КАРТЫ</small><b>${escapeHTML(holder || "Не указан")}</b></div>
         `)}
