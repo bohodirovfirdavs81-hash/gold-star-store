@@ -2431,21 +2431,43 @@ if (orderId != null) {
 
   async function copyText(value, message) {
     const text = String(value ?? "");
+    if (!text) {
+      toast("Нечего копировать.");
+      return false;
+    }
+
     try {
-      await navigator.clipboard.writeText(text);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error("clipboard_api_unavailable");
+      }
     } catch (_) {
       const area = document.createElement("textarea");
       area.value = text;
       area.setAttribute("readonly", "");
+      area.setAttribute("aria-hidden", "true");
       area.style.position = "fixed";
+      area.style.left = "-9999px";
+      area.style.top = "0";
       area.style.opacity = "0";
+      area.style.fontSize = "16px";
       document.body.appendChild(area);
+      area.focus();
       area.select();
-      try { document.execCommand("copy"); } catch (_) {}
+      area.setSelectionRange(0, area.value.length);
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch (_) {}
       area.remove();
+      if (!copied) {
+        toast("Не удалось скопировать. Выделите номер карты вручную.");
+        return false;
+      }
     }
+
     hapticTap();
     if (message) toast(message);
+    return true;
   }
 
   function autoLimits() {
@@ -2693,47 +2715,32 @@ if (orderId != null) {
     const uniqueAmountValid = data.unique_amount_valid !== false && transferAmount > 0 && transferAmount < amount;
     const circle = 2 * Math.PI * 28;
 
-    openModal(t("Автопополнение") + " #" + data.id, `
-      <div class="atp-sheet atp-invoice">
-        ${cardFace(type, `
-          <div class="atp-invoice-card-number-row">
-            <div class="atp-invoice-card-number">${escapeHTML(number.replace(/(\d{4})(?=\d)/g, "$1 ").trim() || "Номер карты недоступен")}</div>
-            <button class="atp-copy-icon atp-card-copy" id="atpCopyCard" type="button" aria-label="Скопировать номер карты">▢</button>
+    openModal(t("Оплата"), `
+      <div class="atp-sheet atp-invoice atp-compact-invoice">
+        <div class="atp-compact-payment-row">
+          <div class="atp-compact-payment-main">
+            <small>1. РОВНО ЭТУ СУММУ</small>
+            <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b>
           </div>
-          <div class="atp-invoice-card-holder"><small>ВЛАДЕЛЕЦ КАРТЫ</small><b>${escapeHTML(holder || "Не указан")}</b></div>
-        `)}
-        <div class="atp-pay-grid">
-          <div class="atp-pay-row atp-amount-row">
-            <div><small>ПЕРЕВЕДИТЕ РОВНО ЭТУ СУММУ</small>
-              <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b></div>
-            <button class="atp-copy-icon atp-round-copy" id="atpCopyAmount" type="button" aria-label="Скопировать сумму">▢</button>
-          </div>
-          ${uniqueAmountValid ? `<p class="atp-warning">Переведите ровно ${money(transferAmount)} сум. Не округляйте сумму и не переводите сумму пополнения ${money(amount)} сум.</p>` : ""}
-
-          <div class="atp-credit-row"><small>НА БАЛАНС ПОСТУПИТ РОВНО</small>
-            <b>${money(amount)} ${escapeHTML(t("сум"))}</b></div>
+          <button class="atp-compact-copy" id="atpCopyAmount" type="button" aria-label="Скопировать сумму"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.8"/></svg></button>
         </div>
-        <div class="atp-timer" id="atpTimer">
-          <div class="atp-ring">
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-              <defs><linearGradient id="atpGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe49a"/><stop offset="1" stop-color="#d99b31"/></linearGradient></defs>
-              <circle class="trk" cx="32" cy="32" r="28"/>
-              <circle class="bar" id="atpRingBar" cx="32" cy="32" r="28" stroke-dasharray="${circle.toFixed(2)}" stroke-dashoffset="0"/>
-            </svg>
-            <span class="atp-clock" id="atpClock">--:--</span>
+        ${uniqueAmountValid ? `<p class="atp-compact-warning">Не округляйте до ${money(amount)} сум!</p>` : `<p class="atp-compact-warning">Не удалось получить точную сумму перевода. Обратитесь в поддержку.</p>`}
+        <div class="atp-compact-payment-row atp-compact-card-row">
+          <div class="atp-compact-payment-main">
+            <small>2. ПЕРЕВЕДИТЕ НА КАРТУ · ${escapeHTML(holder || "GOLD STAR")}</small>
+            <b class="atp-compact-card-number">${escapeHTML(number.replace(/(\\d{4})(?=\\d)/g, "$1 ").trim() || "Номер карты недоступен")}</b>
+            <span class="atp-compact-card-type">GOLD STAR · ${escapeHTML(type)}</span>
           </div>
-          <div class="atp-status">
-            <b><span class="atp-dots"><i></i><i></i><i></i></span>${escapeHTML(t("Ожидаем перевод"))}</b>
-            <small>Проверяем перевод автоматически. Если за минуту не поступит — попросим чек в Telegram.</small>
-          </div>
+          <button class="atp-compact-copy" id="atpCopyCard" type="button" aria-label="Скопировать номер карты"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.8"/></svg></button>
         </div>
+        <div class="atp-compact-credit">На баланс придёт ${money(amount)} сум</div>
+        <p class="atp-compact-description">После перевода нажмите «Я оплатил». Если деньги не поступят автоматически, отправьте чек в Telegram.</p>
         <button class="atp-paid-action" id="atpPaid" type="button" ${uniqueAmountValid ? "" : "disabled"}>Я оплатил</button>
-        <div class="atp-invoice-links">
+        <div class="atp-invoice-links atp-compact-links">
           <button id="atpSupport" type="button">Поддержка</button>
-          <button id="atpOtherMethod" type="button">Другой способ оплаты</button>
-          <button id="atpCancel" type="button">Отменить заявку</button>
+          <button id="atpOtherMethod" type="button">Другой способ</button>
+          <button id="atpCancel" type="button">Отменить</button>
         </div>
-        <p class="atp-receipt-warning">Поддельные чеки запрещены. За отправку поддельного чека аккаунт может быть заблокирован.</p>
       </div>
     `);
 
@@ -2761,10 +2768,10 @@ if (orderId != null) {
 
     bindCardTilt($("#atpStage"));
     $("#atpCopyAmount")?.addEventListener("click", async () => {
-      await copyText(transferAmount, "Сумма скопирована");
+      await copyText(transferAmount, "");
     });
     $("#atpCopyCard")?.addEventListener("click", async () => {
-      await copyText(digitsOf(number), "Номер карты скопирован");
+      await copyText(digitsOf(number), "");
     });
     $("#atpSupport")?.addEventListener("click", () => {
       if (!SUPPORT_URL) return;
