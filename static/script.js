@@ -2433,7 +2433,7 @@ if (orderId != null) {
               <b>${money(transferAmount)} <span>${escapeHTML(t("сум"))}</span></b></div>
             <button class="atp-copy-icon atp-round-copy" id="atpCopyAmount" type="button" aria-label="Скопировать сумму">▢</button>
           </div>
-          ${transferAmount !== amount ? `<p class="atp-warning">Переведите точную сумму ${money(transferAmount)} сум. Не округляйте её.</p>` : ""}
+          ${amount % 1000 !== 0 ? `<p class="atp-warning">Переведите точную сумму ${money(transferAmount)} сум. Не округляйте её.</p>` : ""}
           <div class="atp-transfer-card">
             <div><small>ПЕРЕВЕДИТЕ НА ЭТУ КАРТУ · ${escapeHTML(holder || "Firdavs B.")}</small>
               <b>${escapeHTML(number.replace(/(\d{4})(?=\d)/g, "$1 ").trim())}</b></div>
