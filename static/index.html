@@ -5196,6 +5196,12 @@ body { font-size: 13px; }
 #mainBalanceCard .cashback-label{font-size:8px!important;line-height:1.1!important;font-weight:400!important}
 #mainBalanceCard .cashback strong{font-size:8px!important;line-height:1.1!important;font-weight:400!important}
 .header-avatar{border-radius:14px!important}
+
+/* Ensure the close control stays above the language options and remains tappable. */
+#modal:has(.language-option) .modal-panel{position:relative!important}
+#modal:has(.language-option) .modal-close{position:absolute!important;top:10px!important;right:12px!important;z-index:10000!important;display:grid!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;pointer-events:auto!important;touch-action:manipulation!important}
+#modal:has(.language-option) #modalContent{position:relative!important;z-index:1!important;padding-top:8px!important}
+
 </style>
 </body>
 </html>
