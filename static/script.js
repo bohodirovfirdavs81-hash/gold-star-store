@@ -3554,8 +3554,8 @@ if (orderId != null) {
     openModal("Чем помочь?", `
       <div class="support-sheet">
         <p>Выберите, что произошло.</p>
-        <button class="profile-action" id="supportWrongAmount" type="button"><span>Отправил не ту сумму</span><span>›</span></button>
-        <button class="profile-action" id="supportContact" type="button"><span>Написать в поддержку</span><span>›</span></button>
+        <button class="profile-action" id="supportWrongAmount" type="button"><span><b>Отправил не ту сумму</b><small>Если перевели другую сумму</small></span><span>›</span></button>
+        <button class="profile-action" id="supportContact" type="button"><span><b>Написать в поддержку</b><small>Вопрос или проблема — напишите нам</small></span><span>›</span></button>
         <button class="topup-cancel-button" id="supportBack" type="button">Назад</button>
       </div>
     `);
