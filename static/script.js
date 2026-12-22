@@ -3540,10 +3540,24 @@ if (orderId != null) {
 
   function openMainSupport() {
     openModal("Связь с поддержкой", `
-      <div class="support-sheet">
-        <p>Если есть вопрос или проблема, напишите <b>@GoldStar_Community</b> — чат откроется в Telegram. Связаться?</p>
-        <button class="primary-button" id="mainSupportWrite" type="button">Да, написать</button>
-        <button class="topup-cancel-button" id="mainSupportStay" type="button">Нет, остаться</button>
+      <div class="support-sheet support-main-sheet">
+        <div class="support-hero">
+          <span class="support-hero-icon">🎧</span>
+          <div class="support-hero-copy">
+            <b>Мы готовы помочь</b>
+            <span>Напишите нам, если возник вопрос по заказу или работе Gold Star.</span>
+          </div>
+        </div>
+        <div class="support-contact-card">
+          <span class="support-contact-avatar">G</span>
+          <span class="support-contact-copy">
+            <b>@GoldStar_Community</b>
+            <small>Официальная поддержка Gold Star</small>
+          </span>
+          <span class="support-online-dot" aria-label="Контакт"></span>
+        </div>
+        <button class="support-primary-button" id="mainSupportWrite" type="button">Написать в Telegram <span>↗</span></button>
+        <button class="support-secondary-button" id="mainSupportStay" type="button">Остаться в приложении</button>
       </div>
     `);
     $("#mainSupportWrite")?.addEventListener("click", openSupportChat);
@@ -3551,23 +3565,26 @@ if (orderId != null) {
   }
 
   function openTopupSupport() {
-    openModal("💬 Чем помочь?", `
+    openModal("Поддержка по пополнению", `
       <div class="support-sheet">
-        <div class="support-intro">
-          <span class="support-intro-icon">🤝</span>
-          <p>Выберите подходящий вариант — поможем разобраться.</p>
+        <div class="support-hero">
+          <span class="support-hero-icon">💬</span>
+          <div class="support-hero-copy">
+            <b>Чем можем помочь?</b>
+            <span>Выберите ситуацию, связанную с этим переводом.</span>
+          </div>
         </div>
         <button class="support-option" id="supportWrongAmount" type="button">
-          <span class="support-option-icon">💸</span>
-          <span class="support-option-copy"><b>Отправил не ту сумму</b><small>Если перевели больше или меньше</small></span>
+          <span class="support-option-icon">₽</span>
+          <span class="support-option-copy"><b>Перевёл другую сумму</b><small>Указать фактически отправленную сумму</small></span>
           <span class="support-option-arrow">›</span>
         </button>
         <button class="support-option" id="supportContact" type="button">
-          <span class="support-option-icon">💬</span>
-          <span class="support-option-copy"><b>Написать в поддержку</b><small>Другой вопрос или проблема</small></span>
+          <span class="support-option-icon">✉</span>
+          <span class="support-option-copy"><b>Другой вопрос</b><small>Связаться с @GoldStar_Community</small></span>
           <span class="support-option-arrow">›</span>
         </button>
-        <button class="support-back-button" id="supportBack" type="button">← Назад к пополнению</button>
+        <button class="support-secondary-button" id="supportBack" type="button">← Вернуться к пополнению</button>
       </div>
     `);
     $("#supportWrongAmount")?.addEventListener("click", openWrongAmountSupport);
@@ -3582,13 +3599,17 @@ if (orderId != null) {
   function openWrongAmountSupport() {
     const pending = autoState.pending || {};
     const expected = Number(pending.transfer_amount_uzs || pending.amount_uzs || 0);
-    openModal("Сколько вы перевели?", `
+    openModal("Сумма перевода", `
       <div class="support-sheet">
-        <p>Ожидалось: <b>${money(expected)} сум</b>. Укажите точную сумму — админ проверит в банке и зачислит её.</p>
-        <label for="supportActualAmount">Фактически переведённая сумма, сум</label>
-        <input id="supportActualAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Например, 10 000">
-        <button class="primary-button" id="supportAmountContinue" type="button">Продолжить</button>
-        <button class="topup-cancel-button" id="supportAmountBack" type="button">Назад</button>
+        <div class="support-amount-note">
+          <span>Сумма по заявке</span>
+          <b>${money(expected)} сум</b>
+        </div>
+        <p class="support-description">Введите сумму, которую вы действительно перевели. Мы передадим информацию администратору для проверки.</p>
+        <label class="support-field-label" for="supportActualAmount">Фактически перевели, сум</label>
+        <input class="support-amount-input" id="supportActualAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Например, 10 000">
+        <button class="support-primary-button" id="supportAmountContinue" type="button">Продолжить</button>
+        <button class="support-secondary-button" id="supportAmountBack" type="button">← Назад</button>
       </div>
     `);
     $("#supportAmountContinue")?.addEventListener("click", () => {
