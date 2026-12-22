@@ -24,6 +24,59 @@ class TolovApiError(Exception):
 def _now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
+
+def _parse_expiry(value):
+    """Parse provider expiry values into an aware UTC datetime."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, (int, float)):
+        timestamp = float(value)
+        if abs(timestamp) >= 1_000_000_000_000:
+            timestamp /= 1000.0
+        try:
+            parsed = datetime.fromtimestamp(timestamp, timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+    else:
+        raw = str(value).strip()
+        if not raw:
+            return None
+        # Some API responses encode Unix time as a string.
+        try:
+            timestamp = float(raw)
+            if abs(timestamp) >= 1_000_000_000_000:
+                timestamp /= 1000.0
+            parsed = datetime.fromtimestamp(timestamp, timezone.utc)
+        except (TypeError, ValueError, OverflowError, OSError):
+            parsed = None
+        if parsed is None:
+            normalized = raw.replace("Z", "+00:00")
+            try:
+                parsed = datetime.fromisoformat(normalized)
+            except ValueError:
+                parsed = None
+        if parsed is None:
+            for fmt in (
+                "%Y-%m-%d %H:%M:%S",
+                "%Y-%m-%d %H:%M:%S.%f",
+                "%d.%m.%Y %H:%M:%S",
+                "%d-%m-%Y %H:%M:%S",
+                "%Y-%m-%d",
+                "%d.%m.%Y",
+            ):
+                try:
+                    parsed = datetime.strptime(raw, fmt)
+                    break
+                except ValueError:
+                    continue
+        if parsed is None:
+            return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
 def _request(path, payload=None, method="POST"):
     if not SHOP_ID or not SHOP_KEY:
         raise TolovApiError("TolovAPI не настроен: проверьте переменные EthioDeploy.", "config_error")
@@ -190,7 +243,14 @@ def create_order(user_id, requested_amount):
     if amount != transfer_amount:
         db.execute("UPDATE tolovapi_orders SET status='failed' WHERE order_id=?", (oid,))
         raise TolovApiError("TolovAPI вернул другую сумму перевода. Заявка не создана; обратитесь в поддержку.", "invalid_amount")
-    expiry = data.get("expires_at") or datetime.fromtimestamp(time.time() + WINDOW_SEC, timezone.utc).isoformat(timespec="seconds")
+    provider_expiry = data.get("expires_at")
+    expiry_dt = _parse_expiry(provider_expiry)
+    if expiry_dt is None:
+        expiry_dt = datetime.now(timezone.utc) + __import__("datetime").timedelta(seconds=WINDOW_SEC)
+        if provider_expiry not in (None, ""):
+            logger.warning("Unrecognized TolovAPI expires_at for new order %s: %r; using %s-second local deadline",
+                           oid, provider_expiry, WINDOW_SEC)
+    expiry = expiry_dt.isoformat(timespec="seconds")
     card_type = str(data.get("card_type") or data.get("card_brand") or _detect_card_type(card) or "").upper()
     card_holder = str(data.get("card_holder") or data.get("holder") or getattr(config, "AUTO_CARD_HOLDER", "") or "").strip()[:64]
     db.execute("UPDATE tolovapi_orders SET transfer_amount_uzs=?,payment_id=?,card_number=?,card_last4=?,card_type=?,card_holder=?,expires_at=?,status='pending' WHERE order_id=? AND status='creating'",
@@ -261,14 +321,19 @@ def expire_orders():
     expired = []
     for raw in rows:
         row = dict(raw)
-        try:
-            expiry = datetime.fromisoformat(str(row.get("expires_at")).replace("Z", "+00:00"))
-            if expiry.tzinfo is None:
-                expiry = expiry.replace(tzinfo=timezone.utc)
-            if expiry > now:
+        expiry = _parse_expiry(row.get("expires_at"))
+        if expiry is None:
+            # Recover legacy rows with an unsupported provider date format using
+            # the documented local five-minute window from their creation time.
+            created = _parse_expiry(row.get("created_at"))
+            if created is None:
+                logger.error("Cannot determine expiry for TolovAPI order %s: expires_at=%r created_at=%r",
+                             row.get("order_id"), row.get("expires_at"), row.get("created_at"))
                 continue
-        except Exception:
-            logger.warning("Invalid expires_at for TolovAPI order %s", row.get("order_id"))
+            expiry = created + __import__("datetime").timedelta(seconds=WINDOW_SEC)
+            logger.warning("Recovered invalid expires_at for TolovAPI order %s from created_at; raw expires_at=%r",
+                           row.get("order_id"), row.get("expires_at"))
+        if expiry > now:
             continue
         order_id = str(row["order_id"])
         # Recheck with provider first: a transfer made just before the deadline must still be credited.
