@@ -3235,6 +3235,7 @@ if (orderId != null) {
         approved: "Подтверждено",
         confirmed: "Подтверждено",
         paid: "Оплачено",
+        paid_unfulfilled: "Оплачено — нужна проверка",
         processing: "В обработке",
         delivered: "Выполнено",
         completed: "Выполнено",
@@ -3392,7 +3393,7 @@ if (orderId != null) {
       list.innerHTML = items.map(item => {
         const amount = item.amount == null
           ? "—"
-          : `${money(Math.abs(Number(item.amount) || 0))} ${escapeHTML(t("сум"))}`;
+          : `${money(Math.abs(Number(item.amount) || 0))} ${escapeHTML(item.raw?.currency === "XTR" ? "⭐" : t("сум"))}`;
 
         const statusClass = [
           "pending", "approved", "confirmed", "paid",
@@ -3433,7 +3434,7 @@ if (orderId != null) {
         const raw = item.raw || {};
         const amountValue = item.amount == null
           ? "Не указана"
-          : `${money(Math.abs(Number(item.amount) || 0))} ${t("сум")}`;
+          : `${money(Math.abs(Number(item.amount) || 0))} ${item.raw?.currency === "XTR" ? "⭐" : t("сум")}`;
 
         const fields = [
           ["Операция", item.title],
@@ -3618,7 +3619,8 @@ if (orderId != null) {
         toast("Укажите корректную сумму перевода.");
         return;
       }
-      const url = SUPPORT_BOT_URL + "?start=supportamt_" + encodeURIComponent(String(amount));
+      const reference = pending.id ? "t_" + String(pending.id) + "_" : "";
+      const url = SUPPORT_BOT_URL + "?start=supportamt_" + encodeURIComponent(reference + String(amount));
       if (tg?.openTelegramLink) tg.openTelegramLink(url);
       else window.open(url, "_blank", "noopener");
     });
@@ -3712,7 +3714,7 @@ if (orderId != null) {
     } else if (view === "users") {
       body = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Пользователь</th><th>ID</th><th>Баланс</th><th>Заказы</th></tr></thead><tbody>${(data.users||[]).map(u=>`<tr class="admin-user-row" data-admin-user="${Number(u.telegram_id)}" role="button" tabindex="0"><td>${escapeHTML([u.first_name,u.last_name].filter(Boolean).join(" ")||u.username||"—")}${u.username?`<small>@${escapeHTML(u.username)}</small>`:""}</td><td>${u.telegram_id}</td><td>${adminMoney(u.balance_uzs)}</td><td>${u.orders_count||0}</td></tr>`).join("")}</tbody></table></div><p class="admin-note">Нажми на строку пользователя, чтобы открыть полную информацию.</p>`;
     } else if (view === "orders") {
-      body = `<div class="admin-record-list">${(data.orders||[]).map(o=>`<div><b>Заказ #${o.id}</b><span>${escapeHTML(o.product_title||"Товар")} · ${adminMoney(o.total_price_uzs)}</span><small>ID ${o.user_id} · ${escapeHTML(o.status)} · ${escapeHTML(o.created_at||"")}</small></div>`).join("")||"<p class='admin-note'>Заказов пока нет.</p>"}</div>`;
+      body = `<div class="admin-record-list">${(data.orders||[]).map(o=>`<div><b>${o.currency === "XTR" ? "⭐ Stars-заказ #" : "Заказ #"}${o.id}</b><span>${escapeHTML(o.product_title||"Товар")} · ${o.currency === "XTR" ? Number(o.total_price_uzs||0) + " ⭐" : adminMoney(o.total_price_uzs)}</span><small>ID ${o.user_id} · ${escapeHTML(o.status)} · ${escapeHTML(o.created_at||"")}</small></div>`).join("")||"<p class='admin-note'>Заказов пока нет.</p>"}</div>`;
     } else if (view === "topups") {
       body = `<div class="admin-record-list">${(data.topups||[]).map(t=>`<div class="admin-topup-card"><b>Пополнение #${t.id}</b><span>${adminMoney(t.amount_uzs)} · ${escapeHTML(t.status)}</span><small>${t.username?"@"+escapeHTML(t.username)+" · ":""}ID ${t.user_id} · ${escapeHTML(t.created_at||"")}</small><div class="admin-action-row"><button type="button" data-admin-topup-view="${t.id}">Открыть заявку / чек</button>${t.status==="pending"?`<button type="button" data-admin-topup-decision="approve" data-admin-topup-id="${t.id}">Принять</button><button type="button" data-admin-topup-decision="reject" data-admin-topup-id="${t.id}">Отклонить</button>`:""}</div></div>`).join("")||"<p class='admin-note'>Заявок пока нет.</p>"}</div>`;
     } else if (view === "logs") {
