@@ -21,6 +21,7 @@ import admin
 import autopay
 import tolovapi_service
 import paystars
+from utils import bot as telegram_bot, h, uzs
 
 
 logger = logging.getLogger(__name__)
@@ -883,11 +884,20 @@ def me():
 
     topup_stats = db.q_one(
         """
-        SELECT COALESCE(SUM(amount_uzs), 0) AS total_topups_uzs
-        FROM topups
-        WHERE user_id = ? AND status = 'approved'
+        SELECT
+            COALESCE((
+                SELECT SUM(amount_uzs)
+                FROM topups
+                WHERE user_id = ? AND status = 'approved'
+            ), 0)
+            +
+            COALESCE((
+                SELECT SUM(requested_amount_uzs)
+                FROM tolovapi_orders
+                WHERE user_id = ? AND credited = 1
+            ), 0) AS total_topups_uzs
         """,
-        (user_id,),
+        (user_id, user_id),
     )
     stats["total_topups_uzs"] = int((topup_stats or {}).get("total_topups_uzs") or 0)
 
@@ -1078,6 +1088,16 @@ def history():
         user_id,
         limit=100,
     )
+    xtr_orders = payments.get_user_xtr_orders(user_id, limit=100)
+    orders = [dict(row) for row in orders] + [
+        {
+            **dict(row),
+            "currency": "XTR",
+            "total_price_uzs": int(row.get("amount") or 0),
+            "payment_method": "Telegram Stars",
+        }
+        for row in xtr_orders
+    ]
 
     topups = payments.get_user_topups(
         user_id,
@@ -1095,9 +1115,7 @@ def history():
     )
 
     return success({
-        "orders": [
-            dict(row) for row in orders
-        ],
+        "orders": orders,
         "topups": [
             dict(row) for row in topups
         ],
@@ -1636,7 +1654,20 @@ def admin_orders():
         return error("Доступ запрещён", 403)
     limit = min(max(int(request.args.get("limit", 50)), 1), 100)
     rows = db.fetchall("SELECT * FROM wallet_orders ORDER BY id DESC LIMIT ?", (limit,))
-    return success([dict(row) for row in rows])
+    xtr_rows = payments.get_user_xtr_orders(0, limit=1) if False else []
+    xtr_rows = db.fetchall("SELECT * FROM xtr_orders ORDER BY id DESC LIMIT ?", (limit,))
+    combined = [dict(row) for row in rows] + [
+        {
+            **dict(row),
+            "currency": "XTR",
+            "total_price_uzs": int(row["amount"] or 0),
+            "payment_method": "Telegram Stars",
+            "order_type": "telegram_stars",
+        }
+        for row in xtr_rows
+    ]
+    combined.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+    return success(combined[:limit])
 
 
 @api.get("/admin/topups")
@@ -1668,6 +1699,9 @@ def admin_user_details(user_id: int):
         return error("Пользователь не найден", 404)
     topups = db.fetchall("SELECT id, amount_uzs, status, created_at, confirmed_at FROM topups WHERE user_id=? ORDER BY id DESC LIMIT 30", (user_id,))
     orders = db.fetchall("SELECT id, product_title, qty, total_price_uzs, status, created_at FROM wallet_orders WHERE user_id=? ORDER BY id DESC LIMIT 30", (user_id,))
+    xtr_orders = db.fetchall("SELECT id, product_title, qty, amount AS total_price_uzs, status, created_at, 'XTR' AS currency FROM xtr_orders WHERE user_id=? ORDER BY id DESC LIMIT 30", (user_id,))
+    orders = [dict(x) for x in orders] + [dict(x) for x in xtr_orders]
+    orders.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
     transactions = db.fetchall("SELECT id, transaction_type, amount_uzs, balance_delta, bonus_delta, description, created_at FROM wallet_transactions WHERE user_id=? ORDER BY id DESC LIMIT 30", (user_id,))
     referral = db.fetchone("""
         SELECT COUNT(*) AS invited_count,
@@ -1742,10 +1776,27 @@ def admin_topup_decision(topup_id: int):
     try:
         if decision == "approve":
             result = payments.approve_topup_once(topup_id, uid, comment)
+            try:
+                tolovapi_service.award_first_topup_referral(result["user_id"])
+            except Exception:
+                logger.exception("Не удалось начислить реферальный бонус за первое пополнение")
+            notification = (
+                "✅ <b>Пополнение успешно зачислено!</b>\\n\\n"
+                f"Заявка: №{topup_id}\\n"
+                f"Начислено: <b>{uzs(result['amount_uzs'])}</b>"
+            )
         elif decision == "reject":
             result = payments.reject_topup_once(topup_id, uid, comment)
+            notification = (
+                f"Пополнение №{topup_id} отклонено.\\n"
+                "Баланс не изменён. Если вы уже переводили деньги, обратитесь в поддержку."
+            )
         else:
             return error("Неизвестное действие")
+        try:
+            telegram_bot.send_message(int(result["user_id"]), notification, parse_mode="HTML")
+        except Exception:
+            logger.exception("Не удалось уведомить пользователя о решении по пополнению #%s", topup_id)
         return success(result, "Заявка обработана")
     except payments.PaymentError as exc:
         return error(str(exc), 409)
