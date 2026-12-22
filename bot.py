@@ -1405,7 +1405,7 @@ def start_handler(message):
             bot.send_message(
                 message.chat.id,
                 (
-                    f"Сумма <b>{uzs(claimed_amount)}</b> сум передана на проверку.\\n\\n"
+                    f"Сумма <b>{uzs(claimed_amount)}</b> сум передана на проверку.\n\n"
                     "Чтобы администратор мог проверить перевод, нажмите «Продолжить» и отправьте чек."
                 ),
                 parse_mode="HTML",
