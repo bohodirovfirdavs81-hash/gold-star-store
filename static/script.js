@@ -2764,8 +2764,15 @@ if (orderId != null) {
 
         ${uniqueAmountValid ? `<p class="atp-compact-warning">Не округляйте до ${money(amount)} сум!</p>` : `<p class="atp-compact-warning is-error">Не удалось получить точную сумму перевода. Обратитесь в поддержку.</p>`}
 
-        <div class="atp-countdown" role="status" aria-live="polite" style="margin:12px 0;padding:11px 14px;border-radius:12px;background:rgba(255,190,70,.10);text-align:center">
-          ⏳ Осталось времени на оплату: <strong id="atpCountdown">05:00</strong>
+        <div class="atp-countdown atp-countdown-ring" role="status" aria-live="polite">
+          <span class="atp-countdown-ring-wrap" aria-hidden="true">
+            <svg class="atp-countdown-svg" viewBox="0 0 40 40">
+              <circle class="atp-countdown-track" cx="20" cy="20" r="16"></circle>
+              <circle class="atp-countdown-progress" id="atpCountdownRing" cx="20" cy="20" r="16"></circle>
+            </svg>
+            <span class="atp-countdown-hourglass">⌛</span>
+          </span>
+          <span class="atp-countdown-copy">Осталось времени на оплату: <strong id="atpCountdown">05:00</strong></span>
         </div>
 
         <div class="atp-compact-credit">
@@ -2829,11 +2836,18 @@ if (orderId != null) {
     const derivedLeft = Number.isFinite(expiryMs) ? Math.ceil((expiryMs - Date.now()) / 1000) : Number(data.window_sec ?? 300);
     let secondsLeft = Math.max(0, Number(data.seconds_left ?? derivedLeft));
     const countdown = $("#atpCountdown");
+    const countdownRing = $("#atpCountdownRing");
+    const countdownTotal = Math.max(1, Number(data.window_sec ?? 300));
     const paintCountdown = () => {
       if (!countdown) return;
       const minutes = Math.floor(secondsLeft / 60);
       const seconds = secondsLeft % 60;
       countdown.textContent = String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+      if (countdownRing) {
+        const progress = Math.max(0, Math.min(1, secondsLeft / countdownTotal));
+        countdownRing.style.strokeDashoffset = String(100.53 * (1 - progress));
+        countdownRing.style.stroke = secondsLeft <= 30 ? "#ff8b78" : "#f4c65e";
+      }
     };
     paintCountdown();
     const countdownTimer = setInterval(() => {
