@@ -543,10 +543,10 @@ def _tolovapi_expiry_worker():
                         user_id,
                         (
                             "⏰ <b>Время на оплату истекло</b>\n\n"
-                            f"❌ Заявка <code>#{order_id}</code> на <b>{amount} сум</b> автоматически отменена.\n"
-                            "Перевод не был подтверждён в течение 5 минут.\n\n"
+                            f"Заявка <code>#{order_id}</code> на <b>{amount} сум</b> ожидает ручной проверки, если вы уже перевели деньги.\n"
+                            "Окно автоматического подтверждения — 5 минут — завершено.\n\n"
                             f"💳 Сумма перевода: <b>{transfer} сум</b>.\n\n"
-                            "⚠️ Если вы уже отправили деньги вовремя, нажмите «Я оплатил» и приложите чек — поддержка проверит перевод. Не переводите деньги повторно."
+                            "⚠️ Если вы уже отправили деньги, нажмите «Я оплатил» и приложите чек. Администратор проверит поступление; не переводите деньги повторно."
                         ),
                         parse_mode="HTML",
                         reply_markup=auto_topup_expired_keyboard(order_id),
@@ -1246,26 +1246,36 @@ def process_auto_topup_receipt(message, order_id):
         )
         bot.send_message(
             message.chat.id,
-            f"Чек по заявке #{order_id} получен и передан на проверку. "
-            "Автоматическая проверка платежа продолжится; не отправляйте повторный перевод.",
+            f"Чек по заявке #{order_id} получен и передан администраторам. "
+            "После проверки фактического поступления денег баланс будет зачислен один раз. "
+            "Не отправляйте повторный перевод.",
             reply_markup=topup_receipt_keyboard(),
         )
         caption = (
-            "🧾 <b>Чек по автопополнению</b>\n\n"
+            "🧾 <b>Заявка на проверку автопополнения</b>\n\n"
             f"Заявка: <code>#{order_id}</code>\n"
             f"Пользователь: <code>{message.from_user.id}</code>\n"
             f"Сумма к зачислению: <b>{uzs(order.get('amount_uzs', 0))}</b> сум\n"
-            f"Сумма перевода: <b>{uzs(order.get('transfer_amount_uzs', 0))}</b> сум\n\n"
-            "Проверьте платёж у провайдера. Сам чек не является подтверждением оплаты."
+            f"Сумма перевода: <b>{uzs(order.get('transfer_amount_uzs', 0))}</b> сум\n"
+            f"Статус провайдера: <b>{h(order.get('status', 'неизвестен'))}</b>\n\n"
+            "Сверьте поступление денег. Одобрение начисляет средства один раз."
         )
+        markup = kb([[
+            btn("✅ Одобрить и зачислить", f"tolovreview:approve:{order_id}"),
+            btn("❌ Отклонить", f"tolovreview:reject:{order_id}"),
+        ]])
+        sent = 0
         for admin_id in config.ADMIN_IDS:
             try:
                 if kind == "photo":
-                    bot.send_photo(admin_id, file_id, caption=caption, parse_mode="HTML")
+                    bot.send_photo(int(admin_id), file_id, caption=caption, parse_mode="HTML", reply_markup=markup)
                 else:
-                    bot.send_document(admin_id, file_id, caption=caption, parse_mode="HTML")
+                    bot.send_document(int(admin_id), file_id, caption=caption, parse_mode="HTML", reply_markup=markup)
+                sent += 1
             except Exception:
                 logger.exception("Не удалось отправить чек автопополнения администратору %s", admin_id)
+        if sent == 0:
+            logger.error("Receipt saved but no admin notification was delivered for TolovAPI order %s", order_id)
     except Exception:
         logger.exception("Ошибка получения чека автопополнения #%s", order_id)
         bot.send_message(message.chat.id, "Не удалось принять чек. Попробуйте ещё раз или обратитесь в поддержку.", reply_markup=topup_receipt_keyboard())
@@ -1821,6 +1831,38 @@ def process_topup_amount(message):
             "Не удалось создать заявку. Попробуйте позже.",
             reply_markup=home_keyboard(),
         )
+
+
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data.startswith("tolovreview:"))
+def tolovapi_receipt_decision_callback(call):
+    if not is_admin(call.from_user.id):
+        safe_answer(call.id, "Доступ запрещён", True)
+        return
+    try:
+        _, decision, order_id = call.data.split(":", 2)
+        if decision not in ("approve", "reject") or not order_id.isdigit():
+            safe_answer(call.id, "Некорректное действие", True)
+            return
+        result = tolovapi_service.decide_receipt(order_id, call.from_user.id, decision == "approve")
+        safe_answer(call.id, "Заявка уже обработана" if result.get("already_processed") else ("Одобрено и зачислено" if result.get("credited") else "Отклонено"))
+        status_text = "✅ Одобрено, средства зачислены." if result.get("credited") else "❌ Отклонено, баланс не изменён."
+        try:
+            bot.edit_message_caption(status_text, call.message.chat.id, call.message.message_id, parse_mode="HTML", reply_markup=None)
+        except Exception:
+            bot.send_message(call.message.chat.id, status_text)
+        row = db.fetchone("SELECT user_id FROM tolovapi_orders WHERE order_id=?", (order_id,))
+        if row:
+            uid = int(row["user_id"])
+            bot.send_message(uid, (
+                f"Заявка на автопополнение #{order_id} одобрена. Баланс зачислен."
+                if result.get("credited") else
+                f"Заявка на автопополнение #{order_id} отклонена. Баланс не изменён."
+            ), reply_markup=main_keyboard(uid))
+    except tolovapi_service.TolovApiError as exc:
+        safe_answer(call.id, str(exc), True)
+    except Exception:
+        logger.exception("Ошибка решения по чеку автопополнения")
+        safe_answer(call.id, "Не удалось обработать заявку", True)
 
 
 @bot.callback_query_handler(func=lambda c: bool(c.data) and c.data.startswith("topup:paid:"))
