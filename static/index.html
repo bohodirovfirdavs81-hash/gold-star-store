@@ -5800,6 +5800,211 @@ body { font-size: 13px; }
   box-sizing: border-box !important;
 }
 
+
+/* Gold Star — clean manual top-up receipt */
+.modal:has(.topup-payment-sheet) .modal-panel{
+  width:min(100% - 24px, 440px)!important;
+  max-height:min(88dvh, 760px)!important;
+  overflow-y:auto!important;
+  padding:18px!important;
+  border:1px solid rgba(193,138,255,.16)!important;
+  border-radius:24px!important;
+  background:linear-gradient(165deg,#171020 0%,#100b18 72%)!important;
+  box-shadow:0 22px 70px rgba(0,0,0,.48)!important;
+}
+.topup-payment-sheet{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:12px!important;
+}
+.topup-payment-intro{
+  padding:2px 1px 3px!important;
+  text-align:left!important;
+}
+.topup-step-label{
+  display:inline-flex!important;
+  align-items:center!important;
+  padding:6px 9px!important;
+  border:1px solid rgba(193,138,255,.18)!important;
+  border-radius:999px!important;
+  background:rgba(155,85,255,.09)!important;
+  color:#c9a8ff!important;
+  font-size:10px!important;
+  font-weight:800!important;
+  letter-spacing:.7px!important;
+}
+.topup-payment-intro h4{
+  margin:11px 0 10px!important;
+  color:#fff!important;
+  font-size:17px!important;
+  font-weight:800!important;
+  letter-spacing:-.25px!important;
+}
+.topup-value-row{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  margin:0!important;
+  padding:14px!important;
+  border:1px solid rgba(244,198,94,.18)!important;
+  border-radius:17px!important;
+  background:linear-gradient(110deg,rgba(244,198,94,.10),rgba(244,198,94,.035))!important;
+}
+.topup-total{
+  color:#ffe5a0!important;
+  font-size:clamp(24px,6vw,30px)!important;
+  font-weight:900!important;
+  line-height:1.1!important;
+  letter-spacing:-.8px!important;
+}
+.topup-total span{
+  color:#d8c8a5!important;
+  font-size:13px!important;
+  font-weight:650!important;
+}
+.topup-copy-amount,.topup-copy-button{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  min-height:39px!important;
+  margin:0!important;
+  padding:9px 11px!important;
+  border:1px solid rgba(193,138,255,.2)!important;
+  border-radius:11px!important;
+  background:rgba(155,85,255,.12)!important;
+  color:#e5d4ff!important;
+  font-size:11px!important;
+  font-weight:750!important;
+  white-space:nowrap!important;
+}
+.topup-requisites-card{
+  margin:0!important;
+  padding:16px!important;
+  border:1px solid rgba(193,138,255,.2)!important;
+  border-radius:19px!important;
+  background:linear-gradient(145deg,#241832 0%,#191222 65%,#15101c 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+.topup-card-heading{
+  display:flex!important;
+  align-items:center!important;
+  gap:9px!important;
+  color:#d8c7ed!important;
+  font-size:10px!important;
+  font-weight:800!important;
+  letter-spacing:.75px!important;
+}
+.topup-card-symbol{
+  display:grid!important;
+  place-items:center!important;
+  width:32px!important;
+  height:32px!important;
+  margin:0!important;
+  border:1px solid rgba(244,198,94,.2)!important;
+  border-radius:10px!important;
+  background:rgba(244,198,94,.09)!important;
+  color:#f4c65e!important;
+  font-size:16px!important;
+}
+.topup-card-meta{margin-left:auto!important;color:#9c8bac!important;font-size:10px!important}
+.topup-card-value-row{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  margin-top:17px!important;
+}
+.topup-card-value-row .topup-card-number{
+  min-width:0!important;
+  margin:0!important;
+  color:#fff!important;
+  font-size:clamp(19px,5vw,23px)!important;
+  font-weight:850!important;
+  line-height:1.25!important;
+  letter-spacing:.7px!important;
+  overflow-wrap:anywhere!important;
+}
+.topup-card-value-row .topup-copy-button{flex:0 0 auto!important}
+.topup-recipient{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:12px!important;
+  margin-top:15px!important;
+  padding-top:13px!important;
+  border-top:1px solid rgba(255,255,255,.08)!important;
+  color:#a99ab9!important;
+  font-size:11px!important;
+}
+.topup-recipient b{
+  color:#f4edf9!important;
+  font-size:12px!important;
+  font-weight:750!important;
+  text-align:right!important;
+}
+.topup-credit-confirmation{
+  display:flex!important;
+  align-items:center!important;
+  gap:11px!important;
+  margin:0!important;
+  padding:12px 14px!important;
+  border:1px solid rgba(91,190,139,.16)!important;
+  border-radius:15px!important;
+  background:rgba(55,160,105,.075)!important;
+}
+.topup-credit-check{
+  display:grid!important;
+  place-items:center!important;
+  width:30px!important;
+  height:30px!important;
+  flex:0 0 30px!important;
+  border-radius:50%!important;
+  background:rgba(91,190,139,.14)!important;
+  color:#80d6a7!important;
+  font-size:15px!important;
+}
+.topup-credit-confirmation div{gap:3px!important;color:#b9c9be!important;font-size:10px!important}
+.topup-credit-confirmation b{color:#dff7e8!important;font-size:15px!important;font-weight:850!important}
+.topup-payment-note,.topup-receipt-instruction{
+  margin:0!important;
+  color:#b7a9c5!important;
+  font-size:11px!important;
+  line-height:1.5!important;
+}
+.topup-payment-note{padding:0 2px!important}
+.topup-receipt-instruction{
+  padding:11px 12px!important;
+  border:1px solid rgba(193,138,255,.12)!important;
+  border-radius:13px!important;
+  background:rgba(155,85,255,.055)!important;
+}
+.topup-receipt-button{
+  min-height:50px!important;
+  margin-top:1px!important;
+  border-radius:15px!important;
+  font-size:13px!important;
+  font-weight:850!important;
+  box-shadow:0 8px 22px rgba(155,85,255,.17)!important;
+}
+.topup-cancel-button{
+  min-height:42px!important;
+  margin:0!important;
+  border:1px solid rgba(255,255,255,.08)!important;
+  border-radius:13px!important;
+  background:rgba(255,255,255,.025)!important;
+  color:#a99ab9!important;
+  font-size:11px!important;
+}
+@media(max-width:380px){
+  .modal:has(.topup-payment-sheet) .modal-panel{padding:14px!important}
+  .topup-value-row{align-items:flex-start!important;flex-direction:column!important}
+  .topup-value-row .topup-copy-amount{width:100%!important}
+  .topup-card-value-row{align-items:flex-start!important;flex-direction:column!important}
+  .topup-card-value-row .topup-copy-button{width:100%!important}
+}
+
 </style>
 
 </body>
