@@ -1669,6 +1669,37 @@ def admin_orders():
     return success(combined[:limit])
 
 
+@api.post("/admin/xtr-orders/<int:order_id>/fulfill")
+@require_telegram_user
+def admin_fulfill_xtr_order(order_id: int):
+    uid = _user_id()
+    if not _admin_api_guard("fulfill_xtr_order"):
+        return error("Доступ запрещён", 403)
+    body = _body() or {}
+    comment = str(body.get("comment") or "").strip()[:500]
+    try:
+        result = payments.fulfill_xtr_order_once(order_id, uid, comment)
+        order = result.get("order") or {}
+        try:
+            telegram_bot.send_message(
+                int(order["user_id"]),
+                (
+                    f"✅ <b>Ваш Stars-заказ #{order_id} выдан!</b>\\n\\n"
+                    f"Товар: {h(order.get('product_title') or 'Товар')}\\n"
+                    f"Сумма: {int(order.get('amount') or 0)} ⭐"
+                ),
+                parse_mode="HTML",
+            )
+        except Exception:
+            logger.exception("Не удалось уведомить пользователя о выдаче Stars-заказа #%s", order_id)
+        return success(result, "Stars-заказ отмечен как выданный")
+    except payments.PaymentError as exc:
+        return error(str(exc), 409)
+    except Exception:
+        logger.exception("Ошибка выдачи Stars-заказа #%s", order_id)
+        return error("Не удалось обновить Stars-заказ", 500)
+
+
 @api.get("/admin/topups")
 @require_telegram_user
 def admin_topups():
