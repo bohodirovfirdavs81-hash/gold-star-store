@@ -1918,8 +1918,8 @@ def process_topup_receipt(message, topup_id):
         )
 
         markup = kb([[
-            btn("✅ Подтвердить", f"adm:topup:approve:{topup_id}"),
-            btn("❌ Отклонить", f"adm:topup:reject:{topup_id}"),
+            btn("✅ Подтвердить", f"topup:approve:{topup_id}"),
+            btn("❌ Отклонить", f"topup:reject:{topup_id}"),
         ]])
 
         sent = 0
