@@ -3,7 +3,7 @@ import logging
 import os
 import secrets
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 import requests
 import config
@@ -246,7 +246,7 @@ def create_order(user_id, requested_amount):
     provider_expiry = data.get("expires_at")
     expiry_dt = _parse_expiry(provider_expiry)
     if expiry_dt is None:
-        expiry_dt = datetime.now(timezone.utc) + __import__("datetime").timedelta(seconds=WINDOW_SEC)
+        expiry_dt = datetime.now(timezone.utc) + timedelta(seconds=WINDOW_SEC)
         if provider_expiry not in (None, ""):
             logger.warning("Unrecognized TolovAPI expires_at for new order %s: %r; using %s-second local deadline",
                            oid, provider_expiry, WINDOW_SEC)
@@ -330,7 +330,7 @@ def expire_orders():
                 logger.error("Cannot determine expiry for TolovAPI order %s: expires_at=%r created_at=%r",
                              row.get("order_id"), row.get("expires_at"), row.get("created_at"))
                 continue
-            expiry = created + __import__("datetime").timedelta(seconds=WINDOW_SEC)
+            expiry = created + timedelta(seconds=WINDOW_SEC)
             logger.warning("Recovered invalid expires_at for TolovAPI order %s from created_at; raw expires_at=%r",
                            row.get("order_id"), row.get("expires_at"))
         if expiry > now:
