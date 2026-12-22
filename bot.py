@@ -178,6 +178,8 @@ def _initialize_database() -> None:
         user_id BIGINT NOT NULL,
         issue_type TEXT NOT NULL,
         claimed_amount_uzs BIGINT,
+        reference_type TEXT,
+        reference_id TEXT,
         status TEXT NOT NULL DEFAULT 'waiting_receipt',
         receipt_file_id TEXT,
         receipt_kind TEXT,
@@ -186,6 +188,8 @@ def _initialize_database() -> None:
         updated_at TEXT NOT NULL
     )
     """)
+    _ensure_table_column("support_requests", "reference_type", "TEXT")
+    _ensure_table_column("support_requests", "reference_id", "TEXT")
 
     if isinstance(db.get_connection(), db._Connection):
         db.execute("""
@@ -541,7 +545,6 @@ def auto_topup_expired_keyboard(order_id):
     return kb([
         [types.InlineKeyboardButton("✅ Я оплатил", url=f"https://t.me/GoldStar_uz_bot?start=autotopup_{order_id}")],
         [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
-        [btn("❌ Отменить", f"tolov:cancel:{order_id}")],
         [btn("🏠 Главное меню", "menu:home")],
     ])
 
@@ -1376,13 +1379,29 @@ def start_handler(message):
                 send_subscription_required(message.chat.id)
                 return
             try:
-                claimed_amount = int(payload[len("supportamt_"):])
+                raw_support = payload[len("supportamt_"):]
+                reference_type = None
+                reference_id = None
+                if raw_support.startswith("t_"):
+                    reference_type = "tolovapi"
+                    reference_id, raw_amount = raw_support[2:].rsplit("_", 1)
+                    if not reference_id or len(reference_id) > 80:
+                        raise ValueError
+                    claimed_amount = int(raw_amount)
+                    linked_order = tolovapi_service.get_order(reference_id, user_id, refresh=False)
+                    if not linked_order:
+                        raise ValueError
+                else:
+                    claimed_amount = int(raw_support)
                 if claimed_amount <= 0 or claimed_amount > 100_000_000:
                     raise ValueError
-            except (TypeError, ValueError):
-                bot.send_message(message.chat.id, "Не удалось распознать сумму. Откройте поддержку ещё раз.")
+            except (TypeError, ValueError, tolovapi_service.TolovApiError):
+                bot.send_message(message.chat.id, "Не удалось распознать сумму или заявку. Откройте поддержку ещё раз.")
                 return
-            request_key = _support_request_create(user_id, "wrong_transfer_amount", claimed_amount)
+            request_key = _support_request_create(
+                user_id, "wrong_transfer_amount", claimed_amount,
+                reference_type, reference_id,
+            )
             bot.send_message(
                 message.chat.id,
                 (
@@ -1430,6 +1449,15 @@ def start_handler(message):
         )
 
         if user_has_required_subscription(user_id):
+            try:
+                award_referral_bonus(
+                    user_id,
+                    "subscription",
+                    250,
+                    "Бонус за подписку приглашённого пользователя",
+                )
+            except Exception:
+                logger.exception("Не удалось начислить бонус за подписку при /start")
             bot.send_message(
                 message.chat.id,
                 welcome_text,
@@ -1538,16 +1566,19 @@ def send_support_issue_menu(chat_id):
     )
 
 
-def _support_request_create(user_id, issue_type, amount=None):
+def _support_request_create(user_id, issue_type, amount=None, reference_type=None, reference_id=None):
     request_key = secrets.token_hex(8)
+    timestamp = utc_now()
     db.execute(
         """
         INSERT INTO support_requests
             (request_key, user_id, issue_type, claimed_amount_uzs,
-             status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 'waiting_receipt', ?, ?)
+             reference_type, reference_id, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'waiting_receipt', ?, ?)
         """,
-        (request_key, int(user_id), str(issue_type), amount, utc_now(), utc_now()),
+        (request_key, int(user_id), str(issue_type), amount,
+         str(reference_type or "") or None, str(reference_id or "") or None,
+         timestamp, timestamp),
     )
     return request_key
 
@@ -1555,7 +1586,7 @@ def _support_request_create(user_id, issue_type, amount=None):
 def _support_continue_keyboard(request_key):
     return kb([
         [btn("Продолжить", f"support:continue:{request_key}")],
-        [btn("❌ Отменить", "support:cancel")],
+        [btn("❌ Отменить", f"support:cancel:{request_key}")],
         [btn("🏠 Главное меню", "menu:home")],
     ])
 
@@ -1645,8 +1676,18 @@ def support_notcredited_callback(call):
     safe_answer(call.id)
 
 
-@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data == "support:cancel")
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data.startswith("support:cancel"))
 def support_cancel_callback(call):
+    request_key = call.data.split(":", 2)[2] if call.data.count(":") >= 2 else ""
+    if request_key:
+        db.execute(
+            """
+            UPDATE support_requests
+            SET status='cancelled', updated_at=?
+            WHERE request_key=? AND user_id=? AND status='waiting_receipt'
+            """,
+            (utc_now(), request_key, int(call.from_user.id)),
+        )
     bot.send_message(
         call.message.chat.id,
         "Обращение отменено.",
@@ -1688,9 +1729,17 @@ def process_support_receipt(message, request_key):
     user_id = int(message.from_user.id)
     raw_text = (message.text or "").strip()
     if raw_text in ("🏠 Главное меню", "❌ Отменить", "/cancel"):
+        db.execute(
+            """
+            UPDATE support_requests
+            SET status='cancelled', updated_at=?
+            WHERE request_key=? AND user_id=? AND status='waiting_receipt'
+            """,
+            (utc_now(), request_key, user_id),
+        )
         bot.send_message(
             message.chat.id,
-            "Отправку чека отменили. Обращение можно продолжить через меню поддержки.",
+            "Отправку чека отменили. Обращение закрыто.",
             reply_markup=main_keyboard(user_id),
         )
         return
@@ -1739,13 +1788,18 @@ def process_support_receipt(message, request_key):
     username = str(user.get("username") or "").strip().lstrip("@")
     amount = row["claimed_amount_uzs"]
     amount_line = f"\n<b>Фактически перевёл:</b> {uzs(amount)} сум" if amount else ""
+    reference_line = (
+        f"\n<b>Заявка TolovAPI:</b> <code>#{h(row['reference_id'])}</code>"
+        if row.get("reference_type") == "tolovapi" and row.get("reference_id")
+        else ""
+    )
     caption = (
         "<b>Новое обращение в поддержку Gold Star</b>\n"
         f"<b>Номер:</b> <code>#{request_key}</code>\n"
         f"<b>Проблема:</b> {h(row['issue_type'])}\n"
         f"<b>Пользователь:</b> @{h(username) if username else 'не указан'}\n"
         f"<b>Telegram ID:</b> <code>{user_id}</code>"
-        f"{amount_line}\n"
+        f"{amount_line}{reference_line}\n"
         f"<b>Комментарий:</b> {h(message.caption or 'нет')}"
     )
     sent = 0
@@ -2097,7 +2151,8 @@ def process_topup_amount(message):
             message.chat.id,
             (
                 f"<b>Заявка №{topup_id}</b>\n\n"
-                f"Сумма: <b>{uzs(amount)}</b>\n\n"
+                f"Сумма перевода: <b>{uzs(topup.get('transfer_amount_uzs') or amount)}</b>\n"
+                f"На баланс будет зачислено: <b>{uzs(topup.get('amount_uzs') or amount)}</b>\n\n"
                 "<b>Реквизиты для оплаты:</b>\n"
                 f"{h(config.TOPUP_REQUISITES)}\n\n"
                 "После перевода нажмите «Я оплатил». Затем у вас будет 15 минут, чтобы отправить фотографию или файл чека.\n\n"
@@ -3276,12 +3331,7 @@ def stars_buy_callback(call):
 )
 def pre_checkout_handler(query):
     try:
-        valid, message = payments.validate_xtr_pre_checkout(
-            user_id=query.from_user.id,
-            payload=query.invoice_payload,
-            currency=query.currency,
-            total_amount=query.total_amount,
-        )
+        valid, message = payments.validate_xtr_pre_checkout(query)
 
         bot.answer_pre_checkout_query(
             query.id,
@@ -3312,32 +3362,44 @@ def successful_payment_handler(message):
     try:
         result = payments.process_xtr_success(
             user_id=message.from_user.id,
-            payload=payment.invoice_payload,
+            invoice_payload=payment.invoice_payload,
             currency=payment.currency,
             total_amount=payment.total_amount,
             telegram_charge_id=charge_id,
+            provider_charge_id=getattr(payment, "provider_payment_charge_id", "") or "",
         )
+        order = result.get("order") or {}
+        order_id = order.get("id", "—")
+        product_title = order.get("product_title") or "Товар"
+        amount_xtr = order.get("amount") or payment.total_amount
+        order_status = str(order.get("status") or "")
+        needs_review = order_status == "paid_unfulfilled"
 
-        bot.send_message(
-            message.chat.id,
-            (
-                "<b>Оплата успешно получена!</b>\n\n"
-                f"Товар: {h(result['product_title'])}\n"
-                f"Сумма: {result['amount_xtr']} ⭐\n"
-                f"Заказ: #{result['id']}"
-            ),
-            reply_markup=home_keyboard(),
+        user_text = (
+            "<b>Оплата Stars получена!</b>\n\n"
+            f"Товар: {h(product_title)}\n"
+            f"Сумма: {int(amount_xtr)} ⭐\n"
+            f"Заказ: #{h(order_id)}\n"
         )
+        if needs_review:
+            user_text += "\nЗаказ передан на дополнительную проверку. Не оплачивайте его повторно."
+        elif result.get("duplicate"):
+            user_text += "\nПлатёж уже был зарегистрирован ранее."
+        else:
+            user_text += "\nСпасибо за покупку в Gold Star!"
+        bot.send_message(message.chat.id, user_text, reply_markup=home_keyboard())
 
-        notify_admins(
-            (
-                "<b>Новая оплата Telegram Stars</b>\n\n"
-                f"Пользователь: {message.from_user.id}\n"
-                f"Товар: {h(result['product_title'])}\n"
-                f"Сумма: {result['amount_xtr']} ⭐\n"
-                f"Заказ: #{result['id']}"
-            )
+        admin_text = (
+            "<b>Оплата Telegram Stars</b>\n\n"
+            f"Пользователь: <code>{message.from_user.id}</code>\n"
+            f"Товар: {h(product_title)}\n"
+            f"Сумма: {int(amount_xtr)} ⭐\n"
+            f"Заказ: #{h(order_id)}\n"
+            f"Статус: <b>{h(order_status or 'не указан')}</b>"
         )
+        if needs_review:
+            admin_text += f"\nПричина: {h(order.get('problem') or 'Требуется проверка')}"
+        notify_admins(admin_text)
 
     except Exception:
         logger.exception("Ошибка обработки успешной оплаты Stars")
