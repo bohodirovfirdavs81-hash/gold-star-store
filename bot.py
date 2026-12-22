@@ -553,8 +553,11 @@ def _tolovapi_expiry_worker():
                         reply_markup=auto_topup_expired_keyboard(order_id),
                         disable_web_page_preview=True,
                     )
+                    logger.info("TolovAPI expiry notification sent: order=%s user_id=%s status=%s",
+                                order_id, user_id, row.get("status"))
                 except Exception:
-                    logger.exception("Не удалось уведомить пользователя об истечении автопополнения #%s", order_id)
+                    logger.exception("Не удалось уведомить пользователя об истечении автопополнения #%s (user_id=%s)",
+                                     order_id, user_id)
         except Exception:
             logger.exception("Ошибка фоновой проверки срока автопополнений TolovAPI")
         time.sleep(5)
