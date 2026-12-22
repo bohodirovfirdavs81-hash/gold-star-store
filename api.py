@@ -1684,8 +1684,8 @@ def admin_fulfill_xtr_order(order_id: int):
             telegram_bot.send_message(
                 int(order["user_id"]),
                 (
-                    f"✅ <b>Ваш Stars-заказ #{order_id} выдан!</b>\\n\\n"
-                    f"Товар: {h(order.get('product_title') or 'Товар')}\\n"
+                    f"✅ <b>Ваш Stars-заказ #{order_id} выдан!</b>\n\n"
+                    f"Товар: {h(order.get('product_title') or 'Товар')}\n"
                     f"Сумма: {int(order.get('amount') or 0)} ⭐"
                 ),
                 parse_mode="HTML",
