@@ -320,6 +320,7 @@ def decide_receipt(order_id, admin_id, approve):
         current = db.fetchone("SELECT * FROM tolovapi_orders WHERE order_id=?", (str(order_id),))
         if not current:
             raise TolovApiError("Заявка не найдена.", "not_found")
+        current = dict(current)
         if int(current["credited"] or 0) or current["status"] == "paid":
             return {"status": "paid", "credited": True, "already_processed": True}
         if not current.get("receipt_file_id"):
