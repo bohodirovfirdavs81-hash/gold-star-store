@@ -3576,7 +3576,7 @@ if (orderId != null) {
           </div>
         </div>
         <button class="support-option" id="supportWrongAmount" type="button">
-          <span class="support-option-icon">₽</span>
+          <span class="support-option-icon">UZS</span>
           <span class="support-option-copy"><b>Перевёл другую сумму</b><small>Указать фактически отправленную сумму</small></span>
           <span class="support-option-arrow">›</span>
         </button>
