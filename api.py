@@ -1654,7 +1654,6 @@ def admin_orders():
         return error("Доступ запрещён", 403)
     limit = min(max(int(request.args.get("limit", 50)), 1), 100)
     rows = db.fetchall("SELECT * FROM wallet_orders ORDER BY id DESC LIMIT ?", (limit,))
-    xtr_rows = payments.get_user_xtr_orders(0, limit=1) if False else []
     xtr_rows = db.fetchall("SELECT * FROM xtr_orders ORDER BY id DESC LIMIT ?", (limit,))
     combined = [dict(row) for row in rows] + [
         {
@@ -1781,14 +1780,14 @@ def admin_topup_decision(topup_id: int):
             except Exception:
                 logger.exception("Не удалось начислить реферальный бонус за первое пополнение")
             notification = (
-                "✅ <b>Пополнение успешно зачислено!</b>\\n\\n"
-                f"Заявка: №{topup_id}\\n"
+                "✅ <b>Пополнение успешно зачислено!</b>\n\n"
+                f"Заявка: №{topup_id}\n"
                 f"Начислено: <b>{uzs(result['amount_uzs'])}</b>"
             )
         elif decision == "reject":
             result = payments.reject_topup_once(topup_id, uid, comment)
             notification = (
-                f"Пополнение №{topup_id} отклонено.\\n"
+                f"Пополнение №{topup_id} отклонено.\n"
                 "Баланс не изменён. Если вы уже переводили деньги, обратитесь в поддержку."
             )
         else:
