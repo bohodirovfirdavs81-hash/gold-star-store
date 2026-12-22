@@ -300,6 +300,63 @@ def _credit_once(order_id, row, amount):
         db.execute("UPDATE wallets SET balance_uzs=?,updated_at=? WHERE user_id=?", (balance,now,uid))
         db.execute("INSERT INTO wallet_transactions (user_id,transaction_type,amount_uzs,balance_delta,bonus_delta,balance_after,bonus_after,reference_type,reference_id,description,created_at) VALUES (?,'topup',?,?,0,?,?,'tolovapi',?,?,?)", (uid,credit_amount,credit_amount,balance,bonus,order_id,"TolovAPI #"+order_id,now))
 
+
+def decide_receipt(order_id, admin_id, approve):
+    """Admin receipt decision with a transactional exactly-once wallet credit."""
+    row = db.fetchone("SELECT * FROM tolovapi_orders WHERE order_id=?", (str(order_id),))
+    if not row:
+        raise TolovApiError("Заявка не найдена.", "not_found")
+    row = dict(row)
+    if row.get("status") == "pending":
+        try:
+            refreshed = get_order(str(order_id), int(row["user_id"]), refresh=True)
+            if refreshed and refreshed.get("status") == "paid":
+                return {"status": "paid", "credited": True, "already_processed": True}
+        except TolovApiError:
+            logger.exception("Provider status check failed before manual receipt decision for %s", order_id)
+            raise TolovApiError("Не удалось проверить статус у провайдера. Решение не сохранено; повторите позже.", "provider_check_failed")
+    now = _now()
+    with db.transaction():
+        current = db.fetchone("SELECT * FROM tolovapi_orders WHERE order_id=?", (str(order_id),))
+        if not current:
+            raise TolovApiError("Заявка не найдена.", "not_found")
+        current = dict(current)
+        if int(current["credited"] or 0) or current["status"] == "paid":
+            return {"status": "paid", "credited": True, "already_processed": True}
+        if not current.get("receipt_file_id"):
+            raise TolovApiError("К заявке не прикреплён чек.", "receipt_missing")
+        if current["status"] == "rejected":
+            raise TolovApiError("Заявка уже отклонена.", "already_processed")
+        if approve:
+            claimed = db.execute(
+                "UPDATE tolovapi_orders SET status='paid',credited=1,paid_at=? "
+                "WHERE order_id=? AND credited=0 AND status IN ('pending','expired','cancelled','manual_review')",
+                (now, str(order_id)),
+            )
+            if claimed.rowcount != 1:
+                raise TolovApiError("Заявка уже обработана. Обновите статус.", "already_processed")
+            uid = int(current["user_id"])
+            db.execute("INSERT OR IGNORE INTO wallets (user_id,balance_uzs,bonus_uzs,updated_at) VALUES (?,0,0,?)", (uid, now))
+            wallet = db.fetchone("SELECT balance_uzs,bonus_uzs FROM wallets WHERE user_id=?", (uid,))
+            credit = int(current["requested_amount_uzs"])
+            balance = int(wallet["balance_uzs"] or 0) + credit
+            bonus = int(wallet["bonus_uzs"] or 0)
+            db.execute("UPDATE wallets SET balance_uzs=?,updated_at=? WHERE user_id=?", (balance, now, uid))
+            db.execute(
+                "INSERT INTO wallet_transactions (user_id,transaction_type,amount_uzs,balance_delta,bonus_delta,balance_after,bonus_after,reference_type,reference_id,description,created_at) "
+                "VALUES (?,'topup',?,?,0,?,?,'tolovapi',?,?,?)",
+                (uid, credit, credit, balance, bonus, str(order_id), "Ручное подтверждение TolovAPI #" + str(order_id), now),
+            )
+            return {"status": "paid", "credited": True, "amount_uzs": credit, "already_processed": False}
+        changed = db.execute(
+            "UPDATE tolovapi_orders SET status='rejected' WHERE order_id=? AND credited=0 "
+            "AND status IN ('pending','expired','cancelled','manual_review')",
+            (str(order_id),),
+        )
+        if changed.rowcount != 1:
+            raise TolovApiError("Заявка уже обработана. Обновите статус.", "already_processed")
+        return {"status": "rejected", "credited": False, "already_processed": False}
+
 def cancel_order(order_id, user_id):
     row = db.fetchone("SELECT * FROM tolovapi_orders WHERE order_id=? AND user_id=?", (str(order_id),int(user_id)))
     if not row: raise TolovApiError("Заявка не найдена.", "not_found")

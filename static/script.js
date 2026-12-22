@@ -2564,6 +2564,14 @@ if (orderId != null) {
           </span>
           <span class="atp-badge">${escapeHTML(autoLimits().minutes + " " + t("мин"))}</span>
         </button>
+        <button class="atp-tile atp-tile-manual" id="atpChooseManual" type="button">
+          <span class="atp-tile-icon">🧾</span>
+          <span class="atp-tile-body">
+            <b>${escapeHTML(t("Пополнение с чеком"))}</b>
+            <small>${escapeHTML(t("Перевод по реквизитам и проверка администратором"))}</small>
+          </span>
+          <span class="atp-badge">${escapeHTML(t("Вручную"))}</span>
+        </button>
       </div>
     `);
 
@@ -2576,6 +2584,10 @@ if (orderId != null) {
       }
       hapticTap();
       openAutoTopup();
+    });
+    $("#atpChooseManual")?.addEventListener("click", () => {
+      hapticTap();
+      openManualTopup();
     });
     api("/auto-topups/config").then(cfg => {
       if (session !== autoState.session) return;
@@ -2813,7 +2825,9 @@ if (orderId != null) {
       }
     });
 
-    let secondsLeft = Math.max(0, Number(data.seconds_left ?? data.window_sec ?? 300));
+    const expiryMs = data.expires_at ? Date.parse(data.expires_at) : NaN;
+    const derivedLeft = Number.isFinite(expiryMs) ? Math.ceil((expiryMs - Date.now()) / 1000) : Number(data.window_sec ?? 300);
+    let secondsLeft = Math.max(0, Number(data.seconds_left ?? derivedLeft));
     const countdown = $("#atpCountdown");
     const paintCountdown = () => {
       if (!countdown) return;
