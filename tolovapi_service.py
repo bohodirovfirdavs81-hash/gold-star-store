@@ -285,6 +285,59 @@ def get_order(order_id, user_id, refresh=True):
         row = dict(db.fetchone("SELECT * FROM tolovapi_orders WHERE order_id=?", (str(order_id),)))
     return _public(row)
 
+def _award_first_topup_referral_in_transaction(invitee_id, now):
+    referral = db.fetchone(
+        "SELECT inviter_id, first_topup_rewarded FROM referrals WHERE invitee_id=?",
+        (int(invitee_id),),
+    )
+    if not referral or int(referral["first_topup_rewarded"] or 0):
+        return False
+    claimed = db.execute(
+        """
+        UPDATE referrals
+        SET first_topup_rewarded=1, updated_at=?
+        WHERE invitee_id=? AND first_topup_rewarded=0
+        """,
+        (now, int(invitee_id)),
+    )
+    if claimed.rowcount != 1:
+        return False
+    inviter_id = int(referral["inviter_id"])
+    db.execute(
+        "INSERT OR IGNORE INTO wallets (user_id,balance_uzs,bonus_uzs,updated_at) VALUES (?,0,0,?)",
+        (inviter_id, now),
+    )
+    wallet = db.fetchone(
+        "SELECT balance_uzs,bonus_uzs FROM wallets WHERE user_id=?",
+        (inviter_id,),
+    )
+    if not wallet:
+        raise TolovApiError("Не найден кошелёк пригласившего пользователя.", "referral_wallet_missing")
+    balance = int(wallet["balance_uzs"] or 0)
+    bonus_after = int(wallet["bonus_uzs"] or 0) + 500
+    db.execute(
+        "UPDATE wallets SET bonus_uzs=?,updated_at=? WHERE user_id=?",
+        (bonus_after, now, inviter_id),
+    )
+    db.execute(
+        """
+        INSERT INTO wallet_transactions
+            (user_id,transaction_type,amount_uzs,balance_delta,bonus_delta,
+             balance_after,bonus_after,reference_type,reference_id,description,created_at)
+        VALUES (?,'referral_bonus',?,0,?, ?,?,'referral',?,?,?)
+        """,
+        (inviter_id, 500, 500, balance, bonus_after, str(invitee_id),
+         "Бонус за первое пополнение приглашённого пользователя", now),
+    )
+    return True
+
+
+def award_first_topup_referral(invitee_id):
+    now = _now()
+    with db.transaction():
+        return _award_first_topup_referral_in_transaction(int(invitee_id), now)
+
+
 def _credit_once(order_id, row, amount):
     now = _now(); uid = int(row["user_id"])
     with db.transaction():
@@ -299,6 +352,7 @@ def _credit_once(order_id, row, amount):
         balance = int(wallet["balance_uzs"] or 0) + credit_amount; bonus = int(wallet["bonus_uzs"] or 0)
         db.execute("UPDATE wallets SET balance_uzs=?,updated_at=? WHERE user_id=?", (balance,now,uid))
         db.execute("INSERT INTO wallet_transactions (user_id,transaction_type,amount_uzs,balance_delta,bonus_delta,balance_after,bonus_after,reference_type,reference_id,description,created_at) VALUES (?,'topup',?,?,0,?,?,'tolovapi',?,?,?)", (uid,credit_amount,credit_amount,balance,bonus,order_id,"TolovAPI #"+order_id,now))
+        _award_first_topup_referral_in_transaction(uid, now)
 
 
 def decide_receipt(order_id, admin_id, approve):
@@ -347,6 +401,7 @@ def decide_receipt(order_id, admin_id, approve):
                 "VALUES (?,'topup',?,?,0,?,?,'tolovapi',?,?,?)",
                 (uid, credit, credit, balance, bonus, str(order_id), "Ручное подтверждение TolovAPI #" + str(order_id), now),
             )
+            _award_first_topup_referral_in_transaction(uid, now)
             return {"status": "paid", "credited": True, "amount_uzs": credit, "already_processed": False}
         changed = db.execute(
             "UPDATE tolovapi_orders SET status='rejected' WHERE order_id=? AND credited=0 "
