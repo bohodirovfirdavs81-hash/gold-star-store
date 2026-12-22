@@ -1291,6 +1291,46 @@ def get_xtr_order(order_id: int) -> dict | None:
     )
 
 
+def fulfill_xtr_order_once(
+    order_id: int,
+    admin_id: int,
+    comment: str = "",
+) -> dict:
+    _ensure_xtr_tables()
+    oid = _int(order_id)
+    aid = _int(admin_id)
+    if oid <= 0 or aid <= 0:
+        raise PaymentError("Некорректные данные Stars-заказа")
+    comment = str(comment or "").strip()[:500]
+    with db.transaction():
+        order = db.fetchone("SELECT * FROM xtr_orders WHERE id=?", (oid,))
+        if order is None:
+            raise PaymentError("Stars-заказ не найден")
+        if str(order["status"]) == "paid":
+            return {"order": _dict(order), "already_fulfilled": True}
+        if str(order["status"]) != "paid_unfulfilled":
+            raise PaymentError("Заказ не ожидает ручной выдачи")
+        updated = db.execute(
+            """
+            UPDATE xtr_orders
+            SET status='paid', problem=?, updated_at=?
+            WHERE id=? AND status='paid_unfulfilled'
+            """,
+            (comment, _now(), oid),
+        )
+        if updated.rowcount != 1:
+            raise PaymentError("Stars-заказ уже обработан")
+        db.record_admin_action(
+            aid,
+            "fulfill_xtr_order",
+            "xtr_order",
+            str(oid),
+            {"user_id": int(order["user_id"]), "comment": comment},
+        )
+        result = db.fetchone("SELECT * FROM xtr_orders WHERE id=?", (oid,))
+        return {"order": _dict(result), "already_fulfilled": False}
+
+
 def get_user_xtr_orders(
     user_id: int,
     limit: int = 20,
