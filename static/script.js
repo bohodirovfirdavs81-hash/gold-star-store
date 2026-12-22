@@ -3,7 +3,8 @@
 
   const tg = window.Telegram?.WebApp;
   const API = "/api";
-  const SUPPORT_URL = "https://t.me/GoldStar_uz_bot?start=support";
+  const SUPPORT_URL = "https://t.me/atomlabs_support";
+  const SUPPORT_BOT_URL = "https://t.me/GoldStar_uz_bot";
   const readCache = new Map();
   const READ_CACHE_TTL = 60000;
 
@@ -2811,11 +2812,7 @@ if (orderId != null) {
     bindCopyButton("#atpCopyAmount", String(transferAmount));
     bindCopyButton("#atpCopyCard", digitsOf(number));
 
-    $("#atpSupport")?.addEventListener("click", () => {
-      if (!SUPPORT_URL) return;
-      if (tg?.openTelegramLink) tg.openTelegramLink(SUPPORT_URL);
-      else window.open(SUPPORT_URL, "_blank");
-    });
+    $("#atpSupport")?.addEventListener("click", openTopupSupport);
 
     $("#atpCancel")?.addEventListener("click", async event => {
       const button = event.currentTarget;
@@ -3536,12 +3533,68 @@ if (orderId != null) {
     }
   }
 
+  function openSupportChat() {
+    if (tg?.openTelegramLink) tg.openTelegramLink(SUPPORT_URL);
+    else window.open(SUPPORT_URL, "_blank", "noopener");
+  }
+
+  function openMainSupport() {
+    openModal("Связь с поддержкой", `
+      <div class="support-sheet">
+        <p>Если есть вопрос или проблема, напишите <b>@atomlabs_support</b> — чат откроется в Telegram. Связаться?</p>
+        <button class="primary-button" id="mainSupportWrite" type="button">Да, написать</button>
+        <button class="topup-cancel-button" id="mainSupportStay" type="button">Нет, остаться</button>
+      </div>
+    `);
+    $("#mainSupportWrite")?.addEventListener("click", openSupportChat);
+    $("#mainSupportStay")?.addEventListener("click", closeModal);
+  }
+
+  function openTopupSupport() {
+    openModal("Чем помочь?", `
+      <div class="support-sheet">
+        <p>Выберите, что произошло.</p>
+        <button class="profile-action" id="supportWrongAmount" type="button"><span>Отправил не ту сумму</span><span>›</span></button>
+        <button class="profile-action" id="supportContact" type="button"><span>Написать в поддержку</span><span>›</span></button>
+        <button class="topup-cancel-button" id="supportBack" type="button">Назад</button>
+      </div>
+    `);
+    $("#supportWrongAmount")?.addEventListener("click", openWrongAmountSupport);
+    $("#supportContact")?.addEventListener("click", openSupportChat);
+    $("#supportBack")?.addEventListener("click", () => {
+      const pending = autoState.pending;
+      if (pending?.id) renderAutoInvoice(pending);
+      else closeModal();
+    });
+  }
+
+  function openWrongAmountSupport() {
+    const pending = autoState.pending || {};
+    const expected = Number(pending.transfer_amount_uzs || pending.amount_uzs || 0);
+    openModal("Сколько вы перевели?", `
+      <div class="support-sheet">
+        <p>Ожидалось: <b>${money(expected)} сум</b>. Укажите точную сумму — админ проверит в банке и зачислит её.</p>
+        <label for="supportActualAmount">Фактически переведённая сумма, сум</label>
+        <input id="supportActualAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Например, 10 000">
+        <button class="primary-button" id="supportAmountContinue" type="button">Продолжить</button>
+        <button class="topup-cancel-button" id="supportAmountBack" type="button">Назад</button>
+      </div>
+    `);
+    $("#supportAmountContinue")?.addEventListener("click", () => {
+      const amount = Number($("#supportActualAmount")?.value);
+      if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 100000000) {
+        toast("Укажите корректную сумму перевода.");
+        return;
+      }
+      const url = SUPPORT_BOT_URL + "?start=supportamt_" + encodeURIComponent(String(amount));
+      if (tg?.openTelegramLink) tg.openTelegramLink(url);
+      else window.open(url, "_blank", "noopener");
+    });
+    $("#supportAmountBack")?.addEventListener("click", openTopupSupport);
+  }
+
   function support() {
-    if (tg?.openTelegramLink) {
-      tg.openTelegramLink(SUPPORT_URL);
-    } else {
-      window.open(SUPPORT_URL, "_blank", "noopener");
-    }
+    openMainSupport();
   }
 
   function getReferralLink() {
