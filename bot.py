@@ -1371,6 +1371,13 @@ def start_handler(message):
             ask_for_topup_receipt(message, topup_id)
             return
 
+        if payload == "support":
+            if not user_has_required_subscription(user_id):
+                send_subscription_required(message.chat.id)
+                return
+            send_support_menu(message.chat.id)
+            return
+
         referral_registered = False
 
         if not existing_user and payload.startswith("ref_"):
