@@ -2846,6 +2846,31 @@ if (orderId != null) {
     });
   }
 
+  async function pollAuto(session) {
+    if (session !== autoState.session) return;
+    const orderId = autoState.id;
+    if (!orderId) return;
+    try {
+      const latest = await api("/auto-topups/" + encodeURIComponent(orderId));
+      if (session !== autoState.session || String(autoState.id) !== String(orderId)) return;
+      const status = String(latest.status || "").toLowerCase();
+      if (status === "paid") {
+        renderAutoPaid(latest);
+        return;
+      }
+      if (["expired", "cancelled"].includes(status)) {
+        renderAutoClosed(latest, status);
+        return;
+      }
+      autoState.pending = { ...(autoState.pending || {}), ...latest };
+    } catch (error) {
+      console.warn("Не удалось обновить статус автопополнения:", error);
+    }
+    if (session === autoState.session && String(autoState.id) === String(orderId)) {
+      autoState.poll = setTimeout(() => pollAuto(session), 2500);
+    }
+  }
+
   function renderAutoPaid(data) {
     autoState.pending = null;
     $("#atpHomePending")?.classList.add("hidden");
