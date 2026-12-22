@@ -3714,7 +3714,7 @@ if (orderId != null) {
     } else if (view === "users") {
       body = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Пользователь</th><th>ID</th><th>Баланс</th><th>Заказы</th></tr></thead><tbody>${(data.users||[]).map(u=>`<tr class="admin-user-row" data-admin-user="${Number(u.telegram_id)}" role="button" tabindex="0"><td>${escapeHTML([u.first_name,u.last_name].filter(Boolean).join(" ")||u.username||"—")}${u.username?`<small>@${escapeHTML(u.username)}</small>`:""}</td><td>${u.telegram_id}</td><td>${adminMoney(u.balance_uzs)}</td><td>${u.orders_count||0}</td></tr>`).join("")}</tbody></table></div><p class="admin-note">Нажми на строку пользователя, чтобы открыть полную информацию.</p>`;
     } else if (view === "orders") {
-      body = `<div class="admin-record-list">${(data.orders||[]).map(o=>`<div><b>${o.currency === "XTR" ? "⭐ Stars-заказ #" : "Заказ #"}${o.id}</b><span>${escapeHTML(o.product_title||"Товар")} · ${o.currency === "XTR" ? Number(o.total_price_uzs||0) + " ⭐" : adminMoney(o.total_price_uzs)}</span><small>ID ${o.user_id} · ${escapeHTML(o.status)} · ${escapeHTML(o.created_at||"")}</small></div>`).join("")||"<p class='admin-note'>Заказов пока нет.</p>"}</div>`;
+      body = `<div class="admin-record-list">${(data.orders||[]).map(o=>`<div><b>${o.currency === "XTR" ? "⭐ Stars-заказ #" : "Заказ #"}${o.id}</b><span>${escapeHTML(o.product_title||"Товар")} · ${o.currency === "XTR" ? Number(o.total_price_uzs||0) + " ⭐" : adminMoney(o.total_price_uzs)}</span><small>ID ${o.user_id} · ${escapeHTML(o.status)} · ${escapeHTML(o.created_at||"")}</small>${o.currency === "XTR" && o.status === "paid_unfulfilled" ? `<div class="admin-action-row"><button type="button" data-admin-xtr-fulfill="${o.id}">Подтвердить выдачу</button></div>` : ""}</div>`).join("")||"<p class='admin-note'>Заказов пока нет.</p>"}</div>`;
     } else if (view === "topups") {
       body = `<div class="admin-record-list">${(data.topups||[]).map(t=>`<div class="admin-topup-card"><b>Пополнение #${t.id}</b><span>${adminMoney(t.amount_uzs)} · ${escapeHTML(t.status)}</span><small>${t.username?"@"+escapeHTML(t.username)+" · ":""}ID ${t.user_id} · ${escapeHTML(t.created_at||"")}</small><div class="admin-action-row"><button type="button" data-admin-topup-view="${t.id}">Открыть заявку / чек</button>${t.status==="pending"?`<button type="button" data-admin-topup-decision="approve" data-admin-topup-id="${t.id}">Принять</button><button type="button" data-admin-topup-decision="reject" data-admin-topup-id="${t.id}">Отклонить</button>`:""}</div></div>`).join("")||"<p class='admin-note'>Заявок пока нет.</p>"}</div>`;
     } else if (view === "logs") {
@@ -3736,13 +3736,14 @@ if (orderId != null) {
     });
     content?.querySelectorAll("[data-admin-topup-view]").forEach(button => button.addEventListener("click", () => openAdminTopupDetails(button.dataset.adminTopupView)));
     content?.querySelectorAll("[data-admin-topup-decision]").forEach(button => button.addEventListener("click", () => decideAdminTopup(button.dataset.adminTopupId, button.dataset.adminTopupDecision)));
+    content?.querySelectorAll("[data-admin-xtr-fulfill]").forEach(button => button.addEventListener("click", () => fulfillAdminXtrOrder(button.dataset.adminXtrFulfill)));
   }
 
   async function openAdminUserDetails(userId) {
     try {
       const d = await api(`/admin/users/${Number(userId)}`);
       const u = d.user || {};
-      openModal("Профиль пользователя", `<div class="admin-detail-grid"><b>Имя</b><span>${escapeHTML([u.first_name,u.last_name].filter(Boolean).join(" ")||"—")}</span><b>Юзернейм</b><span>${u.username?"@"+escapeHTML(u.username):"Не указан"}</span><b>Telegram ID</b><span>${u.telegram_id}</span><b>Регистрация</b><span>${escapeHTML(u.created_at||"—")}</span><b>Основной баланс</b><span>${adminMoney(u.balance_uzs)}</span><b>Бонусный баланс</b><span>${adminMoney(u.bonus_uzs)}</span><b>Приглашено друзей</b><span>${Number(d.referrals?.invited_count||0)}</span><b>Бонусы за подписку</b><span>${Number(d.referrals?.subscription_rewards||0)}</span><b>Бонусы за первое пополнение</b><span>${Number(d.referrals?.topup_rewards||0)}</span><b>Приглашён пользователем</b><span>${d.invited_by?.inviter_id||"Нет"}</span></div><h4>Пополнения</h4><div class="admin-record-list">${(d.topups||[]).map(t=>`<div><b>Заявка #${t.id} · ${adminMoney(t.amount_uzs)}</b><small>${escapeHTML(t.status)} · ${escapeHTML(t.created_at||"")}</small></div>`).join("")||"<small>Пополнений нет</small>"}</div><h4>Заказы</h4><div class="admin-record-list">${(d.orders||[]).map(o=>`<div><b>${escapeHTML(o.product_title||"Заказ #"+o.id)}</b><small>${adminMoney(o.total_price_uzs)} · ${escapeHTML(o.status)} · ${escapeHTML(o.created_at||"")}</small></div>`).join("")||"<small>Заказов нет</small>"}</div><h4>Последние операции</h4><div class="admin-record-list">${(d.transactions||[]).map(t=>`<div><b>${escapeHTML(t.transaction_type||"Операция")} · ${adminMoney(t.amount_uzs)}</b><small>${escapeHTML(t.description||"")} · ${escapeHTML(t.created_at||"")}</small></div>`).join("")||"<small>Операций нет</small>"}</div>`);
+      openModal("Профиль пользователя", `<div class="admin-detail-grid"><b>Имя</b><span>${escapeHTML([u.first_name,u.last_name].filter(Boolean).join(" ")||"—")}</span><b>Юзернейм</b><span>${u.username?"@"+escapeHTML(u.username):"Не указан"}</span><b>Telegram ID</b><span>${u.telegram_id}</span><b>Регистрация</b><span>${escapeHTML(u.created_at||"—")}</span><b>Основной баланс</b><span>${adminMoney(u.balance_uzs)}</span><b>Бонусный баланс</b><span>${adminMoney(u.bonus_uzs)}</span><b>Приглашено друзей</b><span>${Number(d.referrals?.invited_count||0)}</span><b>Бонусы за подписку</b><span>${Number(d.referrals?.subscription_rewards||0)}</span><b>Бонусы за первое пополнение</b><span>${Number(d.referrals?.topup_rewards||0)}</span><b>Приглашён пользователем</b><span>${d.invited_by?.inviter_id||"Нет"}</span></div><h4>Пополнения</h4><div class="admin-record-list">${(d.topups||[]).map(t=>`<div><b>Заявка #${t.id} · ${adminMoney(t.amount_uzs)}</b><small>${escapeHTML(t.status)} · ${escapeHTML(t.created_at||"")}</small></div>`).join("")||"<small>Пополнений нет</small>"}</div><h4>Заказы</h4><div class="admin-record-list">${(d.orders||[]).map(o=>`<div><b>${escapeHTML(o.product_title||"Заказ #"+o.id)}</b><small>${o.currency === "XTR" ? Number(o.total_price_uzs||0) + " ⭐" : adminMoney(o.total_price_uzs)} · ${escapeHTML(o.status)} · ${escapeHTML(o.created_at||"")}</small></div>`).join("")||"<small>Заказов нет</small>"}</div><h4>Последние операции</h4><div class="admin-record-list">${(d.transactions||[]).map(t=>`<div><b>${escapeHTML(t.transaction_type||"Операция")} · ${adminMoney(t.amount_uzs)}</b><small>${escapeHTML(t.description||"")} · ${escapeHTML(t.created_at||"")}</small></div>`).join("")||"<small>Операций нет</small>"}</div>`);
     } catch (error) { toast(error.message || "Не удалось открыть пользователя."); }
   }
 
@@ -3758,6 +3759,21 @@ if (orderId != null) {
       } else { preview.textContent = "Пользователь ещё не отправил скриншот чека."; }
       $("#modalContent")?.querySelectorAll("[data-detail-decision]").forEach(btn => btn.addEventListener("click", () => decideAdminTopup(btn.dataset.detailId, btn.dataset.detailDecision)));
     } catch (error) { toast(error.message || "Не удалось открыть заявку."); }
+  }
+
+  async function fulfillAdminXtrOrder(orderId) {
+    if (!window.confirm(`Подтвердить, что Stars-заказ #${orderId} фактически выдан пользователю?`)) return;
+    try {
+      await api(`/admin/xtr-orders/${Number(orderId)}/fulfill`, {
+        method: "POST",
+        body: JSON.stringify({ comment: "Выдача подтверждена администратором" })
+      });
+      toast("Выдача Stars-заказа подтверждена.");
+      readCache.clear();
+      loadAdminView("orders");
+    } catch (error) {
+      toast(error.message || "Не удалось подтвердить выдачу.");
+    }
   }
 
   async function decideAdminTopup(topupId, decision) {
