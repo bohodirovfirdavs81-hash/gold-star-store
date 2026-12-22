@@ -525,14 +525,14 @@ def utc_now():
 def topup_payment_keyboard(topup_id):
     return kb([
         [btn("✅ Я оплатил", f"topup:paid:{int(topup_id)}")],
-        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/atomlabs_support")],
         [btn("🏠 Главное меню", "menu:home")],
     ])
 
 
 def topup_receipt_keyboard():
     return kb([
-        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/atomlabs_support")],
         [btn("🏠 Главное меню", "menu:home")],
     ])
 
@@ -540,7 +540,7 @@ def topup_receipt_keyboard():
 def auto_topup_expired_keyboard(order_id):
     return kb([
         [types.InlineKeyboardButton("✅ Я оплатил", url=f"https://t.me/GoldStar_uz_bot?start=autotopup_{order_id}")],
-        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/atomlabs_support")],
         [btn("❌ Отменить", f"tolov:cancel:{order_id}")],
         [btn("🏠 Главное меню", "menu:home")],
     ])
@@ -1012,7 +1012,7 @@ def other_help_keyboard():
     return types.InlineKeyboardMarkup(row_width=1).add(
         types.InlineKeyboardButton(
             text="💬 Написать в поддержку",
-            url="https://t.me/GoldStar_Community",
+            url="https://t.me/atomlabs_support",
         ),
         types.InlineKeyboardButton(
             text="🔙 Назад к вопросам",
@@ -1531,7 +1531,7 @@ def send_support_issue_menu(chat_id):
         reply_markup=kb([
             [btn("Баланс не пополнился", "support:notcredited")],
             [btn("Перевёл не ту сумму", "support:amount")],
-            [types.InlineKeyboardButton("💬 Другая проблема", url="https://t.me/GoldStar_Community")],
+            [types.InlineKeyboardButton("💬 Другая проблема", url="https://t.me/atomlabs_support")],
             [btn("⬅️ Назад", "support:open")],
             [btn("🏠 Главное меню", "menu:home")],
         ]),
@@ -1824,7 +1824,7 @@ def user_orders_handler(message):
                 "<b>📦 Мои заказы</b>\n\nУ вас пока нет заказов.",
                 parse_mode="HTML",
                 reply_markup=kb([
-                    [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
+                    [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/atomlabs_support")],
                     [btn("🏠 Главное меню", "menu:home")],
                 ]),
             )
@@ -1856,7 +1856,7 @@ def user_orders_handler(message):
             "\n\n".join(lines),
             parse_mode="HTML",
             reply_markup=kb([
-                [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
+                [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/atomlabs_support")],
                 [btn("🏠 Главное меню", "menu:home")],
             ]),
             disable_web_page_preview=True,
@@ -2427,7 +2427,7 @@ def send_topup_choice(chat_id, user_id):
     if autopay.card():
         rows.append([btn(at(user_id, "auto_btn"), "atop:auto")])
     rows.append([btn(at(user_id, "manual_btn"), "atop:manual")])
-    rows.append([types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")])
+    rows.append([types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/atomlabs_support")])
     bot.send_message(chat_id, at(user_id, "choose"), reply_markup=kb(rows))
 
 
@@ -2479,7 +2479,7 @@ def auto_invoice_text(user_id, topup):
 def auto_invoice_keyboard(user_id, topup_id):
     return kb([
         [btn(at(user_id, "cancel_btn"), f"atop:cancel:{int(topup_id)}")],
-        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/GoldStar_Community")],
+        [types.InlineKeyboardButton("🎧 Поддержка", url="https://t.me/atomlabs_support")],
     ])
 
 
