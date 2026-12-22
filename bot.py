@@ -1371,6 +1371,29 @@ def start_handler(message):
             ask_for_topup_receipt(message, topup_id)
             return
 
+        if payload.startswith("supportamt_"):
+            if not user_has_required_subscription(user_id):
+                send_subscription_required(message.chat.id)
+                return
+            try:
+                claimed_amount = int(payload[len("supportamt_"):])
+                if claimed_amount <= 0 or claimed_amount > 100_000_000:
+                    raise ValueError
+            except (TypeError, ValueError):
+                bot.send_message(message.chat.id, "Не удалось распознать сумму. Откройте поддержку ещё раз.")
+                return
+            request_key = _support_request_create(user_id, "wrong_transfer_amount", claimed_amount)
+            bot.send_message(
+                message.chat.id,
+                (
+                    f"Сумма <b>{uzs(claimed_amount)}</b> сум передана на проверку.\\n\\n"
+                    "Чтобы администратор мог проверить перевод, нажмите «Продолжить» и отправьте чек."
+                ),
+                parse_mode="HTML",
+                reply_markup=_support_continue_keyboard(request_key),
+            )
+            return
+
         if payload == "support":
             if not user_has_required_subscription(user_id):
                 send_subscription_required(message.chat.id)
