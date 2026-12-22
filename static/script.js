@@ -2752,6 +2752,10 @@ if (orderId != null) {
 
         ${uniqueAmountValid ? `<p class="atp-compact-warning">Не округляйте до ${money(amount)} сум!</p>` : `<p class="atp-compact-warning is-error">Не удалось получить точную сумму перевода. Обратитесь в поддержку.</p>`}
 
+        <div class="atp-countdown" role="status" aria-live="polite" style="margin:12px 0;padding:11px 14px;border-radius:12px;background:rgba(255,190,70,.10);text-align:center">
+          ⏳ Осталось времени на оплату: <strong id="atpCountdown">05:00</strong>
+        </div>
+
         <div class="atp-compact-credit">
           <strong>На баланс поступит: ${money(amount)} сум</strong>
           <p>Зачисление происходит автоматически после перевода. Если возникнет задержка — нажмите «Я оплатил» и пришлите чек.</p>
@@ -2808,6 +2812,22 @@ if (orderId != null) {
         toast(error.message || "Не удалось отменить заявку");
       }
     });
+
+    let secondsLeft = Math.max(0, Number(data.seconds_left ?? data.window_sec ?? 300));
+    const countdown = $("#atpCountdown");
+    const paintCountdown = () => {
+      if (!countdown) return;
+      const minutes = Math.floor(secondsLeft / 60);
+      const seconds = secondsLeft % 60;
+      countdown.textContent = String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+    };
+    paintCountdown();
+    const countdownTimer = setInterval(() => {
+      if (!countdown?.isConnected) { clearInterval(countdownTimer); return; }
+      secondsLeft = Math.max(0, secondsLeft - 1);
+      paintCountdown();
+      if (secondsLeft <= 0) clearInterval(countdownTimer);
+    }, 1000);
 
     autoState.poll = setTimeout(() => pollAuto(session), 2500);
 
