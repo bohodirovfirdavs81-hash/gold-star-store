@@ -3,7 +3,7 @@
 
   const tg = window.Telegram?.WebApp;
   const API = "/api";
-  const SUPPORT_URL = "https://t.me/atomlabs_support";
+  const SUPPORT_URL = "https://t.me/GoldStar_Community";
   const SUPPORT_BOT_URL = "https://t.me/GoldStar_uz_bot";
   const readCache = new Map();
   const READ_CACHE_TTL = 60000;
@@ -3541,7 +3541,7 @@ if (orderId != null) {
   function openMainSupport() {
     openModal("Связь с поддержкой", `
       <div class="support-sheet">
-        <p>Если есть вопрос или проблема, напишите <b>@atomlabs_support</b> — чат откроется в Telegram. Связаться?</p>
+        <p>Если есть вопрос или проблема, напишите <b>@GoldStar_Community</b> — чат откроется в Telegram. Связаться?</p>
         <button class="primary-button" id="mainSupportWrite" type="button">Да, написать</button>
         <button class="topup-cancel-button" id="mainSupportStay" type="button">Нет, остаться</button>
       </div>
