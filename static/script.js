@@ -3551,12 +3551,23 @@ if (orderId != null) {
   }
 
   function openTopupSupport() {
-    openModal("Чем помочь?", `
+    openModal("💬 Чем помочь?", `
       <div class="support-sheet">
-        <p>Выберите, что произошло.</p>
-        <button class="profile-action" id="supportWrongAmount" type="button"><span><b>Отправил не ту сумму</b><small>Если перевели другую сумму</small></span><span>›</span></button>
-        <button class="profile-action" id="supportContact" type="button"><span><b>Написать в поддержку</b><small>Вопрос или проблема — напишите нам</small></span><span>›</span></button>
-        <button class="topup-cancel-button" id="supportBack" type="button">Назад</button>
+        <div class="support-intro">
+          <span class="support-intro-icon">🤝</span>
+          <p>Выберите подходящий вариант — поможем разобраться.</p>
+        </div>
+        <button class="support-option" id="supportWrongAmount" type="button">
+          <span class="support-option-icon">💸</span>
+          <span class="support-option-copy"><b>Отправил не ту сумму</b><small>Если перевели больше или меньше</small></span>
+          <span class="support-option-arrow">›</span>
+        </button>
+        <button class="support-option" id="supportContact" type="button">
+          <span class="support-option-icon">💬</span>
+          <span class="support-option-copy"><b>Написать в поддержку</b><small>Другой вопрос или проблема</small></span>
+          <span class="support-option-arrow">›</span>
+        </button>
+        <button class="support-back-button" id="supportBack" type="button">← Назад к пополнению</button>
       </div>
     `);
     $("#supportWrongAmount")?.addEventListener("click", openWrongAmountSupport);
