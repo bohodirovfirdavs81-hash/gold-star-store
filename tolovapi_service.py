@@ -150,7 +150,7 @@ def _choose_transfer_amount(requested_amount):
     requested_amount = int(requested_amount)
     if requested_amount < 2:
         raise TolovApiError("Сумма слишком мала для уникального перевода.", "invalid_amount")
-    candidates = list(range(max(1, requested_amount - 99), requested_amount))
+    candidates = list(range(max(1, requested_amount - 5), requested_amount))
     secrets.SystemRandom().shuffle(candidates)
     for candidate in candidates:
         taken = db.fetchone(
