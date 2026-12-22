@@ -171,6 +171,22 @@ def _initialize_database() -> None:
     )
     """)
 
+    # Отдельные обращения поддержки. Таблица не затрагивает платежи и балансы.
+    db.execute("""
+    CREATE TABLE IF NOT EXISTS support_requests (
+        request_key TEXT PRIMARY KEY,
+        user_id BIGINT NOT NULL,
+        issue_type TEXT NOT NULL,
+        claimed_amount_uzs BIGINT,
+        status TEXT NOT NULL DEFAULT 'waiting_receipt',
+        receipt_file_id TEXT,
+        receipt_kind TEXT,
+        receipt_note TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """)
+
     if isinstance(db.get_connection(), db._Connection):
         db.execute("""
         ALTER TABLE inbox_updates
@@ -329,7 +345,7 @@ def main_keyboard(user_id=None):
     markup.row(types.InlineKeyboardButton(text=labels["profile"], callback_data="menu:profile"))
     markup.row(
         types.InlineKeyboardButton(text=labels["language"], callback_data="menu:language"),
-        types.InlineKeyboardButton(text=labels["support"], url="https://t.me/GoldStar_Community"),
+        types.InlineKeyboardButton(text=labels["support"], callback_data="support:open"),
     )
     markup.row(types.InlineKeyboardButton(text=labels["help"], callback_data="menu:help"))
     markup._goldstar_no_home = True
@@ -1462,17 +1478,269 @@ def send_support_menu(chat_id):
     bot.send_message(
         chat_id,
         (
-            "<b>🎧 Поддержка Gold Star</b>\n\n"
-            "Если у вас возник вопрос по оплате, заказу или работе магазина, "
-            "напишите в наше официальное сообщество поддержки."
+            "<b>🎧 Связь с поддержкой Gold Star</b>\n\n"
+            "Хотите обратиться в поддержку по вопросу оплаты или работы магазина?"
         ),
         parse_mode="HTML",
         reply_markup=kb([
-            [types.InlineKeyboardButton("💬 Открыть Gold Star Community", url="https://t.me/GoldStar_Community")],
-            [btn("🏠 Главное меню", "menu:home")],
+            [btn("Да, написать", "support:begin")],
+            [btn("Нет, остаться", "menu:home")],
         ]),
         disable_web_page_preview=True,
     )
+
+
+def send_support_issue_menu(chat_id):
+    bot.send_message(
+        chat_id,
+        (
+            "<b>Чем помочь?</b>\n\n"
+            "Выберите ситуацию, чтобы мы передали обращение команде Gold Star."
+        ),
+        parse_mode="HTML",
+        reply_markup=kb([
+            [btn("Баланс не пополнился", "support:notcredited")],
+            [btn("Перевёл не ту сумму", "support:amount")],
+            [types.InlineKeyboardButton("💬 Другая проблема", url="https://t.me/GoldStar_Community")],
+            [btn("⬅️ Назад", "support:open")],
+            [btn("🏠 Главное меню", "menu:home")],
+        ]),
+    )
+
+
+def _support_request_create(user_id, issue_type, amount=None):
+    request_key = secrets.token_hex(8)
+    db.execute(
+        """
+        INSERT INTO support_requests
+            (request_key, user_id, issue_type, claimed_amount_uzs,
+             status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'waiting_receipt', ?, ?)
+        """,
+        (request_key, int(user_id), str(issue_type), amount, utc_now(), utc_now()),
+    )
+    return request_key
+
+
+def _support_continue_keyboard(request_key):
+    return kb([
+        [btn("Продолжить", f"support:continue:{request_key}")],
+        [btn("❌ Отменить", "support:cancel")],
+        [btn("🏠 Главное меню", "menu:home")],
+    ])
+
+
+def process_support_amount(message):
+    raw = (message.text or "").strip()
+    user_id = int(message.from_user.id)
+    if raw in ("🏠 Главное меню", "❌ Отменить", "/cancel"):
+        bot.clear_step_handler_by_chat_id(message.chat.id)
+        bot.send_message(
+            message.chat.id,
+            "Обращение отменено.",
+            reply_markup=main_keyboard(user_id),
+        )
+        return
+    try:
+        amount = int(raw.replace(" ", "").replace(",", "").replace(".", ""))
+        if amount <= 0 or amount > 100_000_000:
+            raise ValueError
+    except (TypeError, ValueError):
+        prompt = bot.send_message(
+            message.chat.id,
+            "Введите сумму перевода только цифрами, например: 25000.",
+            reply_markup=topup_cancel_keyboard(),
+        )
+        bot.register_next_step_handler(prompt, process_support_amount)
+        return
+
+    request_key = _support_request_create(
+        user_id, "wrong_transfer_amount", amount
+    )
+    bot.send_message(
+        message.chat.id,
+        (
+            f"Сумма <b>{uzs(amount)}</b> сохранена.\n\n"
+            "Нажмите «Продолжить», после этого бот попросит отправить подтверждение перевода."
+        ),
+        parse_mode="HTML",
+        reply_markup=_support_continue_keyboard(request_key),
+    )
+
+
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data == "support:open")
+def support_open_callback(call):
+    if not user_has_required_subscription(call.from_user.id):
+        safe_answer(call.id, "Сначала подтвердите подписку", True)
+        send_subscription_required(call.message.chat.id)
+        return
+    send_support_menu(call.message.chat.id)
+    safe_answer(call.id)
+
+
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data == "support:begin")
+def support_begin_callback(call):
+    send_support_issue_menu(call.message.chat.id)
+    safe_answer(call.id)
+
+
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data == "support:amount")
+def support_amount_callback(call):
+    prompt = bot.send_message(
+        call.message.chat.id,
+        (
+            "<b>Сколько вы перевели?</b>\n\n"
+            "Укажите фактическую сумму, которая была списана или отправлена."
+        ),
+        parse_mode="HTML",
+        reply_markup=topup_cancel_keyboard(),
+    )
+    bot.register_next_step_handler(prompt, process_support_amount)
+    safe_answer(call.id)
+
+
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data == "support:notcredited")
+def support_notcredited_callback(call):
+    request_key = _support_request_create(
+        call.from_user.id, "balance_not_credited", None
+    )
+    bot.send_message(
+        call.message.chat.id,
+        (
+            "Мы поможем проверить пополнение.\n\n"
+            "Нажмите «Продолжить», затем отправьте скриншот или файл чека."
+        ),
+        reply_markup=_support_continue_keyboard(request_key),
+    )
+    safe_answer(call.id)
+
+
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data == "support:cancel")
+def support_cancel_callback(call):
+    bot.send_message(
+        call.message.chat.id,
+        "Обращение отменено.",
+        reply_markup=main_keyboard(call.from_user.id),
+    )
+    safe_answer(call.id, "Отменено")
+
+
+@bot.callback_query_handler(func=lambda c: bool(c.data) and c.data.startswith("support:continue:"))
+def support_continue_callback(call):
+    request_key = call.data.rsplit(":", 1)[-1]
+    row = db.fetchone(
+        "SELECT request_key, user_id, status FROM support_requests WHERE request_key = ?",
+        (request_key,),
+    )
+    if not row or int(row["user_id"]) != int(call.from_user.id):
+        safe_answer(call.id, "Обращение не найдено", True)
+        return
+    if str(row["status"]) != "waiting_receipt":
+        safe_answer(call.id, "Это обращение уже обработано", True)
+        return
+
+    prompt = bot.send_message(
+        call.message.chat.id,
+        (
+            f"📎 <b>Обращение #{request_key}</b>\n\n"
+            "Отправьте скриншот или фотографию чека в этот чат с ботом. "
+            "Также можно отправить чек PDF-файлом.\n\n"
+            "Пожалуйста, не отправляйте данные карты, PIN-код или SMS-коды."
+        ),
+        parse_mode="HTML",
+        reply_markup=topup_receipt_keyboard(),
+    )
+    bot.register_next_step_handler(prompt, process_support_receipt, request_key)
+    safe_answer(call.id)
+
+
+def process_support_receipt(message, request_key):
+    user_id = int(message.from_user.id)
+    raw_text = (message.text or "").strip()
+    if raw_text in ("🏠 Главное меню", "❌ Отменить", "/cancel"):
+        bot.send_message(
+            message.chat.id,
+            "Отправку чека отменили. Обращение можно продолжить через меню поддержки.",
+            reply_markup=main_keyboard(user_id),
+        )
+        return
+
+    file_id = None
+    receipt_kind = None
+    if message.photo:
+        file_id = message.photo[-1].file_id
+        receipt_kind = "photo"
+    elif message.document:
+        file_id = message.document.file_id
+        receipt_kind = "document"
+
+    if not file_id:
+        prompt = bot.send_message(
+            message.chat.id,
+            "Пожалуйста, отправьте именно фотографию или файл чека.",
+            reply_markup=topup_receipt_keyboard(),
+        )
+        bot.register_next_step_handler(prompt, process_support_receipt, request_key)
+        return
+
+    row = db.fetchone(
+        "SELECT * FROM support_requests WHERE request_key = ? AND user_id = ?",
+        (request_key, user_id),
+    )
+    if not row or str(row["status"]) != "waiting_receipt":
+        bot.send_message(
+            message.chat.id,
+            "Обращение не найдено или уже закрыто.",
+            reply_markup=main_keyboard(user_id),
+        )
+        return
+
+    db.execute(
+        """
+        UPDATE support_requests
+        SET receipt_file_id = ?, receipt_kind = ?, receipt_note = ?,
+            status = 'received', updated_at = ?
+        WHERE request_key = ? AND user_id = ? AND status = 'waiting_receipt'
+        """,
+        (file_id, receipt_kind, message.caption or "", utc_now(), request_key, user_id),
+    )
+
+    user = db.get_user(user_id) or {}
+    username = str(user.get("username") or "").strip().lstrip("@")
+    amount = row.get("claimed_amount_uzs")
+    amount_line = f"\n<b>Фактически перевёл:</b> {uzs(amount)} сум" if amount else ""
+    caption = (
+        "<b>Новое обращение в поддержку Gold Star</b>\n"
+        f"<b>Номер:</b> <code>#{request_key}</code>\n"
+        f"<b>Проблема:</b> {h(row['issue_type'])}\n"
+        f"<b>Пользователь:</b> @{h(username) if username else 'не указан'}\n"
+        f"<b>Telegram ID:</b> <code>{user_id}</code>"
+        f"{amount_line}\n"
+        f"<b>Комментарий:</b> {h(message.caption or 'нет')}"
+    )
+    sent = 0
+    for admin_id in config.ADMIN_IDS:
+        try:
+            if receipt_kind == "photo":
+                bot.send_photo(int(admin_id), file_id, caption=caption, parse_mode="HTML")
+            else:
+                bot.send_document(int(admin_id), file_id, caption=caption, parse_mode="HTML")
+            sent += 1
+        except Exception:
+            logger.exception("Не удалось отправить обращение поддержки администратору %s", admin_id)
+
+    if sent:
+        bot.send_message(
+            message.chat.id,
+            "✅ Чек получен и передан в поддержку. Мы проверим перевод и свяжемся с вами.",
+            reply_markup=main_keyboard(user_id),
+        )
+    else:
+        bot.send_message(
+            message.chat.id,
+            "Чек сохранён, но уведомить администраторов не удалось. Попробуйте позже или напишите в сообщество поддержки.",
+            reply_markup=main_keyboard(user_id),
+        )
 
 
 @bot.message_handler(commands=["support"])
