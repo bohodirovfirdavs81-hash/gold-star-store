@@ -2892,7 +2892,7 @@ if (orderId != null) {
         renderAutoPaid(latest);
         return;
       }
-      if (["expired", "cancelled"].includes(status)) {
+      if (["expired", "cancelled", "rejected"].includes(status)) {
         renderAutoClosed(latest, status);
         return;
       }
@@ -2939,12 +2939,13 @@ if (orderId != null) {
     autoState.pending = null;
     $("#atpHomePending")?.classList.add("hidden");
     const expired = kind === "expired";
-    openModal(expired ? t("Время истекло") : t("Заявка отменена"), `
+    const rejected = kind === "rejected";
+    openModal(expired ? t("Время истекло") : (rejected ? t("Заявка отклонена") : t("Заявка отменена")), `
       <div class="atp-result atp-closed">
         <div class="atp-closed-icon ${expired ? "is-expired" : ""}"><span>${expired ? "⌛" : "✕"}</span></div>
         <p>${escapeHTML(expired
           ? t("Время на оплату закончилось, сумма освобождена. Если вы уже перевели деньги — напишите в поддержку.")
-          : t("Заявка отменена, сумма освобождена."))}</p>
+          : (rejected ? t("Чек отклонён администратором. Баланс не изменён. Обратитесь в поддержку, если перевод был выполнен.") : t("Заявка отменена, сумма освобождена.")))}</p>
         <button class="primary-button" id="atpAgain" type="button"><span>⚡</span>${escapeHTML(t("Новое автопополнение"))}</button>
         <button class="topup-cancel-button" id="atpManual" type="button">${escapeHTML(t("Пополнение с чеком"))}</button>
       </div>
