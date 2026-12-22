@@ -1707,7 +1707,7 @@ def process_support_receipt(message, request_key):
 
     user = db.get_user(user_id) or {}
     username = str(user.get("username") or "").strip().lstrip("@")
-    amount = row.get("claimed_amount_uzs")
+    amount = row["claimed_amount_uzs"]
     amount_line = f"\n<b>Фактически перевёл:</b> {uzs(amount)} сум" if amount else ""
     caption = (
         "<b>Новое обращение в поддержку Gold Star</b>\n"
