@@ -22,6 +22,7 @@ from typing import Any
 import config
 import database as db
 import shop
+import cashback
 
 
 logger = logging.getLogger(__name__)
@@ -696,6 +697,14 @@ def approve_topup_once(
             ),
         )
 
+        cashback_amount = cashback.award_topup_cashback(
+            user_id=user_id,
+            topup_amount_uzs=amount,
+            reference_source="manual_topup",
+            reference_id=str(topup_id),
+            now=timestamp,
+        )
+
         db.record_admin_action(
             admin_id,
             "approve_topup",
@@ -717,6 +726,7 @@ def approve_topup_once(
 
         result["user_id"] = user_id
         result["amount_uzs"] = amount
+        result["cashback_uzs"] = cashback_amount
         return result
 
 
