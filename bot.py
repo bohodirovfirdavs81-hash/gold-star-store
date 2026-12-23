@@ -3,6 +3,8 @@ import secrets
 import threading
 import time
 import urllib.parse
+import json
+import urllib.request
 from datetime import datetime, timedelta, timezone
 
 from flask import Flask, jsonify, request
@@ -490,6 +492,90 @@ def notify_admins(text, reply_markup=None):
             )
 
     return sent
+
+
+@bot.message_handler(commands=["giftcatalog"])
+def gift_catalog_command(message):
+    """Показывает администратору актуальные Telegram Gifts без отправки подарков."""
+    user_id = int(getattr(message.from_user, "id", 0) or 0)
+    if user_id not in config.ADMIN_IDS:
+        bot.reply_to(message, "⛔ Команда доступна только администратору.")
+        return
+
+    token = str(getattr(config, "BOT_TOKEN", "") or "").strip()
+    if not token:
+        bot.reply_to(message, "BOT_TOKEN не настроен.")
+        return
+
+    bot.send_chat_action(message.chat.id, "typing")
+    request = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/getAvailableGifts",
+        data=b"{}",
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        if not isinstance(payload, dict) or not payload.get("ok"):
+            description = payload.get("description", "Ошибка Telegram API") if isinstance(payload, dict) else "Некорректный ответ Telegram"
+            bot.reply_to(message, f"Не удалось получить каталог Telegram Gifts: {h(description)}")
+            return
+
+        gifts = (payload.get("result") or {}).get("gifts") or []
+        products = shop.get_products(category_slug="gifts", active_only=True, limit=100)
+
+        lines = [
+            "🎁 <b>Сверка каталога Gold Star</b>",
+            "",
+            "<b>Товары Gold Star:</b>",
+        ]
+        if products:
+            for product in products:
+                lines.append(
+                    f"• <code>{h(product.get('sku') or '—')}</code> — "
+                    f"{h(product.get('title') or '—')}; "
+                    f"{uzs(product.get('price_uzs') or 0)}; "
+                    f"режим: <code>{h(product.get('fulfillment_mode') or 'manual')}</code>"
+                )
+        else:
+            lines.append("• Активные товары Gifts не найдены.")
+
+        lines.extend(["", f"<b>Доступные подарки Telegram ({len(gifts)}):</b>"])
+        if gifts:
+            for gift in gifts:
+                sticker = gift.get("sticker") or {}
+                emoji = str(sticker.get("emoji") or "🎁")
+                lines.append(
+                    f"• {h(emoji)} ID: <code>{h(gift.get('id') or '')}</code>; "
+                    f"цена: {int(gift.get('star_count') or 0)} Stars"
+                )
+        else:
+            lines.append("• Telegram не вернул доступных подарков.")
+
+        lines.extend([
+            "",
+            "ℹ️ Это только проверка каталога. Подарки не отправлялись, Stars не списывались, автовыдача не включена.",
+        ])
+
+        chunk = ""
+        for line in lines:
+            candidate = f"{chunk}\n{line}" if chunk else line
+            if len(candidate) > 3800:
+                bot.send_message(message.chat.id, chunk, disable_web_page_preview=True)
+                chunk = line
+            else:
+                chunk = candidate
+        if chunk:
+            bot.send_message(message.chat.id, chunk, disable_web_page_preview=True)
+
+    except Exception:
+        logger.exception("Ошибка проверки каталога Telegram Gifts")
+        bot.reply_to(
+            message,
+            "Не удалось проверить каталог Telegram Gifts. Автовыдача не запускалась.",
+        )
 
 
 def topup_cancel_keyboard():
