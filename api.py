@@ -1011,6 +1011,84 @@ def recipient_details(username):
     })
 
 
+@api.get("/admin/telegram-gifts")
+@require_telegram_user
+def admin_telegram_gifts():
+    """Read-only diagnostics: compare the live Telegram gift catalogue with Gold Star."""
+    user_id = _user_id()
+    if user_id not in config.ADMIN_IDS:
+        return error("Недостаточно прав", 403)
+
+    token = str(getattr(config, "BOT_TOKEN", "") or "").strip()
+    if not token:
+        return error("BOT_TOKEN не настроен", 503)
+
+    url = f"https://api.telegram.org/bot{token}/getAvailableGifts"
+    req = urllib.request.Request(
+        url,
+        data=b"{}",
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+
+        if not isinstance(payload, dict) or not payload.get("ok"):
+            description = (
+                payload.get("description", "Telegram API вернул ошибку")
+                if isinstance(payload, dict) else "Некорректный ответ Telegram API"
+            )
+            return error(description, 502)
+
+        result = payload.get("result") or {}
+        raw_gifts = result.get("gifts") or []
+        gifts = []
+        for gift in raw_gifts:
+            if not isinstance(gift, dict):
+                continue
+            sticker = gift.get("sticker") or {}
+            gifts.append({
+                "gift_id": str(gift.get("id") or ""),
+                "star_count": int(gift.get("star_count") or 0),
+                "upgrade_star_count": gift.get("upgrade_star_count"),
+                "total_count": gift.get("total_count"),
+                "remaining_count": gift.get("remaining_count"),
+                "emoji": sticker.get("emoji"),
+                "custom_emoji_id": sticker.get("custom_emoji_id"),
+            })
+
+        local_products = shop.get_products(
+            category_slug="gifts",
+            active_only=True,
+            limit=100,
+        )
+        catalogue = [
+            {
+                "sku": str(item.get("sku") or ""),
+                "title": str(item.get("title") or ""),
+                "price_uzs": int(item.get("price_uzs") or 0),
+                "fulfillment_mode": str(item.get("fulfillment_mode") or "manual"),
+            }
+            for item in local_products
+        ]
+
+        return success({
+            "telegram_gifts_count": len(gifts),
+            "telegram_gifts": gifts,
+            "gold_star_gifts_count": len(catalogue),
+            "gold_star_gifts": catalogue,
+            "autodelivery_enabled": False,
+        })
+    except Exception:
+        logger.exception("Не удалось получить список Telegram Gifts")
+        return error(
+            "Не удалось проверить подарки Telegram. Автовыдача не запускалась.",
+            502,
+        )
+
+
 @api.get("/categories")
 @require_telegram_user
 def categories():
