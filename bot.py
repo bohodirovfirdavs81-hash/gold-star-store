@@ -2206,11 +2206,22 @@ def tolovapi_receipt_decision_callback(call):
         row = db.fetchone("SELECT user_id FROM tolovapi_orders WHERE order_id=?", (order_id,))
         if row:
             uid = int(row["user_id"])
-            bot.send_message(uid, (
-                f"Заявка на автопополнение #{order_id} одобрена. Баланс зачислен."
-                if result.get("credited") else
-                f"Заявка на автопополнение #{order_id} отклонена. Баланс не изменён."
-            ), reply_markup=main_keyboard(uid))
+            if result.get("credited"):
+                cashback_amount = int(result.get("cashback_uzs") or 0)
+                cashback_note = (
+                    f"\nКешбэк: +{uzs(cashback_amount)} сум в бонусный баланс."
+                    if cashback_amount > 0 else ""
+                )
+                user_notice = (
+                    f"Заявка на автопополнение #{order_id} одобрена. "
+                    f"Баланс зачислен.{cashback_note}"
+                )
+            else:
+                user_notice = (
+                    f"Заявка на автопополнение #{order_id} отклонена. "
+                    "Баланс не изменён."
+                )
+            bot.send_message(uid, user_notice, reply_markup=main_keyboard(uid))
     except tolovapi_service.TolovApiError as exc:
         safe_answer(call.id, str(exc), True)
     except Exception:
