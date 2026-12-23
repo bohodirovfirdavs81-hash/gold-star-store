@@ -8,6 +8,7 @@ from datetime import datetime, timezone, timedelta
 import requests
 import config
 import database as db
+import cashback
 
 logger = logging.getLogger("goldstar.tolovapi")
 API_URL = (os.getenv("TOLOV_API_URL") or "https://tolovapi.uz/api/").rstrip("/") + "/"
@@ -352,6 +353,13 @@ def _credit_once(order_id, row, amount):
         balance = int(wallet["balance_uzs"] or 0) + credit_amount; bonus = int(wallet["bonus_uzs"] or 0)
         db.execute("UPDATE wallets SET balance_uzs=?,updated_at=? WHERE user_id=?", (balance,now,uid))
         db.execute("INSERT INTO wallet_transactions (user_id,transaction_type,amount_uzs,balance_delta,bonus_delta,balance_after,bonus_after,reference_type,reference_id,description,created_at) VALUES (?,'topup',?,?,0,?,?,'tolovapi',?,?,?)", (uid,credit_amount,credit_amount,balance,bonus,order_id,"TolovAPI #"+order_id,now))
+        cashback.award_topup_cashback(
+            user_id=uid,
+            topup_amount_uzs=credit_amount,
+            reference_source="tolovapi",
+            reference_id=order_id,
+            now=now,
+        )
         _award_first_topup_referral_in_transaction(uid, now)
 
 
@@ -401,8 +409,21 @@ def decide_receipt(order_id, admin_id, approve):
                 "VALUES (?,'topup',?,?,0,?,?,'tolovapi',?,?,?)",
                 (uid, credit, credit, balance, bonus, str(order_id), "Ручное подтверждение TolovAPI #" + str(order_id), now),
             )
+            cashback_amount = cashback.award_topup_cashback(
+                user_id=uid,
+                topup_amount_uzs=credit,
+                reference_source="tolovapi_receipt",
+                reference_id=str(order_id),
+                now=now,
+            )
             _award_first_topup_referral_in_transaction(uid, now)
-            return {"status": "paid", "credited": True, "amount_uzs": credit, "already_processed": False}
+            return {
+                "status": "paid",
+                "credited": True,
+                "amount_uzs": credit,
+                "cashback_uzs": cashback_amount,
+                "already_processed": False,
+            }
         changed = db.execute(
             "UPDATE tolovapi_orders SET status='rejected' WHERE order_id=? AND credited=0 "
             "AND status IN ('pending','expired','cancelled','manual_review')",
