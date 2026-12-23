@@ -3143,6 +3143,7 @@ def topup_admin_callback(call):
                     "✅ <b>Пополнение успешно зачислено!</b>\n\n"
                     f"Заявка: №{topup_id}\n"
                     f"Начислено: <b>{uzs(result['amount_uzs'])}</b>\n"
+                    f"Кешбэк: <b>+{uzs(result.get('cashback_uzs', 0))}</b> в бонусный баланс\n"
                     f"Текущий баланс: <b>{uzs(current_balance)}</b>"
                 ),
             )
