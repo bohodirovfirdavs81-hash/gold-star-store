@@ -257,6 +257,7 @@ def approve_topup(
         "id": topup_id,
         "user_id": int(topup["user_id"]),
         "amount_uzs": int(topup["amount_uzs"]),
+        "cashback_uzs": int(result.get("cashback_uzs") or 0),
         "status": "approved",
     }
 
