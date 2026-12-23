@@ -6044,45 +6044,33 @@ body { font-size: 13px; }
 
 
 <style id="gold-star-unified-orange-buttons">
-/* Единый насыщенный жёлто-оранжевый стиль интерактивных кнопок Gold Star. */
+/* Только основные кнопки действий: пополнение, продолжение и оформление заказа. */
 :root {
   --gs-button: #FFB82E;
   --gs-button-light: #FFC94F;
   --gs-button-dark: #E99A12;
   --gs-button-text: #2B1A05;
 }
-button:not(.category-card):not(.product-card):not(.nav-item):not(.icon-button):not(.language-button):not(.support-option):not(.support-secondary-button):not(.topup-cancel-button):not(.paystars-cancel-button):not(.topup-copy-amount):not(.topup-copy-button):not(.atp-compact-copy),
 .primary-button,
-.invite-preview-button,
+.topup-quick-button,
+.purchase-buy-button,
+.purchase-topup-button,
 .support-primary-button,
 .custom-stars-continue,
-.topup-receipt-button,
-.category-tab {
+.topup-receipt-button {
   color: var(--gs-button-text) !important;
   background: linear-gradient(135deg, var(--gs-button-light) 0%, var(--gs-button) 58%, var(--gs-button-dark) 100%) !important;
   border-color: rgba(255, 200, 86, .9) !important;
   box-shadow: 0 5px 16px rgba(255, 184, 46, .20), inset 0 1px 0 rgba(255,255,255,.38) !important;
 }
-button:not(.category-card):not(.product-card):not(.nav-item):not(.icon-button):not(.language-button):not(.support-option):not(.support-secondary-button):not(.topup-cancel-button):not(.paystars-cancel-button):not(.topup-copy-amount):not(.topup-copy-button):not(.atp-compact-copy):active,
 .primary-button:active,
-.invite-preview-button:active,
+.topup-quick-button:active,
+.purchase-buy-button:active,
+.purchase-topup-button:active,
 .support-primary-button:active,
 .custom-stars-continue:active,
-.topup-receipt-button:active,
-.category-tab:active {
+.topup-receipt-button:active {
   filter: brightness(.96) !important;
-}
-.category-tab.active {
-  color: var(--gs-button-text) !important;
-  border-color: var(--gs-button-light) !important;
-  box-shadow: 0 0 18px rgba(255,184,46,.22), inset 0 1px 0 rgba(255,255,255,.38) !important;
-}
-.bottom-nav .nav-item.active {
-  color: var(--gs-button-light) !important;
-  text-shadow: 0 0 12px rgba(255,184,46,.30) !important;
-}
-.bottom-nav .nav-item.active span svg {
-  filter: drop-shadow(0 0 6px rgba(255,184,46,.35)) !important;
 }
 </style>
 
