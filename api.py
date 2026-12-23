@@ -1813,7 +1813,8 @@ def admin_topup_decision(topup_id: int):
             notification = (
                 "✅ <b>Пополнение успешно зачислено!</b>\n\n"
                 f"Заявка: №{topup_id}\n"
-                f"Начислено: <b>{uzs(result['amount_uzs'])}</b>"
+                f"Начислено: <b>{uzs(result['amount_uzs'])}</b>\n"
+                f"Кешбэк: <b>+{uzs(result.get('cashback_uzs', 0))}</b> в бонусный баланс"
             )
         elif decision == "reject":
             result = payments.reject_topup_once(topup_id, uid, comment)
