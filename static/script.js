@@ -3324,6 +3324,7 @@ if (orderId != null) {
             purchase: "Покупка",
             refund: "Возврат средств",
             bonus: "Начисление бонуса",
+            cashback: "Кешбэк",
             referral: "Реферальный бонус",
             bonus_spend: "Оплата бонусами"
           };
