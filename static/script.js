@@ -40,6 +40,7 @@
   const TRANSLATIONS = {
     uz: {
       "Не указано": "Ko‘rsatilmagan",
+      "Кешбэк": "Keshbek",
       "Ваш уровень кешбэка": "Keshbek darajangiz",
       "До уровня 2%": "2% darajagacha",
       "До уровня 3%": "3% darajagacha",
@@ -181,6 +182,7 @@
 
     en: {
       "Не указано": "Not specified",
+      "Кешбэк": "Cashback",
       "Ваш уровень кешбэка": "Your cashback level",
       "До уровня 2%": "Progress to 2% level",
       "До уровня 3%": "Progress to 3% level",
@@ -1309,6 +1311,8 @@ if (languageButton) {
     const rate = Math.min(15, Math.max(1, Math.floor(total / 100000)));
     const currentMin = rate * 100000;
     const next = rate < 15 ? { min: (rate + 1) * 100000, rate: rate + 1 } : null;
+    if ($("#homeCashbackLabel")) $("#homeCashbackLabel").textContent = t("Кешбэк");
+    if ($("#homeCashbackRate")) $("#homeCashbackRate").textContent = rate + "%";
     if ($("#cashbackRate")) $("#cashbackRate").textContent = rate + "%";
     if ($("#cashbackCurrentRate")) $("#cashbackCurrentRate").textContent = rate + "%";
     if ($("#cashbackTotalText")) {
