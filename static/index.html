@@ -5184,8 +5184,10 @@ body { font-size: 13px; }
         <div class="section-heading">
           <h2>История операций</h2>
 
-          <button class="details-button" id="backProfile" type="button">
-            Назад
+          <button class="details-button history-back-button" id="backProfile" type="button" aria-label="Назад" title="Назад">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </button>
         </div>
 
@@ -6313,6 +6315,34 @@ body { font-size: 13px; }
 #mainBalanceCard .balance-cashback-pill:active{
   background:rgba(255,255,255,.19)!important;
   transform:scale(.97)!important;
+}
+
+
+/* Gold Star navigation touch targets */
+#historySection .history-back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 13px;
+  font-size: 0;
+  line-height: 1;
+}
+#historySection .history-back-button svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+}
+#modal:not(.hidden) #modalClose {
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  min-height: 42px;
+  font-size: 26px;
 }
 </style>
 
