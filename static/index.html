@@ -5064,11 +5064,23 @@ body { font-size: 13px; }
 
         <div class="cashback-panel" id="cashbackPanel">
           <div class="cashback-panel-top">
-            <div><span class="bonus-hero-label">GOLD STAR CASHBACK</span><h3>Ваш уровень кешбэка</h3></div>
+            <div>
+              <span class="bonus-hero-label">GOLD STAR CASHBACK</span>
+              <h3>Уровень кешбэка</h3>
+            </div>
+          </div>
+          <div class="cashback-hero-line">
             <strong class="cashback-current-rate" id="cashbackCurrentRate">1%</strong>
+            <span id="cashbackPerPurchase">с каждого пополнения</span>
+          </div>
+          <div class="cashback-progress" role="progressbar" aria-label="Прогресс до следующего уровня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="cashbackProgressFill"></span>
+          </div>
+          <div class="cashback-next-line">
+            <strong id="cashbackNextText">До 2% ещё 200 000 сум</strong>
+            <span id="cashbackTotalText">Всего пополнений: 0 сум</span>
           </div>
           <div class="cashback-levels" id="cashbackLevels"></div>
-          <p class="cashback-note" id="cashbackTotalText">Учитываются подтверждённые пополнения.</p>
         </div>
 
         <div class="bonus-hero">
@@ -6236,6 +6248,37 @@ body { font-size: 13px; }
   font-weight:850!important;
   letter-spacing:.1px!important;
 }
+</style>
+
+ 
+<style id="gold-star-cashback-reference-layout">
+#cashbackPanel{
+  padding:17px!important;
+  border:1px solid rgba(255,255,255,.10)!important;
+  border-radius:23px!important;
+  background:linear-gradient(145deg,#211a2c 0%,#17131e 68%,#21182c 100%)!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.2)!important;
+}
+#cashbackPanel .cashback-panel-top{padding:0!important;border:0!important}
+#cashbackPanel .cashback-panel-top h3{margin:4px 0 0!important;font-size:14px!important}
+#cashbackPanel .bonus-hero-label{font-size:9px!important;letter-spacing:1.1px!important}
+#cashbackPanel .cashback-hero-line{display:flex;align-items:baseline;gap:10px;margin:4px 0 13px}
+#cashbackPanel .cashback-current-rate{display:block!important;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;background:none!important;font-size:39px!important;line-height:1!important;color:#ffe5a0!important}
+#cashbackPanel #cashbackPerPurchase{font-size:12px;font-weight:700;color:#e8dfef}
+#cashbackPanel .cashback-progress{height:9px!important;margin:0 0 10px!important;border-radius:99px!important;background:rgba(255,255,255,.12)!important;overflow:hidden}
+#cashbackPanel .cashback-progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#e9a72e,#ffe08a)!important;box-shadow:0 0 10px rgba(244,198,94,.22)}
+#cashbackPanel .cashback-next-line{display:flex;flex-direction:column;gap:4px;margin:0 0 14px}
+#cashbackPanel #cashbackNextText{font-size:12px;line-height:1.35;color:#f4e8c9}
+#cashbackPanel #cashbackTotalText{margin:0!important;padding:0!important;border:0!important;font-size:11px!important;color:#aaa1b4!important;line-height:1.35}
+#cashbackPanel .cashback-levels{display:flex!important;grid-template-columns:none!important;gap:7px!important;margin:0!important;padding:0 0 3px!important;overflow-x:auto!important;overscroll-behavior-x:contain;scrollbar-width:none}
+#cashbackPanel .cashback-levels::-webkit-scrollbar{display:none}
+#cashbackPanel .cashback-level{flex:0 0 74px!important;min-height:72px!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:8px 5px!important;border:1px solid rgba(255,255,255,.045)!important;border-radius:15px!important;background:rgba(0,0,0,.20)!important;text-align:center!important}
+#cashbackPanel .cashback-level b{font-size:15px!important;color:#c9c1d2!important}
+#cashbackPanel .cashback-level small{font-size:9px!important;color:#a9a1b2!important;white-space:nowrap!important}
+#cashbackPanel .cashback-level em{font-size:8px!important;color:#9d94a7!important}
+#cashbackPanel .cashback-level.active{border-color:rgba(244,198,94,.62)!important;background:linear-gradient(145deg,rgba(244,198,94,.22),rgba(244,198,94,.10))!important;box-shadow:0 5px 15px rgba(244,198,94,.08)!important}
+#cashbackPanel .cashback-level.active b,#cashbackPanel .cashback-level.active em{color:#ffe5a0!important}
+@media(max-width:380px){#cashbackPanel{padding:14px!important}#cashbackPanel .cashback-level{flex-basis:68px!important}}
 </style>
 
 </body>
