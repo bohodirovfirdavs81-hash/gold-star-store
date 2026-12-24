@@ -1606,7 +1606,7 @@ def start_handler(message):
                 try:
                     bot.edit_message_text(
                         (
-                            "🔒 <b>Для использования Gold Star нужна подписка.</b>\\n\\n"
+                            "🔒 <b>Для использования Gold Star нужна подписка.</b>\n\n"
                             "Подпишитесь на канал @GoldStarUz_News, затем нажмите "
                             "«Проверить подписку»."
                         ),
