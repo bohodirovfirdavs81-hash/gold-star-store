@@ -3924,6 +3924,7 @@ function bindEvents() {
     $("#copyInviteLinkButton")?.addEventListener("click", copyReferralLink);
     $("#homeInviteButton")?.addEventListener("click", () => showPage("bonusesSection"));
     $("#cashbackButton")?.addEventListener("click", () => showPage("bonusesSection"));
+    $("#homeCashbackButton")?.addEventListener("click", () => showPage("bonusesSection"));
 
     $("#homeBonusesButton")?.addEventListener("click", () => {
       showPage("bonusesSection");
