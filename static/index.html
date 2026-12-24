@@ -4889,9 +4889,10 @@ body { font-size: 13px; }
         <section class="balance-card" id="mainBalanceCard">
           <div class="balance-top">
             <span class="muted-label">МОЙ БАЛАНС</span>
-            <button class="balance-cashback-pill" id="homeCashbackButton" type="button" aria-label="Открыть раздел кешбэка">
+            <button class="balance-cashback-pill" id="homeCashbackButton" type="button" aria-label="Открыть раздел бонусов и кешбэка">
               <span id="homeCashbackLabel">Кешбэк</span>
               <strong id="homeCashbackRate">1%</strong>
+              <span class="balance-cashback-arrow" aria-hidden="true">›</span>
             </button>
           </div>
 
@@ -6279,6 +6280,40 @@ body { font-size: 13px; }
 #cashbackPanel .cashback-level.active{border-color:rgba(244,198,94,.62)!important;background:linear-gradient(145deg,rgba(244,198,94,.22),rgba(244,198,94,.10))!important;box-shadow:0 5px 15px rgba(244,198,94,.08)!important}
 #cashbackPanel .cashback-level.active b,#cashbackPanel .cashback-level.active em{color:#ffe5a0!important}
 @media(max-width:380px){#cashbackPanel{padding:14px!important}#cashbackPanel .cashback-level{flex-basis:68px!important}}
+</style>
+
+ 
+<style id="gold-star-cashback-pill-compact">
+#mainBalanceCard .balance-cashback-pill{
+  min-height:29px!important;
+  height:29px!important;
+  padding:4px 9px!important;
+  gap:4px!important;
+  border:1px solid rgba(255,255,255,.07)!important;
+  border-radius:999px!important;
+  background:rgba(255,255,255,.12)!important;
+  color:#f4f0f8!important;
+  box-shadow:none!important;
+  font-size:10px!important;
+  font-weight:700!important;
+}
+#mainBalanceCard .balance-cashback-pill strong{
+  color:#fff!important;
+  font-size:10px!important;
+  font-weight:800!important;
+}
+#mainBalanceCard .balance-cashback-arrow{
+  display:inline-block;
+  margin-left:1px;
+  color:rgba(255,255,255,.8);
+  font-size:17px;
+  line-height:8px;
+  font-weight:400;
+}
+#mainBalanceCard .balance-cashback-pill:active{
+  background:rgba(255,255,255,.19)!important;
+  transform:scale(.97)!important;
+}
 </style>
 
 </body>
