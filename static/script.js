@@ -1146,8 +1146,12 @@ if (languageButton) {
     }
 
     if (!response.ok || payload.ok === false) {
+      const rawMessage = payload.error || payload.message || "";
+      const technicalMessage = /tolovapi|paystars|traceback|exception|stack\s*trace|sqlstate|postgres|sqlite|database error|invalid expires_at|request failed|internal server error|\bhttp\s*\d{3}\b|\b\w+error\b/i.test(String(rawMessage));
       const failure = new Error(
-        payload.error || payload.message || `Ошибка сервера (${response.status})`
+        technicalMessage || !rawMessage
+          ? "Не удалось выполнить действие. Попробуйте позже или обратитесь в поддержку."
+          : String(rawMessage)
       );
       failure.status = response.status;
       failure.payload = payload;
