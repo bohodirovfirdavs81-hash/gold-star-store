@@ -3,14 +3,36 @@
 
 import database as db
 
-RATE_STEP_UZS = 100_000
 MAX_RATE_PERCENT = 15
+CASHBACK_LEVEL_THRESHOLDS_UZS = (
+    0,
+    200_000,
+    600_000,
+    1_200_000,
+    2_000_000,
+    3_000_000,
+    4_200_000,
+    5_600_000,
+    7_200_000,
+    9_000_000,
+    11_000_000,
+    13_200_000,
+    15_600_000,
+    18_200_000,
+    21_000_000,
+)
 
 
 def rate_for_total_topups(total_topups_uzs: int) -> int:
-    """Keep the existing Gold Star ladder: 1% per 100,000 UZS, capped at 15%."""
+    """Return the highest cashback tier reached by confirmed top-ups."""
     total = max(0, int(total_topups_uzs or 0))
-    return min(MAX_RATE_PERCENT, max(1, total // RATE_STEP_UZS))
+    rate = 1
+    for level, threshold in enumerate(CASHBACK_LEVEL_THRESHOLDS_UZS, start=1):
+        if total >= threshold:
+            rate = level
+        else:
+            break
+    return min(MAX_RATE_PERCENT, rate)
 
 
 def award_topup_cashback(
