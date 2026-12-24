@@ -1320,9 +1320,20 @@ if (languageButton) {
 
   function renderCashback() {
     const total = Math.max(0, Number(state.profile?.stats?.total_topups_uzs || 0));
-    const rate = Math.min(15, Math.max(1, Math.floor(total / 100000)));
-    const next = rate < 15 ? { min: (rate + 1) * 100000, rate: rate + 1 } : null;
-    const currentFloor = rate === 1 ? 0 : rate * 100000;
+    const cashbackThresholds = [
+      0, 200000, 600000, 1200000, 2000000,
+      3000000, 4200000, 5600000, 7200000, 9000000,
+      11000000, 13200000, 15600000, 18200000, 21000000
+    ];
+    let rate = 1;
+    for (let index = 0; index < cashbackThresholds.length; index += 1) {
+      if (total >= cashbackThresholds[index]) rate = index + 1;
+      else break;
+    }
+    const currentFloor = cashbackThresholds[rate - 1];
+    const next = rate < 15
+      ? { min: cashbackThresholds[rate], rate: rate + 1 }
+      : null;
     const progress = next
       ? Math.max(0, Math.min(100, ((total - currentFloor) / (next.min - currentFloor)) * 100))
       : 100;
@@ -1344,9 +1355,8 @@ if (languageButton) {
     if ($("#cashbackProgressFill")) $("#cashbackProgressFill").style.width = progress + "%";
     const levelsContainer = $("#cashbackLevels");
     if (levelsContainer) {
-      levelsContainer.innerHTML = Array.from({ length: 15 }, (_, index) => {
+      levelsContainer.innerHTML = cashbackThresholds.map((threshold, index) => {
         const level = index + 1;
-        const threshold = level === 1 ? 0 : level * 100000;
         const status = level === rate ? t("Активен") : level < rate ? t("Пройден") : t("Следующий");
         const thresholdText = level === 1 ? t("Старт") : money(threshold) + " " + t("сум");
         return '<div class="cashback-level' + (level === rate ? " active" : "") + '"><b>' + level + '%</b><small>' + thresholdText + '</small><em>' + status + '</em></div>';
