@@ -2383,7 +2383,7 @@ def tolovapi_receipt_decision_callback(call):
                 )
             bot.send_message(uid, user_notice, reply_markup=main_keyboard(uid))
     except tolovapi_service.TolovApiError as exc:
-        safe_answer(call.id, str(exc), True)
+        safe_answer(call.id, "Не удалось обработать заявку. Попробуйте позже или обратитесь в поддержку.", True)
     except Exception:
         logger.exception("Ошибка решения по чеку автопополнения")
         safe_answer(call.id, "Не удалось обработать заявку", True)
@@ -2407,8 +2407,8 @@ def topup_paid_callback(call):
             reply_markup=topup_receipt_keyboard(),
         )
         bot.register_next_step_handler(prompt, process_topup_receipt, topup_id)
-    except payments.PaymentError as exc:
-        safe_answer(call.id, str(exc), True)
+    except payments.PaymentError:
+        safe_answer(call.id, "Не удалось начать отправку чека. Попробуйте позже или обратитесь в поддержку.", True)
     except Exception:
         logger.exception("Ошибка нажатия «Я оплатил»")
         safe_answer(call.id, "Не удалось начать отправку чека. Обратитесь в поддержку.", True)
@@ -2436,10 +2436,10 @@ def process_topup_receipt(message, topup_id):
                 f"Заявка №{topup_id} отменена.\nНовая заявка больше не блокируется.",
                 reply_markup=types.ReplyKeyboardRemove(),
 )
-        except payments.PaymentError as exc:
+        except payments.PaymentError:
             bot.send_message(
                 message.chat.id,
-                str(exc),
+                "Не удалось отменить заявку. Попробуйте ещё раз или обратитесь в поддержку.",
                 reply_markup=types.ReplyKeyboardRemove(),
             )
         except Exception:
@@ -2763,8 +2763,9 @@ def process_auto_amount(message):
         return
     try:
         issue_auto_topup(chat_id, message.from_user, amount)
-    except autopay.AutoPayError as exc:
-        bot.send_message(chat_id, h(exc), reply_markup=types.ReplyKeyboardRemove())
+    except autopay.AutoPayError:
+        logger.exception("Не удалось создать автопополнение")
+        bot.send_message(chat_id, "Не удалось создать заявку. Попробуйте позже или обратитесь в поддержку.", reply_markup=types.ReplyKeyboardRemove())
     except Exception:
         logger.exception("Ошибка создания автопополнения в боте")
         bot.send_message(chat_id, "Не удалось создать заявку. Попробуйте позже.", reply_markup=types.ReplyKeyboardRemove())
@@ -2796,8 +2797,8 @@ def auto_topup_callback(call):
             safe_answer(call.id)
         else:
             safe_answer(call.id, "Неизвестное действие", True)
-    except autopay.AutoPayError as exc:
-        safe_answer(call.id, str(exc), True)
+    except autopay.AutoPayError:
+        safe_answer(call.id, "Не удалось выполнить действие. Попробуйте позже или обратитесь в поддержку.", True)
     except Exception:
         logger.exception("Ошибка callback автопополнения")
         safe_answer(call.id, "Не удалось выполнить действие", True)
