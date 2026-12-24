@@ -4889,10 +4889,10 @@ body { font-size: 13px; }
         <section class="balance-card" id="mainBalanceCard">
           <div class="balance-top">
             <span class="muted-label">МОЙ БАЛАНС</span>
-            <div class="balance-cashback-pill" role="status" aria-label="Кешбэк">
+            <button class="balance-cashback-pill" id="homeCashbackButton" type="button" aria-label="Открыть раздел кешбэка">
               <span id="homeCashbackLabel">Кешбэк</span>
               <strong id="homeCashbackRate">1%</strong>
-            </div>
+            </button>
           </div>
 
           <div class="balance-value">
@@ -6215,6 +6215,16 @@ body { font-size: 13px; }
   box-sizing:border-box!important;
   border:1px solid rgba(244,198,94,.38)!important;
   border-radius:9px!important;
+  cursor:pointer!important;
+  font-family:inherit!important;
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
+}
+#mainBalanceCard .balance-cashback-pill:active{
+  transform:scale(.97)!important;
+  background:rgba(244,198,94,.14)!important;
+}
   background:rgba(244,198,94,.075)!important;
   color:#e8d5a8!important;
   font-size:10px!important;
