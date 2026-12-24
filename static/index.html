@@ -6074,6 +6074,125 @@ body { font-size: 13px; }
 }
 </style>
 
+
+<style id="gold-star-ui-refinement-dec-2026">
+/* Автопополнение: быстрые суммы остаются нейтральными, выбранная — мягко фиолетовая. */
+.atp-sheet .atp-chips .topup-quick-button{
+  color:#eee5fa!important;
+  background:rgba(255,255,255,.055)!important;
+  border:1px solid rgba(190,139,255,.22)!important;
+  box-shadow:none!important;
+}
+.atp-sheet .atp-chips .topup-quick-button.active{
+  color:#f5eaff!important;
+  background:rgba(155,85,255,.17)!important;
+  border-color:rgba(193,138,255,.58)!important;
+  box-shadow:inset 0 0 0 1px rgba(193,138,255,.08)!important;
+}
+/* Кнопка продолжения в блоке произвольного количества Stars — единый золотой стиль. */
+#customStarsCatalogContinue,
+.custom-stars-catalog .custom-stars-continue,
+#customStarsCatalog .custom-stars-continue{
+  color:#2b1a05!important;
+  background:linear-gradient(135deg,#ffe49a 0%,#ffbf3e 58%,#e99a12 100%)!important;
+  border:1px solid rgba(255,220,135,.88)!important;
+  box-shadow:0 6px 18px rgba(255,184,46,.2),inset 0 1px 0 rgba(255,255,255,.38)!important;
+}
+/* Кешбэк: единая аккуратная панель, понятная иерархия и более читаемые уровни. */
+#cashbackPanel{
+  padding:16px!important;
+  margin:14px 0 16px!important;
+  border:1px solid rgba(193,138,255,.2)!important;
+  border-radius:20px!important;
+  background:linear-gradient(145deg,rgba(155,85,255,.13),rgba(27,18,39,.98) 54%,rgba(244,198,94,.055))!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.16)!important;
+}
+#cashbackPanel .cashback-panel-top{
+  align-items:center!important;
+  padding:2px 1px 12px!important;
+  border-bottom:1px solid rgba(255,255,255,.07)!important;
+}
+#cashbackPanel .bonus-hero-label{
+  color:#c9a9f3!important;
+  font-size:9px!important;
+  letter-spacing:1.15px!important;
+  font-weight:800!important;
+}
+#cashbackPanel .cashback-panel-top h3{
+  margin:5px 0 0!important;
+  color:#f7f0ff!important;
+  font-size:15px!important;
+  line-height:1.3!important;
+  font-weight:800!important;
+}
+#cashbackPanel .cashback-current-rate{
+  display:grid!important;
+  place-items:center!important;
+  min-width:62px!important;
+  min-height:48px!important;
+  padding:0 10px!important;
+  border:1px solid rgba(244,198,94,.28)!important;
+  border-radius:14px!important;
+  background:rgba(244,198,94,.09)!important;
+  color:#ffe5a0!important;
+  font-size:23px!important;
+  line-height:1!important;
+}
+#cashbackPanel .cashback-levels{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:8px!important;
+  margin-top:13px!important;
+}
+#cashbackPanel .cashback-level{
+  min-height:68px!important;
+  justify-content:center!important;
+  gap:5px!important;
+  padding:9px 8px!important;
+  border:1px solid rgba(255,255,255,.075)!important;
+  border-radius:12px!important;
+  background:rgba(8,5,15,.32)!important;
+}
+#cashbackPanel .cashback-level b{
+  color:#e9d8ff!important;
+  font-size:12px!important;
+  line-height:1.2!important;
+}
+#cashbackPanel .cashback-level small{
+  color:#b9acc9!important;
+  font-size:9px!important;
+  line-height:1.3!important;
+}
+#cashbackPanel .cashback-level em{
+  color:#8f829f!important;
+  font-size:9px!important;
+  line-height:1.2!important;
+}
+#cashbackPanel .cashback-level.active{
+  border-color:rgba(244,198,94,.58)!important;
+  background:linear-gradient(145deg,rgba(244,198,94,.14),rgba(155,85,255,.10))!important;
+  box-shadow:inset 0 0 0 1px rgba(244,198,94,.07)!important;
+}
+#cashbackPanel .cashback-level.active b,
+#cashbackPanel .cashback-level.active em{
+  color:#ffe5a0!important;
+}
+#cashbackPanel #cashbackTotalText{
+  margin:12px 1px 0!important;
+  padding-top:10px!important;
+  border-top:1px solid rgba(255,255,255,.07)!important;
+  color:#a99bb9!important;
+  font-size:10px!important;
+  line-height:1.45!important;
+}
+@media(max-width:380px){
+  #cashbackPanel{padding:13px!important}
+  #cashbackPanel .cashback-levels{gap:6px!important}
+  #cashbackPanel .cashback-level{min-height:64px!important;padding:8px 6px!important}
+  #cashbackPanel .cashback-level b{font-size:11px!important}
+  #cashbackPanel .cashback-level small{font-size:8px!important}
+}
+</style>
+
 </body>
 </html>
 
