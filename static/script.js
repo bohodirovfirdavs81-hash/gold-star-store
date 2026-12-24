@@ -1309,21 +1309,35 @@ if (languageButton) {
   function renderCashback() {
     const total = Math.max(0, Number(state.profile?.stats?.total_topups_uzs || 0));
     const rate = Math.min(15, Math.max(1, Math.floor(total / 100000)));
-    const currentMin = rate * 100000;
     const next = rate < 15 ? { min: (rate + 1) * 100000, rate: rate + 1 } : null;
+    const currentFloor = rate === 1 ? 0 : rate * 100000;
+    const progress = next
+      ? Math.max(0, Math.min(100, ((total - currentFloor) / (next.min - currentFloor)) * 100))
+      : 100;
     if ($("#homeCashbackLabel")) $("#homeCashbackLabel").textContent = t("Кешбэк");
     if ($("#homeCashbackRate")) $("#homeCashbackRate").textContent = rate + "%";
     if ($("#cashbackRate")) $("#cashbackRate").textContent = rate + "%";
     if ($("#cashbackCurrentRate")) $("#cashbackCurrentRate").textContent = rate + "%";
-    if ($("#cashbackTotalText")) {
-      $("#cashbackTotalText").textContent = t("Подтверждённые пополнения") + ": " + money(total) + " " + t("сум");
+    if ($("#cashbackPerPurchase")) $("#cashbackPerPurchase").textContent = t("с каждого пополнения");
+    if ($("#cashbackNextText")) {
+      $("#cashbackNextText").textContent = next
+        ? t("До") + " " + next.rate + "% " + t("ещё") + " " + money(Math.max(0, next.min - total)) + " " + t("сум")
+        : t("Максимальный уровень кешбэка");
     }
+    if ($("#cashbackTotalText")) {
+      $("#cashbackTotalText").textContent = t("Всего пополнений") + ": " + money(total) + " " + t("сум");
+    }
+    const progressBar = $("#cashbackProgressFill")?.parentElement;
+    if (progressBar) progressBar.setAttribute("aria-valuenow", String(Math.round(progress)));
+    if ($("#cashbackProgressFill")) $("#cashbackProgressFill").style.width = progress + "%";
     const levelsContainer = $("#cashbackLevels");
     if (levelsContainer) {
       levelsContainer.innerHTML = Array.from({ length: 15 }, (_, index) => {
         const level = index + 1;
+        const threshold = level === 1 ? 0 : level * 100000;
         const status = level === rate ? t("Активен") : level < rate ? t("Пройден") : t("Следующий");
-        return '<div class="cashback-level' + (level === rate ? " active" : "") + '"><b>' + level + '% кешбэк</b><small>' + t("От") + " " + money(level * 100000) + " " + t("сум") + '</small><em>' + status + '</em></div>';
+        const thresholdText = level === 1 ? t("Старт") : money(threshold) + " " + t("сум");
+        return '<div class="cashback-level' + (level === rate ? " active" : "") + '"><b>' + level + '%</b><small>' + thresholdText + '</small><em>' + status + '</em></div>';
       }).join("");
     }
   }
@@ -3923,8 +3937,14 @@ function bindEvents() {
     $("#inviteButton")?.addEventListener("click", inviteFriend);
     $("#copyInviteLinkButton")?.addEventListener("click", copyReferralLink);
     $("#homeInviteButton")?.addEventListener("click", () => showPage("bonusesSection"));
-    $("#cashbackButton")?.addEventListener("click", () => showPage("bonusesSection"));
-    $("#homeCashbackButton")?.addEventListener("click", () => showPage("bonusesSection"));
+    const openCashbackSection = () => {
+      showPage("bonusesSection");
+      requestAnimationFrame(() => {
+        $("#cashbackPanel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    };
+    $("#cashbackButton")?.addEventListener("click", openCashbackSection);
+    $("#homeCashbackButton")?.addEventListener("click", openCashbackSection);
 
     $("#homeBonusesButton")?.addEventListener("click", () => {
       showPage("bonusesSection");
