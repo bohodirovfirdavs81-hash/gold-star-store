@@ -2346,9 +2346,12 @@ if (orderId != null) {
         const receiptImageUrl = String(
           product.image_url || product.image || product.photo_url || product.sticker_url || ""
         ).trim();
-        const receiptVisual = /^https?:\/\//i.test(receiptImageUrl)
-          ? `<img src="${escapeHTML(receiptImageUrl)}" alt="${escapeHTML(title)}" loading="eager">`
-          : escapeHTML(visual);
+        const successGiftAnimationPath = giftAnimationPath(product);
+        const receiptVisual = successGiftAnimationPath
+          ? `<div class="gift-animation purchase-gift-animation" data-gift-animation="${escapeHTML(successGiftAnimationPath)}" aria-label="${escapeHTML(title)}"></div>`
+          : /^https?:\/\//i.test(receiptImageUrl)
+            ? `<img src="${escapeHTML(receiptImageUrl)}" alt="${escapeHTML(title)}" loading="eager">`
+            : escapeHTML(visual);
 
         const partnerOrderId =
           order.partner_order_id ||
@@ -2439,6 +2442,7 @@ if (orderId != null) {
           </div>
         `);
 
+        mountGiftAnimations(document);
         $("#purchaseDone")?.addEventListener("click", closeModal);
 
       } catch (error) {
