@@ -2348,7 +2348,7 @@ if (orderId != null) {
         ).trim();
         const successGiftAnimationPath = giftAnimationPath(product);
         const receiptVisual = successGiftAnimationPath
-          ? `<div class="gift-animation purchase-gift-animation" data-gift-animation="${escapeHTML(successGiftAnimationPath)}" aria-label="${escapeHTML(title)}"></div>`
+          ? `<div class="gift-modal-animation purchase-gift-animation" data-gift-animation="${escapeHTML(successGiftAnimationPath)}" aria-label="${escapeHTML(title)}"></div>`
           : /^https?:\/\//i.test(receiptImageUrl)
             ? `<img src="${escapeHTML(receiptImageUrl)}" alt="${escapeHTML(title)}" loading="eager">`
             : escapeHTML(visual);
