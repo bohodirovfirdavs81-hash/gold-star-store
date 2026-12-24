@@ -3952,11 +3952,19 @@ function bindEvents() {
     const openCashbackSection = () => {
       showPage("bonusesSection");
       requestAnimationFrame(() => {
-        $("#cashbackPanel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        const panel = $("#cashbackPanel");
+        if (panel) panel.scrollIntoView({ behavior: "smooth", block: "center" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
       });
     };
     $("#cashbackButton")?.addEventListener("click", openCashbackSection);
-    $("#homeCashbackButton")?.addEventListener("click", openCashbackSection);
+    document.addEventListener("click", event => {
+      const cashbackTrigger = event.target?.closest?.("#homeCashbackButton");
+      if (!cashbackTrigger) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openCashbackSection();
+    }, true);
 
     $("#homeBonusesButton")?.addEventListener("click", () => {
       showPage("bonusesSection");
