@@ -4889,6 +4889,10 @@ body { font-size: 13px; }
         <section class="balance-card" id="mainBalanceCard">
           <div class="balance-top">
             <span class="muted-label">МОЙ БАЛАНС</span>
+            <div class="balance-cashback-pill" role="status" aria-label="Кешбэк">
+              <span id="homeCashbackLabel">Кешбэк</span>
+              <strong id="homeCashbackRate">1%</strong>
+            </div>
           </div>
 
           <div class="balance-value">
@@ -5406,7 +5410,7 @@ body { font-size: 13px; }
 #modal:has(.language-option) .modal-close{position:absolute!important;top:10px!important;right:12px!important;z-index:10000!important;display:grid!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;pointer-events:auto!important;touch-action:manipulation!important}
 #modal:has(.language-option) #modalContent{position:relative!important;z-index:1!important;padding-top:8px!important}
 
-#mainBalanceCard .primary-button{margin-top:6px!important}
+#mainBalanceCard .primary-button{margin-top:12px!important}
 </style>
 
 <style id="gold-star-auto-topup-redesign-v47">
@@ -6190,6 +6194,38 @@ body { font-size: 13px; }
   #cashbackPanel .cashback-level{min-height:64px!important;padding:8px 6px!important}
   #cashbackPanel .cashback-level b{font-size:11px!important}
   #cashbackPanel .cashback-level small{font-size:8px!important}
+}
+</style>
+
+ 
+<style id="gold-star-balance-cashback-pill">
+#mainBalanceCard .balance-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+}
+#mainBalanceCard .balance-cashback-pill{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:5px!important;
+  min-height:27px!important;
+  padding:4px 9px!important;
+  box-sizing:border-box!important;
+  border:1px solid rgba(244,198,94,.38)!important;
+  border-radius:9px!important;
+  background:rgba(244,198,94,.075)!important;
+  color:#e8d5a8!important;
+  font-size:10px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+}
+#mainBalanceCard .balance-cashback-pill strong{
+  color:#ffe5a0!important;
+  font-size:11px!important;
+  font-weight:850!important;
+  letter-spacing:.1px!important;
 }
 </style>
 
