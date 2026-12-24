@@ -1388,6 +1388,8 @@ def process_auto_topup_receipt(message, order_id):
 
 @bot.message_handler(commands=["start"])
 def start_handler(message):
+    start_notice = None
+    started_at = time.perf_counter()
     try:
         user_id = message.from_user.id
 
@@ -1397,14 +1399,30 @@ def start_handler(message):
             message.text,
         )
 
+        parts = (message.text or "").split(maxsplit=1)
+        payload = parts[1].strip() if len(parts) == 2 else ""
+
+        # Для обычного /start сразу показываем ответ, пока выполняются
+        # обращения к БД и проверка подписки. Затем заменяем его итоговым экраном.
+        if not payload:
+            try:
+                start_notice = bot.send_message(
+                    message.chat.id,
+                    "⏳ Открываем Gold Star…",
+                )
+            except Exception:
+                logger.exception("Не удалось отправить мгновенное уведомление /start")
+
         existing_user = db.get_user(user_id)
 
         db.upsert_user(
             get_user_info(message.from_user)
         )
-
-        parts = (message.text or "").split(maxsplit=1)
-        payload = parts[1].strip() if len(parts) == 2 else ""
+        logger.info(
+            "START timing user upsert: user_id=%s elapsed=%.3fs",
+            user_id,
+            time.perf_counter() - started_at,
+        )
 
         if payload.startswith("autotopup_"):
             if not user_has_required_subscription(user_id):
@@ -1527,6 +1545,11 @@ def start_handler(message):
         balance = wallet["balance_uzs"] if wallet else 0
         language = get_preferred_language(user_id)
         labels = LANGUAGE_TEXT.get(language, LANGUAGE_TEXT["ru"])
+        logger.info(
+            "START timing wallet/language: user_id=%s elapsed=%.3fs",
+            user_id,
+            time.perf_counter() - started_at,
+        )
         welcome_text = (
             f"{labels['hello']}\n\n"
             f"{labels['intro']}\n\n"
@@ -1534,7 +1557,41 @@ def start_handler(message):
             f"{labels['open_shop']}"
         )
 
-        if user_has_required_subscription(user_id):
+        has_subscription = user_has_required_subscription(user_id)
+        logger.info(
+            "START timing subscription check: user_id=%s elapsed=%.3fs",
+            user_id,
+            time.perf_counter() - started_at,
+        )
+
+        if has_subscription:
+            if start_notice:
+                try:
+                    bot.edit_message_text(
+                        welcome_text,
+                        chat_id=message.chat.id,
+                        message_id=start_notice.message_id,
+                        parse_mode="HTML",
+                        reply_markup=main_keyboard(user_id),
+                        disable_web_page_preview=True,
+                    )
+                except Exception:
+                    logger.exception("Не удалось обновить мгновенное уведомление /start")
+                    bot.send_message(
+                        message.chat.id,
+                        welcome_text,
+                        reply_markup=main_keyboard(user_id),
+                        disable_web_page_preview=True,
+                    )
+            else:
+                bot.send_message(
+                    message.chat.id,
+                    welcome_text,
+                    reply_markup=main_keyboard(user_id),
+                    disable_web_page_preview=True,
+                )
+
+            # Начисление реферального бонуса не должно задерживать приветствие.
             try:
                 award_referral_bonus(
                     user_id,
@@ -1544,14 +1601,26 @@ def start_handler(message):
                 )
             except Exception:
                 logger.exception("Не удалось начислить бонус за подписку при /start")
-            bot.send_message(
-                message.chat.id,
-                welcome_text,
-                reply_markup=main_keyboard(user_id),
-                disable_web_page_preview=True,
-            )
         else:
-            send_subscription_required(message.chat.id)
+            if start_notice:
+                try:
+                    bot.edit_message_text(
+                        (
+                            "🔒 <b>Для использования Gold Star нужна подписка.</b>\\n\\n"
+                            "Подпишитесь на канал @GoldStarUz_News, затем нажмите "
+                            "«Проверить подписку»."
+                        ),
+                        chat_id=message.chat.id,
+                        message_id=start_notice.message_id,
+                        parse_mode="HTML",
+                        reply_markup=subscription_keyboard(),
+                        disable_web_page_preview=True,
+                    )
+                except Exception:
+                    logger.exception("Не удалось показать требование подписки через /start")
+                    send_subscription_required(message.chat.id)
+            else:
+                send_subscription_required(message.chat.id)
 
             if referral_registered:
                 bot.send_message(
@@ -1575,10 +1644,15 @@ def start_handler(message):
         logger.exception("Ошибка команды start")
 
         try:
-            bot.send_message(
-                message.chat.id,
-                "Не удалось открыть магазин. Попробуйте позже.",
-            )
+            error_text = "Не удалось открыть магазин. Попробуйте позже."
+            if start_notice:
+                bot.edit_message_text(
+                    error_text,
+                    chat_id=message.chat.id,
+                    message_id=start_notice.message_id,
+                )
+            else:
+                bot.send_message(message.chat.id, error_text)
         except Exception:
             logger.exception(
                 "Не удалось отправить сообщение об ошибке /start"
