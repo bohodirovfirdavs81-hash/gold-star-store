@@ -16,7 +16,7 @@ import config
 
 
 _LOCAL = threading.local()
-SCHEMA_VERSION = "7"
+SCHEMA_VERSION = "8"
 
 
 _SERIAL_TABLES = {
@@ -593,6 +593,8 @@ def init_db() -> None:
         bonus_used_uzs INTEGER NOT NULL DEFAULT 0,
         balance_used_uzs INTEGER NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'pending',
+        tx_ref TEXT,
+        error_msg TEXT,
         idempotency_key TEXT,
         admin_comment TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
@@ -820,6 +822,8 @@ def init_db() -> None:
             ("bonus_used_uzs", "INTEGER NOT NULL DEFAULT 0"),
             ("balance_used_uzs", "INTEGER NOT NULL DEFAULT 0"),
             ("status", "TEXT NOT NULL DEFAULT 'pending'"),
+            ("tx_ref", "TEXT"),
+            ("error_msg", "TEXT"),
             ("idempotency_key", "TEXT"),
             ("admin_comment", "TEXT NOT NULL DEFAULT ''"),
             ("created_at", "TEXT"),
@@ -911,6 +915,10 @@ def init_db() -> None:
             """
             CREATE INDEX IF NOT EXISTS idx_orders_status
             ON wallet_orders(status, created_at)
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_wallet_orders_status_updated
+            ON wallet_orders(status, updated_at)
             """,
             """
             CREATE INDEX IF NOT EXISTS idx_topups_user
