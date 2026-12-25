@@ -144,6 +144,24 @@ WORKER_THREADS = _safe_int("WORKER_THREADS", 8, 2)
 AUTO_SET_WEBHOOK = _env_bool("AUTO_SET_WEBHOOK", True)
 ALLOWED_UPDATES = _parse_allowed_updates(os.getenv("ALLOWED_UPDATES", ""))
 
+# Fragment auto-fulfillment settings (disabled until signing client is wired).
+FRAGMENT_FULFILLMENT_ENABLED = _env_bool("FRAGMENT_FULFILLMENT_ENABLED", False)
+FRAGMENT_AUTO_MODES = tuple(
+    m.strip().lower()
+    for m in (os.getenv("FRAGMENT_AUTO_MODES", "fragment") or "fragment").split(",")
+    if m.strip()
+)
+FRAGMENT_USER_AGENT = (
+    os.getenv("FRAGMENT_USER_AGENT", "Mozilla/5.0") or "Mozilla/5.0"
+).strip()
+FRAGMENT_LEASE_SECONDS = _safe_int("FRAGMENT_LEASE_SECONDS", 120, 30)
+FRAGMENT_MAX_ATTEMPTS = _safe_int("FRAGMENT_MAX_ATTEMPTS", 5, 1)
+
+STEL_SSID = (os.getenv("STEL_SSID", "") or "").strip()
+STEL_TON_TOKEN = (os.getenv("STEL_TON_TOKEN", "") or "").strip()
+STEL_DT = (os.getenv("STEL_DT", "-300") or "-300").strip()
+STEL_TOKEN = (os.getenv("STEL_TOKEN", "") or "").strip()
+
 
 def _valid_https_url(value: str) -> bool:
     try:
