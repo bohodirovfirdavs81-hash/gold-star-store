@@ -174,6 +174,39 @@ class WalletOrderStore:
                     )
             conn.commit()
 
+    def mark_order_delivered(self, order_id: str, tx_ref: str) -> None:
+        """Синхронизирует статус связанного заказа в wallet_orders без затрагивания refunded."""
+        short_tx = (tx_ref or "")[:255]
+        with self._connection() as conn:
+            with conn.cursor() as cur:
+                if self._is_postgres:
+                    cur.execute(
+                        """
+                        UPDATE wallet_orders
+                        SET status = 'delivered',
+                            tx_ref = COALESCE(%s, tx_ref),
+                            error_msg = NULL,
+                            updated_at = NOW()
+                        WHERE id = %s
+                          AND status IN ('paid', 'processing')
+                        """,
+                        (short_tx, order_id),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        UPDATE wallet_orders
+                        SET status = 'delivered',
+                            tx_ref = COALESCE(?, tx_ref),
+                            error_msg = NULL,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                          AND status IN ('paid', 'processing')
+                        """,
+                        (short_tx, order_id),
+                    )
+            conn.commit()
+
     def schedule_retry(self, order_id: str, error: str, delay_seconds: int = 60) -> None:
         short_err = self._sanitize_error(error)
         with self._connection() as conn:
