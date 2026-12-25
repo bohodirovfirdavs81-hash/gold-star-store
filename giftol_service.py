@@ -16,6 +16,101 @@ from typing import Any
 
 
 DEFAULT_API_BASE = "https://giftol.uz/api/v1"
+
+from decimal import Decimal, ROUND_CEILING
+
+SUPPORTED_TYPES = {"stars", "premium", "gifts"}
+
+
+def calculate_retail_price(cost: int | float | str, markup_percent: int | float | str = 15) -> int:
+    """Calculate a UZS retail price with upward rounding to a whole sum."""
+    try:
+        cost_value = Decimal(str(cost))
+        markup_value = Decimal(str(markup_percent))
+    except Exception as exc:
+        raise GiftolError("Giftol вернул некорректную цену.", 502, "bad_price") from exc
+
+    if not cost_value.is_finite() or not markup_value.is_finite():
+        raise GiftolError("Giftol вернул некорректную цену.", 502, "bad_price")
+    if cost_value <= 0 or markup_value < 0 or markup_value > 100:
+        raise GiftolError("Цена или наценка вне допустимых пределов.", 400, "bad_price")
+
+    return int(
+        (cost_value * (Decimal("1") + markup_value / Decimal("100"))).quantize(
+            Decimal("1"), rounding=ROUND_CEILING
+        )
+    )
+
+
+def supported_catalog(raw: dict[str, Any], markup_percent: int | float | str = 15) -> dict[str, Any]:
+    """Return only Stars, Premium and Gifts, with computed retail prices.
+
+    Provider price units are passed through as UZS as shown in Giftol's
+    /services response. NFT, SMM, game credits and SMS are intentionally
+    excluded from the customer-facing catalogue.
+    """
+    if not isinstance(raw, dict) or not isinstance(raw.get("ok"), bool) or not raw.get("ok"):
+        raise GiftolError("Не удалось получить каталог Giftol.", 502, "bad_catalog")
+
+    result: dict[str, Any] = {"stars": None, "premium": [], "gifts": []}
+    stars = raw.get("stars")
+    if isinstance(stars, dict):
+        tiers = stars.get("tiers")
+        safe_tiers = []
+        if isinstance(tiers, list):
+            for tier in tiers:
+                if not isinstance(tier, dict):
+                    continue
+                try:
+                    from_quantity = int(tier.get("from"))
+                    cost = Decimal(str(tier.get("price")))
+                    if from_quantity > 0 and cost > 0:
+                        safe_tiers.append({
+                            "from": from_quantity,
+                            "cost": str(cost),
+                            "price": calculate_retail_price(cost, markup_percent),
+                        })
+                except Exception:
+                    continue
+        result["stars"] = {
+            "min": int(stars.get("min") or 0),
+            "max": int(stars.get("max") or 0),
+            "tiers": sorted(safe_tiers, key=lambda item: item["from"]),
+        }
+
+    for item in raw.get("premium") or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            months = int(item.get("months"))
+            cost = Decimal(str(item.get("price")))
+            if months in (3, 6, 12) and cost > 0:
+                result["premium"].append({
+                    "months": months,
+                    "cost": str(cost),
+                    "price": calculate_retail_price(cost, markup_percent),
+                })
+        except Exception:
+            continue
+
+    for item in raw.get("gifts") or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            gift_id = str(item.get("id") or "").strip()
+            cost = Decimal(str(item.get("price")))
+            if gift_id and len(gift_id) <= 100 and cost > 0:
+                result["gifts"].append({
+                    "id": gift_id,
+                    "name": str(item.get("name") or "")[:120],
+                    "stars": int(item.get("stars") or 0),
+                    "cost": str(cost),
+                    "price": calculate_retail_price(cost, markup_percent),
+                })
+        except Exception:
+            continue
+
+    return result
 REQUEST_TIMEOUT = 20
 MAX_RESPONSE_BYTES = 1024 * 1024
 
