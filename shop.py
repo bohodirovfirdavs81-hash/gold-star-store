@@ -14,21 +14,47 @@ Gold Star Store — каталог, корзина и заказы.
 """
 
 import hashlib
+import logging
 import time
 import uuid
 from typing import Any
 
+import config
 import database as db
 from utils import normalize_recipient
 
+logger = logging.getLogger(__name__)
 
 MAX_CART_QTY = 50
 MAX_PAGE_SIZE = 100
 MAX_IDEMPOTENCY_KEY_LENGTH = 200
 
+_fragment_enqueue_hook = None
+
 
 class ShopError(Exception):
     """Ошибка бизнес-логики магазина."""
+
+
+def set_fragment_enqueue_hook(hook) -> None:
+    """Регистрирует внешний коллбэк постановки заказа в очередь fulfillment_jobs."""
+    global _fragment_enqueue_hook
+    _fragment_enqueue_hook = hook
+
+
+def enqueue_fragment_order(order: dict[str, Any]) -> None:
+    """Ставит авто-заказ в очередь Fragment без влияния на оплату и ручной режим."""
+    if not getattr(config, "FRAGMENT_FULFILLMENT_ENABLED", False):
+        return
+    if _fragment_enqueue_hook is None:
+        return
+    order_id = order.get("id")
+    if order_id is None:
+        return
+    try:
+        _fragment_enqueue_hook(order)
+    except Exception as exc:
+        logger.warning("Не удалось поставить заказ %s в очередь Fragment: %s", order_id, exc)
 
 
 # --------------------------------------------------
@@ -261,13 +287,6 @@ def get_products(
 
 
 def get_product(product_id: int) -> dict[str, Any] | None:
-    """
-    Возвращает обычный dict.
-
-    Важно: payments.py и bot.py используют .get(),
-    поэтому Row здесь возвращать нельзя.
-    """
-
     product_id = _safe_int(
         product_id,
         "ID товара",
@@ -672,9 +691,10 @@ def create_wallet_order(
                 "Не удалось обновить кошелёк"
             )
 
+        fulfillment_mode = str(product["fulfillment_mode"] or "").strip().lower()
         status = (
             "processing"
-            if product["fulfillment_mode"] == "manual"
+            if fulfillment_mode == "manual"
             else "paid"
         )
 
@@ -730,7 +750,12 @@ def create_wallet_order(
             (order_id,),
         ).fetchone()
 
-        return dict(order)
+        order_dict = dict(order)
+
+    if fulfillment_mode != "manual" and fulfillment_mode in getattr(config, "FRAGMENT_AUTO_MODES", ("fragment",)):
+        enqueue_fragment_order(order_dict)
+
+    return order_dict
 
 
 def create_paystars_wallet_order(
