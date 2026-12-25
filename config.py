@@ -82,7 +82,8 @@ PAYSTARS_API_BASE = (
     os.getenv("PAYSTARS_API_BASE", "https://paystars.uz/api/v1") or ""
 ).strip().rstrip("/")
 PAYSTARS_MARKUP_PERCENT = min(100, _safe_int("PAYSTARS_MARKUP_PERCENT", 15, 0))
-PAYSTARS_PURCHASES_ENABLED = _env_bool("PAYSTARS_PURCHASES_ENABLED", False)
+# PayStars is disabled in code; environment variables cannot re-enable purchases.
+PAYSTARS_PURCHASES_ENABLED = False
 
 # SQLite is retained only for local development; production uses DATABASE_URL.
 DATABASE_PATH = (
