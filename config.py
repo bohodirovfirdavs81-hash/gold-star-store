@@ -146,6 +146,17 @@ ALLOWED_UPDATES = _parse_allowed_updates(os.getenv("ALLOWED_UPDATES", ""))
 
 # Fragment auto-fulfillment settings (disabled until signing client is wired).
 FRAGMENT_FULFILLMENT_ENABLED = _env_bool("FRAGMENT_FULFILLMENT_ENABLED", False)
+# Demo mode never contacts Fragment or signs/sends TON transactions.
+FRAGMENT_PURCHASE_MODE = (os.getenv("FRAGMENT_PURCHASE_MODE", "demo") or "demo").strip().lower()
+if FRAGMENT_PURCHASE_MODE not in ("demo", "off"):
+    FRAGMENT_PURCHASE_MODE = "off"
+FRAGMENT_MARKUP_PERCENT = min(100, _safe_int("FRAGMENT_MARKUP_PERCENT", 15, 0))
+try:
+    TON_UZS_RATE = float(os.getenv("TON_UZS_RATE", "9705.88"))
+except (TypeError, ValueError):
+    TON_UZS_RATE = 9705.88
+if TON_UZS_RATE <= 0:
+    TON_UZS_RATE = 9705.88
 FRAGMENT_AUTO_MODES = tuple(
     m.strip().lower()
     for m in (os.getenv("FRAGMENT_AUTO_MODES", "fragment") or "fragment").split(",")
