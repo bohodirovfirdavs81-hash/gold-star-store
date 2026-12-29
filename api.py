@@ -21,6 +21,7 @@ import admin
 import autopay
 import tolovapi_service
 import paystars
+import tgsuperstars
 from utils import bot as telegram_bot, h, uzs
 
 
@@ -1011,6 +1012,36 @@ def recipient_details(username):
         },
         "message": "Профиль найден в Gold Star.",
     })
+
+
+@api.get("/admin/provider-catalog")
+@require_telegram_user
+def admin_provider_catalog():
+    """Read-only supplier catalogue for Gold Star administrators."""
+    user_id = _user_id()
+    if user_id not in config.ADMIN_IDS:
+        return error("Недостаточно прав", 403)
+
+    if not getattr(config, "TGSUPERSTARS_CATALOG_ENABLED", False):
+        return error("Каталог временно недоступен.", 503)
+
+    if not getattr(config, "TGSUPERSTARS_API_KEY", ""):
+        return error("Каталог временно недоступен.", 503)
+
+    try:
+        payload = tgsuperstars.list_products()
+        return success({
+            "catalog": payload,
+            "markup_percent": int(getattr(config, "TGSUPERSTARS_MARKUP_PERCENT", 15)),
+            "mode": "read_only",
+        })
+    except tgsuperstars.TgSuperstarsError:
+        # Keep provider identity and upstream diagnostics private.
+        logger.warning("Не удалось обновить внутренний каталог поставок")
+        return error("Каталог временно недоступен. Попробуйте позже.", 503)
+    except Exception:
+        logger.exception("Внутренняя ошибка обновления каталога поставок")
+        return error("Каталог временно недоступен. Попробуйте позже.", 503)
 
 
 @api.get("/admin/telegram-gifts")
