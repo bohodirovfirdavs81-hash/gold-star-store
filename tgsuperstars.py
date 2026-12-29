@@ -40,7 +40,7 @@ def list_products() -> dict:
     key = _api_key()
     if not key:
         raise TgSuperstarsError(
-            "TgSuperstars API-ключ пока не настроен на сервере.",
+            "Сервис временно недоступен. Попробуйте позже.",
             503,
             "not_configured",
         )
@@ -60,26 +60,26 @@ def list_products() -> dict:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
             raw = response.read(MAX_RESPONSE_BYTES + 1)
             if len(raw) > MAX_RESPONSE_BYTES:
-                raise TgSuperstarsError("Ответ TgSuperstars слишком большой.", 502, "response_too_large")
+                raise TgSuperstarsError("Сервис вернул некорректный ответ. Попробуйте позже.", 502, "response_too_large")
     except urllib.error.HTTPError as exc:
         # Do not include response bodies or credentials in logs/messages.
         if exc.code in (301, 302, 303, 307, 308):
-            raise TgSuperstarsError("TgSuperstars вернул перенаправление; запрос остановлен для защиты API-ключа.", 502, "redirect_blocked")
+            raise TgSuperstarsError("Сервис временно недоступен. Попробуйте позже.", 502, "redirect_blocked")
         if exc.code == 401:
-            raise TgSuperstarsError("TgSuperstars не принял API-ключ.", 401, "unauthorized")
+            raise TgSuperstarsError("Сервис временно недоступен. Попробуйте позже.", 401, "unauthorized")
         if exc.code == 429:
-            raise TgSuperstarsError("TgSuperstars ограничил частоту запросов. Попробуйте позже.", 429, "rate_limited")
+            raise TgSuperstarsError("Сервис временно недоступен. Попробуйте позже.", 429, "rate_limited")
         if exc.code >= 500:
-            raise TgSuperstarsError("TgSuperstars временно недоступен.", 503, "provider_unavailable")
-        raise TgSuperstarsError("TgSuperstars отклонил запрос каталога.", 502, "provider_rejected")
+            raise TgSuperstarsError("Сервис временно недоступен. Попробуйте позже.", 503, "provider_unavailable")
+        raise TgSuperstarsError("Сервис временно недоступен. Попробуйте позже.", 502, "provider_rejected")
     except (urllib.error.URLError, TimeoutError, OSError):
-        raise TgSuperstarsError("Не удалось связаться с TgSuperstars.", 503, "network_error")
+        raise TgSuperstarsError("Сервис временно недоступен. Попробуйте позже.", 503, "network_error")
 
     try:
         payload = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        raise TgSuperstarsError("TgSuperstars вернул некорректный JSON.", 502, "bad_response")
+        raise TgSuperstarsError("Сервис вернул некорректный ответ. Попробуйте позже.", 502, "bad_response")
 
     if not isinstance(payload, dict):
-        raise TgSuperstarsError("TgSuperstars вернул неожиданный формат каталога.", 502, "bad_response")
+        raise TgSuperstarsError("Сервис вернул некорректный ответ. Попробуйте позже.", 502, "bad_response")
     return payload
