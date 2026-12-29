@@ -18,6 +18,7 @@ import admin
 import autopay
 import tolovapi_service
 import api
+import paystars
 
 from utils import (
     bot,
@@ -3000,6 +3001,7 @@ def admin_handler(message):
             [btn("Ожидающие пополнения", "admin:topups")],
             [btn("Последние заказы", "admin:orders")],
             [btn("Последние пользователи", "admin:users")],
+            [btn("⭐ PayStars — баланс и каталог", "admin:paystars")],
         ])
 
         bot.send_message(
@@ -3242,6 +3244,64 @@ def admin_callback(call):
                 kb([[btn("Назад", "admin:home")]]),
             )
 
+        elif action == "paystars":
+            # Read-only provider status and gift catalogue. No purchase,
+            # transfer, deposit, or order-creation endpoint is called.
+            lines = ["<b>⭐ PayStars — состояние подключения</b>"]
+            try:
+                account_data = paystars.account()
+                user_data = account_data.get("user") if isinstance(account_data.get("user"), dict) else {}
+                balances = account_data.get("balances") if isinstance(account_data.get("balances"), dict) else {}
+                usd_balance = balances.get("USD", "не указан")
+                currency = h(str(account_data.get("currency_pref") or "USD"))
+                lines.extend([
+                    "Подключение: <b>успешно</b>",
+                    f"Баланс USD: <b>{h(str(usd_balance))} USD</b>",
+                    f"Валюта аккаунта: <b>{currency}</b>",
+                ])
+                if user_data.get("telegram_id") is not None:
+                    lines.append(f"Telegram ID аккаунта: <code>{h(str(user_data['telegram_id']))}</code>")
+            except paystars.PayStarsError as exc:
+                lines.append("Не удалось проверить аккаунт: " + h(str(exc)))
+                show(call, "\n".join(lines), kb([[btn("Назад", "admin:home")]]))
+                safe_answer(call.id)
+                return
+
+            try:
+                market = paystars.market_config()
+                lines.extend([
+                    "",
+                    "<b>Каталог подарков</b>",
+                    "Статус рынка: " + ("<b>включён</b>" if market.get("enabled") else "<b>выключен</b>"),
+                ])
+                if market.get("markup_pct") is not None:
+                    lines.append(f"Наценка рынка: <b>{h(str(market['markup_pct']))}%</b>")
+            except paystars.PayStarsError as exc:
+                lines.append("Настройки каталога: " + h(str(exc)))
+
+            try:
+                catalog = paystars.market_gifts(limit=12, sort="price_asc")
+                items = catalog.get("items") if isinstance(catalog.get("items"), list) else []
+                if not items:
+                    lines.append("Подарки в каталоге не найдены.")
+                else:
+                    for item in items[:12]:
+                        if not isinstance(item, dict):
+                            continue
+                        name = h(str(item.get("name") or "Подарок"))
+                        price = h(str(item.get("price_usd") or "—"))
+                        number = item.get("num")
+                        suffix = f" №{h(str(number))}" if number is not None else ""
+                        lines.append(f"• {name}{suffix} — <b>{price} USD</b>")
+            except paystars.PayStarsError as exc:
+                lines.append("Не удалось загрузить каталог: " + h(str(exc)))
+
+            lines.extend([
+                "",
+                "<i>Только просмотр. Покупки, переводы и пополнение через панель не выполняются.</i>",
+            ])
+            show(call, "\n".join(lines), kb([[btn("Обновить", "admin:paystars")], [btn("Назад", "admin:home")]]))
+
         elif action == "home":
             stats = admin.get_stats(admin_id)
 
@@ -3261,6 +3321,7 @@ def admin_callback(call):
                     [btn("Пополнения", "admin:topups")],
                     [btn("Заказы", "admin:orders")],
                     [btn("Пользователи", "admin:users")],
+                    [btn("⭐ PayStars — баланс и каталог", "admin:paystars")],
                 ]),
             )
 
