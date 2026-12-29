@@ -83,7 +83,7 @@ PAYSTARS_API_BASE = (
 ).strip().rstrip("/")
 PAYSTARS_MARKUP_PERCENT = min(100, _safe_int("PAYSTARS_MARKUP_PERCENT", 15, 0))
 # PayStars is disabled in code; environment variables cannot re-enable purchases.
-PAYSTARS_PURCHASES_ENABLED = False
+PAYSTARS_PURCHASES_ENABLED = True
 
 # SQLite is retained only for local development; production uses DATABASE_URL.
 DATABASE_PATH = (
