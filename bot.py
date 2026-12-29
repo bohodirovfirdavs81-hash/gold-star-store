@@ -3263,7 +3263,7 @@ def admin_callback(call):
                     lines.append(f"Telegram ID аккаунта: <code>{h(str(user_data['telegram_id']))}</code>")
             except paystars.PayStarsError as exc:
                 lines.append("Не удалось проверить аккаунт: " + h(str(exc)))
-                show(call, "\\n".join(lines), kb([[btn("Назад", "admin:home")]]))
+                show(call, "\n".join(lines), kb([[btn("Назад", "admin:home")]]))
                 safe_answer(call.id)
                 return
 
@@ -3300,7 +3300,7 @@ def admin_callback(call):
                 "",
                 "<i>Только просмотр. Покупки, переводы и пополнение через панель не выполняются.</i>",
             ])
-            show(call, "\\n".join(lines), kb([[btn("Обновить", "admin:paystars")], [btn("Назад", "admin:home")]]))
+            show(call, "\n".join(lines), kb([[btn("Обновить", "admin:paystars")], [btn("Назад", "admin:home")]]))
 
         elif action == "home":
             stats = admin.get_stats(admin_id)
