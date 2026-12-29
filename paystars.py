@@ -78,17 +78,17 @@ def request(method, path, body=None, idempotency_key=None, timeout=18):
             pass
         messages = {
             400: "PayStars отклонил данные заказа. Проверьте товар и получателя.",
-            401: "PayStars не принял API-ключ. Проверьте переменную Render.",
+            401: "PayStars не принял API-ключ. Проверьте серверную настройку PAYSTARS_API_KEY.",
             402: "На балансе PayStars недостаточно средств.",
             409: "Цена или проверка получателя изменилась. Проверьте получателя заново.",
             422: "PayStars не может выполнить заказ для этого получателя.",
             429: "Слишком много запросов к PayStars. Повторите позже.",
-            503: "PayStars временно недоступен. Статус заказа нужно проверить позже.",
+            503: "PayStars временно недоступен. Повторите проверку позже.",
         }
         raise PayStarsError(messages.get(exc.code, "PayStars не смог обработать запрос."), exc.code, code, exc.code >= 500 or exc.code == 429)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         # Не выводим текст исключения: он может содержать URL/сетевые подробности.
-        raise PayStarsError("Не удалось получить ответ PayStars. Заказ сохранён для безопасной проверки.", 503, "network_uncertain", True) from exc
+        raise PayStarsError("Не удалось получить ответ PayStars. Повторите проверку позже.", 503, "network_uncertain", True) from exc
 
 
 def check_username(username, kind):
