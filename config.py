@@ -85,6 +85,11 @@ PAYSTARS_MARKUP_PERCENT = min(100, _safe_int("PAYSTARS_MARKUP_PERCENT", 15, 0))
 # PayStars is disabled in code; environment variables cannot re-enable purchases.
 PAYSTARS_PURCHASES_ENABLED = False
 
+# TgSuperstars catalogue access is read-only; no orders or supplier payments.
+TGSUPERSTARS_API_KEY = (os.getenv("TGSUPERSTARS_API_KEY", "") or "").strip()
+TGSUPERSTARS_CATALOG_ENABLED = _env_bool("TGSUPERSTARS_CATALOG_ENABLED", False)
+TGSUPERSTARS_MARKUP_PERCENT = min(100, _safe_int("TGSUPERSTARS_MARKUP_PERCENT", 15, 0))
+
 # SQLite is retained only for local development; production uses DATABASE_URL.
 DATABASE_PATH = (
     os.getenv("DATABASE_PATH", "gold_star.db") or ""
