@@ -10,6 +10,7 @@ import config
 import database as db
 import admin as admin_service
 import payments
+import paystars
 
 logging.basicConfig(
     level=logging.INFO,
@@ -201,6 +202,9 @@ def menu_markup():
         types.InlineKeyboardButton("📦 Заказы", callback_data="adm_menu:orders"),
         types.InlineKeyboardButton("👥 Пользователи", callback_data="adm_menu:users"),
     )
+    markup.row(
+        types.InlineKeyboardButton("⭐ PayStars — баланс и каталог", callback_data="adm_menu:paystars"),
+    )
     return markup
 
 
@@ -210,6 +214,71 @@ def send_home(chat_id):
         "<b>⭐ Gold Star — панель администратора</b>\n\nВыберите раздел:",
         reply_markup=menu_markup(),
     )
+
+
+def show_paystars(chat_id):
+    """Display provider account balance and gift catalog using GET-only calls."""
+    try:
+        account_data = paystars.account()
+        user_data = account_data.get("user") if isinstance(account_data.get("user"), dict) else {}
+        balances = account_data.get("balances") if isinstance(account_data.get("balances"), dict) else {}
+        usd_balance = balances.get("USD", "не указан")
+        currency = html.escape(str(account_data.get("currency_pref") or "USD"))
+        telegram_id = user_data.get("telegram_id")
+        account_lines = [
+            "<b>⭐ PayStars — состояние подключения</b>",
+            "Подключение: <b>успешно</b>",
+            f"Баланс USD: <b>{html.escape(str(usd_balance))} USD</b>",
+            f"Валюта аккаунта: <b>{currency}</b>",
+        ]
+        if telegram_id is not None:
+            account_lines.append(f"Telegram ID аккаунта: <code>{html.escape(str(telegram_id))}</code>")
+    except paystars.PayStarsError as exc:
+        bot.send_message(
+            chat_id,
+            "<b>⭐ PayStars</b>\nНе удалось проверить аккаунт: "
+            + html.escape(str(exc)),
+            reply_markup=menu_markup(),
+        )
+        return
+
+    try:
+        market = paystars.market_config()
+        market_enabled = bool(market.get("enabled"))
+        markup_pct = market.get("markup_pct")
+        account_lines.extend([
+            "",
+            "<b>Каталог подарков</b>",
+            "Статус рынка: " + ("<b>включён</b>" if market_enabled else "<b>выключен</b>"),
+        ])
+        if markup_pct is not None:
+            account_lines.append(f"Наценка рынка поставщика: <b>{html.escape(str(markup_pct))}%</b>")
+    except paystars.PayStarsError as exc:
+        account_lines.extend(["", "Настройки каталога: " + html.escape(str(exc))])
+        market_enabled = False
+
+    try:
+        catalog = paystars.market_gifts(limit=12, sort="price_asc")
+        items = catalog.get("items") if isinstance(catalog.get("items"), list) else []
+        if not items:
+            account_lines.append("Подарки в каталоге не найдены.")
+        else:
+            for item in items[:12]:
+                if not isinstance(item, dict):
+                    continue
+                name = html.escape(str(item.get("name") or "Подарок"))
+                price = html.escape(str(item.get("price_usd") or "—"))
+                number = item.get("num")
+                suffix = f" №{html.escape(str(number))}" if number is not None else ""
+                account_lines.append(f"• {name}{suffix} — <b>{price} USD</b>")
+    except paystars.PayStarsError as exc:
+        account_lines.append("Не удалось загрузить каталог: " + html.escape(str(exc)))
+
+    account_lines.extend([
+        "",
+        "<i>Режим только для просмотра: покупки, переводы и пополнение через эту панель не выполняются.</i>",
+    ])
+    bot.send_message(chat_id, "\n".join(account_lines), reply_markup=menu_markup())
 
 
 def format_topup(row):
@@ -372,6 +441,8 @@ def menu_callback(call):
                 call.message.chat.id,
                 "👥 Отправьте Telegram ID пользователя, чтобы посмотреть его профиль и баланс.",
             )
+        elif section == "paystars":
+            show_paystars(call.message.chat.id)
     except Exception as exc:
         logger.exception("Admin menu error")
         bot.send_message(call.message.chat.id, f"Не удалось открыть раздел: {html.escape(str(exc))}")
