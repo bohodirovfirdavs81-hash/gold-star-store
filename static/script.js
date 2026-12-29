@@ -735,7 +735,7 @@ Object.assign(TRANSLATIONS.en, {
     "Ваш баланс": "Balansingiz",
     "Купить": "Sotib olish",
     "Пополнить баланс": "Balansni to‘ldirish",
-    "Отменить": "Bekor qilish",
+    "Закрыть": "Yopish",
     "Дата и время": "Sana va vaqt",
     "Статус": "Holat",
     "ID операции": "Amaliyot ID raqami",
@@ -868,7 +868,7 @@ Object.assign(TRANSLATIONS.en, {
     "Ваш баланс": "Your balance",
     "Купить": "Buy",
     "Пополнить баланс": "Top up balance",
-    "Отменить": "Cancel",
+    "Закрыть": "Close",
     "Дата и время": "Date and time",
     "Статус": "Status",
     "ID операции": "Transaction ID",
@@ -1957,7 +1957,7 @@ function getTelegramRecipient() {
           ${balance < mainBalanceRequired ? `<p style="color:#ff8b8b">Не хватает: <b>${money(mainBalanceRequired-balance)} сум</b></p>` : ""}
         </div>
         ${balance < mainBalanceRequired ? `<button class="primary-button" id="paystarsTopup" type="button">Пополнить баланс</button>` : `<button class="primary-button" id="paystarsConfirm" type="button">Подтвердить и купить</button>`}
-        <button class="paystars-cancel-button" id="paystarsCancel" type="button">Отменить</button>
+        <button class="paystars-cancel-button" id="paystarsCancel" type="button">Закрыть</button>
       `);
       $("#paystarsCancel")?.addEventListener("click", closeModal);
       $("#paystarsTopup")?.addEventListener("click", () => { closeModal(); openTopup(); });
