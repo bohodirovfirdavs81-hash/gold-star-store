@@ -3,6 +3,7 @@
 import json
 import urllib.error
 import urllib.request
+import urllib.parse
 from decimal import Decimal, InvalidOperation
 
 import config
@@ -138,3 +139,23 @@ def cbu_usd_rate():
         return rate, date
     except Exception as exc:
         raise PayStarsError("Не удалось получить актуальный курс ЦБ. Повторите позже.", 503, "cbu_unavailable") from exc
+
+
+# Read-only account and gift-catalog endpoints. These helpers never create
+# invoices, submit purchases, transfer assets, or expose deposit instructions.
+def account():
+    return request("GET", "/account", timeout=15)
+
+
+def market_config():
+    return request("GET", "/market/config", timeout=15)
+
+
+def market_gifts(limit=12, sort="price_asc"):
+    try:
+        safe_limit = max(1, min(24, int(limit)))
+    except (TypeError, ValueError):
+        safe_limit = 12
+    safe_sort = sort if sort in {"price_asc", "price_desc", "recent"} else "price_asc"
+    query = urllib.parse.urlencode({"limit": safe_limit, "sort": safe_sort})
+    return request("GET", "/market/gifts?" + query, timeout=18)
