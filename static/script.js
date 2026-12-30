@@ -1197,6 +1197,31 @@ if (languageButton) {
 
     const firstName = name.split(" ")[0];
     if ($("#profileTopName")) $("#profileTopName").textContent = name;
+    const topTelegramId = telegramUser.id || user.telegram_id || user.id || "—";
+    const topUsername = telegramUser.username || user.username || user.telegram_username || "";
+    if ($("#profileTopId")) $("#profileTopId").textContent = String(topTelegramId);
+    if ($("#profileTopUsername")) $("#profileTopUsername").textContent = topUsername
+      ? "@" + String(topUsername).replace(/^@/, "")
+      : t("Не указано");
+    const topAvatar = $("#profileTopAvatar");
+    if (topAvatar) {
+      const topPhotoUrl = String(
+        telegramUser.photo_url || user.photo_url || user.photo || user.avatar_url || ""
+      ).trim();
+      topAvatar.replaceChildren();
+      topAvatar.textContent = (name[0] || "U").toUpperCase();
+      if (/^https:\/\/[^\s]+$/i.test(topPhotoUrl)) {
+        const topImage = document.createElement("img");
+        topImage.src = topPhotoUrl;
+        topImage.alt = "Фото профиля Telegram";
+        topImage.referrerPolicy = "no-referrer";
+        topImage.addEventListener("error", () => {
+          topAvatar.replaceChildren();
+          topAvatar.textContent = (name[0] || "U").toUpperCase();
+        }, { once: true });
+        topAvatar.appendChild(topImage);
+      }
+    }
     const balance = money(getBalance(state.profile));
 
     const orders = state.profile.orders_count ??
@@ -4102,6 +4127,8 @@ function bindEvents() {
       state.products = Array.isArray(productsResult) ? productsResult : (productsResult.items || productsResult.products || []);
       renderProducts();
       showPage("shopSection");
+      updateWeekCountdown();
+      if (!weekCountdownInterval) weekCountdownInterval = setInterval(updateWeekCountdown, 1000);
       document.documentElement.classList.add("app-ready");
     } catch (error) {
       console.warn("Не удалось загрузить публичные настройки Gold Star:", error);
