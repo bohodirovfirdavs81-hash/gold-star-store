@@ -6405,27 +6405,26 @@ body { font-size: 13px; }
   font-weight: 800 !important;
 }
 
-/* Unified top cards: identical geometry across the four main tabs */
+/* Unified top cards: preserve the original balance card as the size reference */
 .section-top-card {
   box-sizing: border-box !important;
   width: 100% !important;
-  height: 306px !important;
-  min-height: 306px !important;
-  max-height: 306px !important;
   margin: 14px 0 20px !important;
   border-radius: 23px !important;
   overflow: hidden !important;
 }
 #mainBalanceCard.section-top-card {
-  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
   padding: 20px !important;
-}
-#mainBalanceCard.section-top-card #topupButton {
-  margin-top: 93px !important;
 }
 .promo-top-card,
 .week-top-card,
 .profile-top-card {
+  height: var(--goldstar-top-card-height, 230px) !important;
+  min-height: var(--goldstar-top-card-height, 230px) !important;
+  max-height: var(--goldstar-top-card-height, 230px) !important;
   position: relative;
   display: flex;
   align-items: center;
@@ -6542,8 +6541,6 @@ body { font-size: 13px; }
 }
 .profile-top-spark {position:absolute;right:24px;top:28px;color:#ffe5a0;font-size:30px;text-shadow:0 0 16px #f4c65e}
 @media(max-width:380px) {
-  .section-top-card {height:306px!important;min-height:306px!important;max-height:306px!important;padding-left:17px!important;padding-right:17px!important}
-  #mainBalanceCard.section-top-card {padding:17px!important}
   .promo-top-copy {width:76%}
   .promo-top-copy h2 {font-size:23px}
   .week-top-countdown {font-size:23px}
