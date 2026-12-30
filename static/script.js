@@ -2157,6 +2157,7 @@ const animationPath = productDetailAnimationPath(product);
         </div>
 
         <div class="purchase-product-name">${escapeHTML(title)}</div>
+        ${state.category === "stars" && initialCustomQuantity ? `<div class="custom-stars-selected" aria-live="polite">Выбрано: ${escapeHTML(Number(initialCustomQuantity).toLocaleString("ru-RU"))} Stars</div>` : ""}
         <label for="orderRecipient">Кому отправить?</label>
         <div class="recipient-input-row">
           <div class="recipient-input-shell">
@@ -2370,17 +2371,63 @@ const animationPath = productDetailAnimationPath(product);
     topupButton?.addEventListener("click", () => {
       const shortage = Number(topupButton.dataset.shortageUzs || 0);
       if (!Number.isFinite(shortage) || shortage <= 0) return;
-      openModal("Пополнение баланса", `
-        <div class="atp-sheet">
+      openModal("Пополнение баланса · демо", `
+        <div class="atp-sheet" id="topupDemoFlow">
           <div class="purchase-summary-row">
-            <span>Ориентировочная недостающая сумма</span>
+            <span>Предварительно не хватает</span>
             <strong>${money(shortage)} сум</strong>
           </div>
-          <p class="purchase-note">Это предварительный расчёт по цене каталога. Платёжная заявка не создаётся, карта не списывается, баланс не меняется.</p>
-          <button class="primary-button" id="closeTopupPreview" type="button">Понятно</button>
+          <label for="topupDemoAmount">Сумма для тестового сценария, сум</label>
+          <input id="topupDemoAmount" type="number" inputmode="numeric" min="1" step="1" value="${Math.round(shortage)}">
+          <p class="purchase-note">Демонстрационный режим: реквизиты не выдаются, перевод не проверяется, заявка не создаётся и баланс не меняется.</p>
+          <button class="primary-button" id="topupDemoCheck" type="button">Проверить поступление</button>
+          <div id="topupDemoResult" class="hidden" aria-live="polite"></div>
         </div>
       `);
-      $("#closeTopupPreview")?.addEventListener("click", closeModal);
+      const amountInput = $("#topupDemoAmount");
+      const checkButton = $("#topupDemoCheck");
+      const result = $("#topupDemoResult");
+      checkButton?.addEventListener("click", () => {
+        const amount = Number(amountInput?.value);
+        if (!Number.isSafeInteger(amount) || amount <= 0) {
+          toast("Укажите корректную сумму.");
+          amountInput?.focus();
+          return;
+        }
+        checkButton.disabled = true;
+        let remaining = 15;
+        checkButton.textContent = "Демо-проверка: " + remaining + " сек.";
+        const timer = window.setInterval(() => {
+          remaining -= 1;
+          if (remaining > 0) {
+            checkButton.textContent = "Демо-проверка: " + remaining + " сек.";
+            return;
+          }
+          window.clearInterval(timer);
+          checkButton.classList.add("hidden");
+          if (!result) return;
+          result.classList.remove("hidden");
+          result.innerHTML = `
+            <p class="purchase-note">В демо-режиме поступление не обнаружено. Это не результат проверки банка.</p>
+            <label for="topupDemoActualAmount">Укажите сумму для теста, которую вы якобы перевели</label>
+            <input id="topupDemoActualAmount" type="number" inputmode="numeric" min="1" step="1" value="${amount}">
+            <button class="primary-button" id="topupDemoContinue" type="button">Продолжить</button>
+          `;
+          $("#topupDemoContinue")?.addEventListener("click", () => {
+            const actual = Number($("#topupDemoActualAmount")?.value);
+            if (!Number.isSafeInteger(actual) || actual <= 0) {
+              toast("Укажите корректную сумму.");
+              $("#topupDemoActualAmount")?.focus();
+              return;
+            }
+            result.innerHTML = `
+              <p class="purchase-note">Тестовый сценарий завершён. Реальная проверка платежа и отправка чека в бот не выполнялись.</p>
+              <button class="primary-button" id="closeTopupDemo" type="button">Закрыть</button>
+            `;
+            $("#closeTopupDemo")?.addEventListener("click", closeModal);
+          });
+        }, 1000);
+      });
     });
 
     updatePurchaseSummary();
