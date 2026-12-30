@@ -1234,7 +1234,7 @@ if (languageButton) {
         telegramUser.photo_url || user.photo_url || user.photo || user.avatar_url || ""
       ).trim();
       topAvatar.replaceChildren();
-      topAvatar.textContent = (name[0] || "U").toUpperCase();
+      const fallbackInitial = (name[0] || "U").toUpperCase();
       if (/^https:\/\/[^\s]+$/i.test(topPhotoUrl)) {
         const topImage = document.createElement("img");
         topImage.src = topPhotoUrl;
@@ -1242,9 +1242,14 @@ if (languageButton) {
         topImage.referrerPolicy = "no-referrer";
         topImage.addEventListener("error", () => {
           topAvatar.replaceChildren();
-          topAvatar.textContent = (name[0] || "U").toUpperCase();
+          topAvatar.textContent = fallbackInitial;
+          topAvatar.classList.remove("has-photo");
         }, { once: true });
+        topAvatar.classList.add("has-photo");
         topAvatar.appendChild(topImage);
+      } else {
+        topAvatar.classList.remove("has-photo");
+        topAvatar.textContent = fallbackInitial;
       }
     }
 
