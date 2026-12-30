@@ -1371,6 +1371,7 @@ if (languageButton) {
 
 
   let weekCountdownInterval = null;
+  window.addEventListener("resize", syncTopCardHeights, { passive: true });
 
   function updateWeekCountdown() {
     const target = $("#weekCountdown");
@@ -1390,6 +1391,14 @@ if (languageButton) {
       String(hours).padStart(2, "0") + ":" +
       String(minutes).padStart(2, "0") + ":" +
       String(seconds).padStart(2, "0");
+  }
+
+  function syncTopCardHeights() {
+    const balanceCard = $("#mainBalanceCard");
+    if (!balanceCard || balanceCard.getClientRects().length === 0) return;
+    const height = Math.round(balanceCard.getBoundingClientRect().height);
+    if (height <= 0) return;
+    document.documentElement.style.setProperty("--goldstar-top-card-height", height + "px");
   }
 
   function showPage(pageId) {
@@ -1425,6 +1434,7 @@ if (languageButton) {
 
     if (pageId === "historySection") loadHistory();
     if (pageId === "bonusesSection") updateReferralLinkField();
+    syncTopCardHeights();
     if (pageId === "ratingSection") {
       updateWeekCountdown();
       if (!weekCountdownInterval) weekCountdownInterval = setInterval(updateWeekCountdown, 1000);
