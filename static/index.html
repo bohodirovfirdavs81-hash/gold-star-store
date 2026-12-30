@@ -5047,12 +5047,6 @@ body { font-size: 13px; }
           </div>
           <div class="week-top-art" aria-hidden="true">🏆</div>
         </section>
-        <div class="page-heading">
-          <div class="eyebrow">GOLD STAR COMMUNITY</div>
-          <h2>🏆 Рейтинг покупателей</h2>
-          <p class="section-description">Топ-3 покупателя недели получают бонусы.</p>
-        </div>
-
         <div class="rating-prizes">
           <div class="prize-card prize-first">
             <span class="prize-icon">🥇</span>
@@ -5149,19 +5143,14 @@ body { font-size: 13px; }
 
 
       <section class="content-section hidden" id="profileSection">
-        <section class="section-top-card profile-top-card" aria-label="Краткая информация профиля">
-          <div class="profile-top-avatar" aria-hidden="true">✦</div>
+        <section class="section-top-card profile-top-card" aria-label="Данные профиля">
+          <div class="profile-top-avatar" id="profileTopAvatar" aria-hidden="true">G</div>
           <div class="profile-top-copy">
-            <span class="profile-top-label">GOLD STAR ACCOUNT</span>
-            <strong id="profileTopName">Мой профиль</strong>
-            <span>Личный кабинет Gold Star</span>
+            <strong id="profileTopName">Пользователь</strong>
+            <span class="profile-top-detail">ID: <b id="profileTopId">—</b></span>
+            <span class="profile-top-detail" id="profileTopUsername">@username</span>
           </div>
-          <span class="profile-top-spark" aria-hidden="true">✧</span>
         </section>
-        <div class="page-heading">
-          <div class="eyebrow">PERSONAL ACCOUNT</div>
-          <h2>Мой профиль</h2>
-        </div>
 
         <div class="profile-card">
           <div class="profile-avatar" id="profileAvatar">G</div>
@@ -6423,6 +6412,7 @@ body { font-size: 13px; }
 .week-top-card,
 .profile-top-card {
   /* Match the original balance card dimensions; never resize the balance itself. */
+  box-sizing: border-box !important;
   height: 306px !important;
   min-height: 306px !important;
   max-height: 306px !important;
@@ -6550,6 +6540,32 @@ body { font-size: 13px; }
 @media(prefers-reduced-motion:reduce) {
   .promo-main-star,.promo-orbit {animation:none!important}
 }
+
+
+/* Compact profile identity card */
+.profile-top-card {gap:16px}
+.profile-top-avatar {
+  overflow:hidden;
+  border-radius:20px;
+  flex:0 0 70px;
+}
+.profile-top-avatar img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.profile-top-copy {gap:13px;width:calc(100% - 86px)}
+.profile-top-copy strong {font-size:clamp(20px,5vw,27px);line-height:1.15}
+.profile-top-detail {
+  display:block;
+  max-width:100%;
+  color:#c8b9d9;
+  font-size:13px;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.profile-top-detail b {color:#fff;font-weight:750}
 
 </style>
 
