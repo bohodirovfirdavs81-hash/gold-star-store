@@ -5140,8 +5140,8 @@ body { font-size: 13px; }
     <div class="profile-top-avatar profile-user-avatar" id="profileTopAvatar" aria-hidden="true">Ф</div>
     <div class="profile-user-copy">
       <strong id="profileTopName">Пользователь</strong>
-      <span class="profile-user-detail">Telegram ID <b id="profileTopId">—</b></span>
-      <span class="profile-user-detail profile-user-detail--username">Имя пользователя <b id="profileTopUsername">@username</b></span>
+      <span class="profile-user-detail profile-user-detail--boxed">Telegram ID <b id="profileTopId">—</b></span>
+      <span class="profile-user-detail profile-user-detail--username profile-user-detail--boxed">Имя пользователя <b id="profileTopUsername">@username</b></span>
     </div>
     <span class="profile-user-star" aria-hidden="true">✦</span>
   </section>
@@ -5154,10 +5154,10 @@ body { font-size: 13px; }
 
   <div class="profile-menu-card">
     <button class="profile-menu-row" id="historyButton" type="button">
-      <span>История операций</span><span class="profile-menu-arrow">›</span>
+      <span class="profile-menu-label">📜 История операций</span><span class="profile-menu-arrow">›</span>
     </button>
     <button class="profile-menu-row" id="profileSupportButton" type="button">
-      <span>Поддержка</span><span class="profile-menu-arrow">›</span>
+      <span class="profile-menu-label">🎧 Поддержка</span><span class="profile-menu-arrow">›</span>
     </button>
     <button class="profile-menu-row hidden" id="openAdminButton" type="button" style="display:none">
       <span>⚙️ Админ-панель</span><span class="profile-menu-arrow">›</span>
@@ -7034,6 +7034,41 @@ body { font-size: 13px; }
 #profileSection .profile-stat-item strong { font-size: 11px !important; }
 #profileSection .profile-menu-row { font-size: 12px !important; }
 #profileSection .profile-menu-arrow { font-size: 19px !important; }
+
+
+/* Profile refinements: boxed identifiers, menu emoji and matching avatars. */
+#profileSection .profile-user-copy {
+  align-items: flex-start;
+  min-width: 0;
+}
+#profileSection .profile-user-detail--boxed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 7px;
+  border: 1px solid rgba(255, 226, 164, .24);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .035);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#profileSection .profile-user-detail--boxed b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#profileSection .profile-menu-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#profileSection .profile-user-avatar {
+  background: linear-gradient(145deg, #f9df9a, #c58a37) !important;
+  box-shadow: 0 5px 18px rgba(202, 148, 62, .17) !important;
+  color: #fff !important;
+}
 
 </style>
 
