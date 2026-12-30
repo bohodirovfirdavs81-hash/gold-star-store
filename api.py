@@ -11,7 +11,7 @@ import urllib.request
 from functools import wraps
 from urllib.parse import parse_qsl
 
-from flask import Blueprint, jsonify, request, g
+from flask import Blueprint, jsonify, request, g, Response
 
 import config
 import database as db
@@ -830,6 +830,48 @@ def paystars_sync_order(order_id):
     except Exception:
         logger.exception("PayStars order sync failed")
         return success({"order_id": order_id, "status": "processing", "retry_after_seconds": 5})
+
+
+@api.get("/me/avatar")
+@require_telegram_user
+def me_avatar():
+    """Return the authenticated Telegram user's profile photo without exposing the bot token."""
+    try:
+        photos = telegram_bot.get_user_profile_photos(
+            _user_id(),
+            limit=1,
+        )
+        photo_sets = getattr(photos, "photos", None) or []
+        if not photo_sets or not photo_sets[0]:
+            return error("Фото профиля Telegram не найдено", 404)
+
+        # Telegram returns photo sizes in ascending order; the last one is largest.
+        photo = photo_sets[0][-1]
+        file_info = telegram_bot.get_file(photo.file_id)
+        image_bytes = telegram_bot.download_file(file_info.file_path)
+        if not image_bytes:
+            return error("Не удалось загрузить фото профиля", 502)
+
+        import mimetypes
+        mime_type = mimetypes.guess_type(str(file_info.file_path))[0]
+        if mime_type not in ("image/jpeg", "image/png", "image/webp"):
+            mime_type = "image/jpeg"
+
+        return Response(
+            image_bytes,
+            mimetype=mime_type,
+            headers={
+                "Cache-Control": "private, max-age=300",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+    except Exception:
+        logger.warning(
+            "Не удалось получить фото Telegram для пользователя %s",
+            _user_id(),
+            exc_info=True,
+        )
+        return error("Фото профиля временно недоступно", 502)
 
 
 @api.get("/me")

@@ -30,6 +30,9 @@
   };
 
   const autoState = { session: 0, poll: 0, id: null, config: null, pending: null };
+  let profileAvatarObjectUrl = "";
+  let profileAvatarRequestId = 0;
+
 
   const LANGUAGES = {
     ru: { name: "Русский", flag: "🇷🇺", short: "RU" },
@@ -1228,29 +1231,13 @@ if (languageButton) {
     if ($("#profileTopUsername")) $("#profileTopUsername").textContent = topUsername
       ? "@" + String(topUsername).replace(/^@/, "")
       : t("Не указано");
+    const fallbackInitial = (name[0] || "U").toUpperCase();
     const topAvatar = $("#profileTopAvatar");
     if (topAvatar) {
-      const topPhotoUrl = String(
-        telegramUser.photo_url || user.photo_url || user.photo || user.avatar_url || ""
-      ).trim();
       topAvatar.replaceChildren();
-      const fallbackInitial = (name[0] || "U").toUpperCase();
-      if (/^https:\/\/[^\s]+$/i.test(topPhotoUrl)) {
-        const topImage = document.createElement("img");
-        topImage.src = topPhotoUrl;
-        topImage.alt = "Фото профиля Telegram";
-        topImage.referrerPolicy = "no-referrer";
-        topImage.addEventListener("error", () => {
-          topAvatar.replaceChildren();
-          topAvatar.textContent = fallbackInitial;
-          topAvatar.classList.remove("has-photo");
-        }, { once: true });
-        topAvatar.classList.add("has-photo");
-        topAvatar.appendChild(topImage);
-      } else {
-        topAvatar.classList.remove("has-photo");
-        topAvatar.textContent = fallbackInitial;
-      }
+      topAvatar.textContent = fallbackInitial;
+      topAvatar.classList.remove("has-photo");
+      topAvatar.dataset.fallbackInitial = fallbackInitial;
     }
 
     const headerName = $("#headerUserName");
@@ -1259,14 +1246,6 @@ if (languageButton) {
       telegramUser.first_name || user.first_name,
       telegramUser.last_name || user.last_name
     ].filter(Boolean).join(" ") || user.name || "";
-    const headerPhoto = String(
-      telegramUser.photo_url ||
-      user.photo_url ||
-      user.photo ||
-      user.avatar_url ||
-      ""
-    ).trim();
-
     if (headerName && headerNameValue) {
       headerName.textContent = headerNameValue;
     }
@@ -1274,18 +1253,8 @@ if (languageButton) {
     if (headerAvatar && headerNameValue) {
       headerAvatar.replaceChildren();
       headerAvatar.textContent = (headerNameValue[0] || "G").toUpperCase();
-
-      if (/^https:\/\/[^\s]+$/i.test(headerPhoto)) {
-        const headerImage = document.createElement("img");
-        headerImage.src = headerPhoto;
-        headerImage.alt = "Фото профиля Telegram";
-        headerImage.referrerPolicy = "no-referrer";
-        headerImage.addEventListener("error", () => {
-          headerAvatar.replaceChildren();
-          headerAvatar.textContent = (headerNameValue[0] || "G").toUpperCase();
-        }, { once: true });
-        headerAvatar.replaceChildren(headerImage);
-      }
+      headerAvatar.classList.remove("has-photo");
+      headerAvatar.dataset.fallbackInitial = (headerNameValue[0] || "G").toUpperCase();
     }
 
     if ($("#profileTelegramId")) {
@@ -1294,32 +1263,10 @@ if (languageButton) {
 
     if ($("#profileAvatar")) {
       const avatar = $("#profileAvatar");
-      const photoUrl = String(
-        telegramUser.photo_url ||
-        user.photo_url ||
-        user.photo ||
-        user.avatar_url ||
-        ""
-      ).trim();
-
-      avatar.textContent = (name[0] || "U").toUpperCase();
-      avatar.classList.remove("has-photo");
       avatar.replaceChildren();
-
-      if (/^https:\/\/[^\s]+$/i.test(photoUrl)) {
-        const image = document.createElement("img");
-        image.src = photoUrl;
-        image.alt = "Фото профиля Telegram";
-        image.referrerPolicy = "no-referrer";
-        image.addEventListener("error", () => {
-          avatar.classList.remove("has-photo");
-          avatar.textContent = (name[0] || "U").toUpperCase();
-        }, { once: true });
-        avatar.appendChild(image);
-        avatar.classList.add("has-photo");
-      } else {
-        avatar.textContent = (name[0] || "U").toUpperCase();
-      }
+      avatar.textContent = fallbackInitial;
+      avatar.classList.remove("has-photo");
+      avatar.dataset.fallbackInitial = fallbackInitial;
     }
 
     const profileHandle = $("#profileHandle");
@@ -1327,6 +1274,9 @@ if (languageButton) {
       profileHandle.textContent = username
         ? "@" + String(username).replace(/^@/, "")
         : t("Не указано");
+    }
+    if (profileAvatarObjectUrl) {
+      applyProfileAvatar(profileAvatarObjectUrl);
     }
     renderCashback();
 
@@ -1591,9 +1541,62 @@ if (languageButton) {
     });
   }
 
+  function applyProfileAvatar(imageUrl) {
+    ["#profileTopAvatar", "#headerAvatar", "#profileAvatar"].forEach(selector => {
+      const element = $(selector);
+      if (!element) return;
+      const image = document.createElement("img");
+      image.src = imageUrl;
+      image.alt = "Фото профиля Telegram";
+      image.decoding = "async";
+      image.addEventListener("error", () => {
+        element.replaceChildren();
+        element.textContent = element.dataset.fallbackInitial || "U";
+        element.classList.remove("has-photo");
+      }, { once: true });
+      element.replaceChildren(image);
+      element.classList.add("has-photo");
+    });
+  }
+
+  async function loadTelegramProfileAvatar() {
+    const initData = tg?.initData || "";
+    if (!initData) return;
+
+    const requestId = ++profileAvatarRequestId;
+    try {
+      const response = await fetch(API + "/me/avatar", {
+        method: "GET",
+        headers: {
+          Accept: "image/*",
+          "X-Telegram-Init-Data": initData
+        }
+      });
+      if (!response.ok) return;
+
+      const blob = await response.blob();
+      if (!blob.type.startsWith("image/")) return;
+      const imageUrl = URL.createObjectURL(blob);
+
+      if (requestId !== profileAvatarRequestId) {
+        URL.revokeObjectURL(imageUrl);
+        return;
+      }
+
+      if (profileAvatarObjectUrl) {
+        URL.revokeObjectURL(profileAvatarObjectUrl);
+      }
+      profileAvatarObjectUrl = imageUrl;
+      applyProfileAvatar(imageUrl);
+    } catch (error) {
+      console.warn("Не удалось загрузить фото профиля Telegram:", error);
+    }
+  }
+
   async function loadProfile() {
     state.profile = await api("/me");
     renderProfile();
+    loadTelegramProfileAvatar();
     refreshPendingAutoTopup().catch(() => {});
   }
 
