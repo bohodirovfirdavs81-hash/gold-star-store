@@ -465,10 +465,10 @@ def public_config():
             getattr(
                 config,
                 "BOT_USERNAME",
-                "gold_star_shop_uz_bot",
-            ) or "gold_star_shop_uz_bot"
+                "GoldStar_uz_bot",
+            ) or "GoldStar_uz_bot"
         ).strip().lstrip("@"),
-        "support_username": "GoldStar_help",
+        "support_username": "GoldStar_Community",
     })
 
 
