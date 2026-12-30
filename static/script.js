@@ -1110,7 +1110,8 @@ if (languageButton) {
     const cacheable = method === "GET" &&
       (/^\/products(?:\?|$)/.test(path) || path === "/history");
     const cacheKey = method + ":" + path;
-    const cached = cacheable ? readCache.get(cacheKey) : null;
+    const bypassCache = options.cache === "no-store";
+    const cached = cacheable && !bypassCache ? readCache.get(cacheKey) : null;
     const cacheTtl = path === "/history" ? 4000 : READ_CACHE_TTL;
     if (cached && Date.now() - cached.time < cacheTtl) {
       return cached.value;
@@ -1162,7 +1163,7 @@ if (languageButton) {
     }
 
     const result = payload.data ?? payload;
-    if (cacheable) readCache.set(cacheKey, { time: Date.now(), value: result });
+    if (cacheable && !bypassCache) readCache.set(cacheKey, { time: Date.now(), value: result });
     return result;
   }
 
@@ -1878,9 +1879,18 @@ if (languageButton) {
           <input id="customStarsCatalogQuantity" type="number" inputmode="numeric"
             min="50" max="10000" step="1" placeholder="${escapeHTML(t("Например, 75"))}">
           <p class="custom-stars-hint">От 50 до 10 000 Stars</p>
+          <p class="custom-stars-selected" id="customStarsSelected" aria-live="polite">Введите количество Stars</p>
           <button class="primary-button custom-stars-continue" id="customStarsCatalogContinue" type="button">Продолжить</button>
         </div>
       `);
+      const customQuantityInput = $("#customStarsCatalogQuantity");
+      const customQuantityPreview = $("#customStarsSelected");
+      customQuantityInput?.addEventListener("input", () => {
+        const value = Number(customQuantityInput.value);
+        customQuantityPreview.textContent = Number.isInteger(value) && value >= 50 && value <= 10000
+          ? `Выбрано: ${value.toLocaleString("ru-RU")} Stars`
+          : "Введите от 50 до 10 000 Stars";
+      });
       $("#customStarsCatalogContinue")?.addEventListener("click", () => {
         const input = $("#customStarsCatalogQuantity");
         const quantity = Number(input?.value);
@@ -1913,7 +1923,7 @@ if (languageButton) {
 
     try {
       const query = "?category=" + encodeURIComponent(state.category);
-      const data = await api("/products" + query);
+      const data = await api("/products" + query, { cache: "no-store" });
 
       if (requestId !== state.productsRequest) return;
 
@@ -2218,8 +2228,11 @@ const animationPath = productDetailAnimationPath(product);
 
     function updatePurchaseSummary() {
       const total = unitPrice;
+      // PayStars catalog prices are indicative only until the provider quote is checked.
+      // Use them for a visible balance estimate, never as authorization for a purchase.
+      const balanceEstimate = isPayStars ? catalogDisplayPrice : total;
       const balance = getBalance(state.profile || {});
-      const enough = isPayStars || (total != null && balance >= total);
+      const enough = balanceEstimate != null && balance >= balanceEstimate;
       if (totalEl) {
         if (state.category === "stars" && catalogDisplayPrice != null && !initialCustomQuantity) {
           totalEl.textContent = money(catalogDisplayPrice) + " сум";
@@ -2239,11 +2252,12 @@ const animationPath = productDetailAnimationPath(product);
       }
 
       if (shortageEl) {
-        shortageEl.classList.toggle("hidden", isPayStars || total == null || enough);
+        shortageEl.classList.toggle("hidden", balanceEstimate == null || enough);
         shortageEl.textContent =
-          isPayStars || total == null || enough
+          balanceEstimate == null || enough
             ? ""
-: "Не хватает: " + money(total - balance) + " сум";
+            : (isPayStars ? "Ориентировочно не хватает: " : "Не хватает: ") +
+              money(Math.max(0, balanceEstimate - balance)) + " сум";
       }
 
       if (buyButton) {
@@ -2253,10 +2267,13 @@ const animationPath = productDetailAnimationPath(product);
       }
 
       if (topupButton) {
-        topupButton.classList.toggle("hidden", isPayStars || total == null || enough);
-if (!isPayStars && total != null && !enough) {
+        topupButton.classList.toggle("hidden", balanceEstimate == null || enough);
+        if (balanceEstimate != null && !enough) {
           topupButton.textContent =
-            "Пополнить на " + money(total - balance) + " сум";
+            "Пополнить на " + money(Math.max(0, balanceEstimate - balance)) + " сум";
+          topupButton.dataset.shortageUzs = String(Math.max(0, balanceEstimate - balance));
+        } else {
+          delete topupButton.dataset.shortageUzs;
         }
       }
     }
@@ -2351,8 +2368,19 @@ if (!isPayStars && total != null && !enough) {
     });
 
     topupButton?.addEventListener("click", () => {
-      closeModal();
-      openTopup();
+      const shortage = Number(topupButton.dataset.shortageUzs || 0);
+      if (!Number.isFinite(shortage) || shortage <= 0) return;
+      openModal("Пополнение баланса", `
+        <div class="atp-sheet">
+          <div class="purchase-summary-row">
+            <span>Ориентировочная недостающая сумма</span>
+            <strong>${money(shortage)} сум</strong>
+          </div>
+          <p class="purchase-note">Это предварительный расчёт по цене каталога. Платёжная заявка не создаётся, карта не списывается, баланс не меняется.</p>
+          <button class="primary-button" id="closeTopupPreview" type="button">Понятно</button>
+        </div>
+      `);
+      $("#closeTopupPreview")?.addEventListener("click", closeModal);
     });
 
     updatePurchaseSummary();

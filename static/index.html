@@ -5003,7 +5003,7 @@ body { font-size: 13px; }
           <div class="promo-top-art" aria-hidden="true">
             <span class="promo-orbit promo-orbit-one"></span>
             <span class="promo-orbit promo-orbit-two"></span>
-            <span class="promo-main-star">★</span>
+            <span class="promo-nitro-sticker" aria-label="Nitro fast delivery"><span class="promo-nitro-mark">N</span><span class="promo-nitro-word">NITRO</span></span>
             <span class="promo-spark promo-spark-one">✦</span>
             <span class="promo-spark promo-spark-two">✧</span>
           </div>
@@ -5140,8 +5140,8 @@ body { font-size: 13px; }
     <div class="profile-top-avatar profile-user-avatar" id="profileTopAvatar" aria-hidden="true">Ф</div>
     <div class="profile-user-copy">
       <strong id="profileTopName">Пользователь</strong>
-      <span class="profile-user-detail">Telegram ID <b id="profileTopId">—</b></span>
-      <span class="profile-user-detail">Имя пользователя <b id="profileTopUsername">@username</b></span>
+      <span class="profile-user-detail profile-user-detail--boxed">Telegram ID <b id="profileTopId">—</b></span>
+      <span class="profile-user-detail profile-user-detail--username profile-user-detail--boxed">Имя пользователя <b id="profileTopUsername">@username</b></span>
     </div>
     <span class="profile-user-star" aria-hidden="true">✦</span>
   </section>
@@ -5154,10 +5154,10 @@ body { font-size: 13px; }
 
   <div class="profile-menu-card">
     <button class="profile-menu-row" id="historyButton" type="button">
-      <span>История операций</span><span class="profile-menu-arrow">›</span>
+      <span class="profile-menu-label">📜 История операций</span><span class="profile-menu-arrow">›</span>
     </button>
     <button class="profile-menu-row" id="profileSupportButton" type="button">
-      <span>Поддержка</span><span class="profile-menu-arrow">›</span>
+      <span class="profile-menu-label">🎧 Поддержка</span><span class="profile-menu-arrow">›</span>
     </button>
     <button class="profile-menu-row hidden" id="openAdminButton" type="button" style="display:none">
       <span>⚙️ Админ-панель</span><span class="profile-menu-arrow">›</span>
@@ -7013,16 +7013,114 @@ body { font-size: 13px; }
   padding: 0 15px !important;
 }
 
-</style>
 
-</body>
-</html>
+/* Profile: restore compact original typography and keep username on one line. */
+#profileSection .profile-kicker { font-size: 9px !important; }
+#profileSection .profile-title { font-size: 18px !important; }
+#profileSection .profile-user-copy strong { font-size: 14px !important; line-height: 1.2 !important; }
+#profileSection .profile-user-detail {
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+}
+#profileSection .profile-user-detail b { font-size: 10px !important; }
+#profileSection .profile-user-detail--username {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#profileSection .profile-stat-item span { font-size: 10px !important; }
+#profileSection .profile-stat-item strong { font-size: 11px !important; }
+#profileSection .profile-menu-row { font-size: 12px !important; }
+#profileSection .profile-menu-arrow { font-size: 19px !important; }
 
 
-
+/* Profile refinements: boxed identifiers, menu emoji and matching avatars. */
+#profileSection .profile-user-copy {
+  align-items: flex-start;
+  min-width: 0;
+}
+#profileSection .profile-user-detail--boxed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 7px;
+  border: 1px solid rgba(255, 226, 164, .24);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .035);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#profileSection .profile-user-detail--boxed b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#profileSection .profile-menu-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#profileSection .profile-user-avatar {
+  background: linear-gradient(145deg, #f9df9a, #c58a37) !important;
+  box-shadow: 0 5px 18px rgba(202, 148, 62, .17) !important;
+  color: #fff !important;
+}
 
 /* Keep the Telegram profile photo as the only visible avatar content. */
 .profile-top-avatar { position:relative; overflow:hidden; isolation:isolate; }
 .profile-top-avatar.has-photo { color:transparent; }
 .profile-top-avatar.has-photo::after { z-index:3; }
 .profile-top-avatar img { position:absolute; inset:0; z-index:2; display:block; width:100%; height:100%; max-width:none; max-height:none; object-fit:cover; border:0; border-radius:inherit; }
+
+
+/* Animated Nitro-style fast delivery emblem. */
+.promo-nitro-sticker {
+  position:relative; z-index:2; display:grid; place-items:center;
+  width:clamp(94px,25vw,126px); height:clamp(94px,25vw,126px);
+  border-radius:32px; transform:rotate(-10deg);
+  background:linear-gradient(145deg,#b98cff 0%,#7438d6 48%,#32105f 100%);
+  border:2px solid rgba(231,207,255,.8);
+  box-shadow:0 9px 0 #351064,0 0 28px rgba(155,85,255,.75),inset 0 3px 12px rgba(255,255,255,.35);
+  animation:nitroDelivery 1.05s ease-in-out infinite alternate;
+}
+.promo-nitro-mark {
+  color:#fff; font-size:clamp(58px,15vw,82px); font-weight:1000;
+  line-height:.9; font-style:italic; text-shadow:0 4px 0 #4a198b,0 0 18px #fff;
+}
+.promo-nitro-word {
+  position:absolute; bottom:10px; padding:2px 8px; border-radius:20px;
+  color:#fff; background:rgba(31,8,65,.78); font-size:10px;
+  font-weight:900; letter-spacing:2px;
+}
+.promo-top-art::before,.promo-top-art::after {
+  content:""; position:absolute; z-index:1; width:150px; height:2px;
+  right:44px; top:50%; border-radius:99px;
+  background:linear-gradient(90deg,transparent,rgba(201,151,255,.95));
+  transform:rotate(-22deg); animation:nitroTrail .65s linear infinite;
+}
+.promo-top-art::after { top:58%; right:38px; width:118px; opacity:.55; animation-delay:.2s; }
+@keyframes nitroDelivery {
+  from { transform:translate(-5px,4px) rotate(-13deg) scale(.96); }
+  to { transform:translate(7px,-5px) rotate(-5deg) scale(1.04); }
+}
+@keyframes nitroTrail {
+  from { opacity:0; translate:18px 0; }
+  35% { opacity:.9; }
+  to { opacity:0; translate:-18px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .promo-nitro-sticker,.promo-top-art::before,.promo-top-art::after { animation:none; }
+}
+
+.custom-stars-selected {
+  min-height:18px; margin:8px 0 12px; color:#ffe5a0;
+  font-size:12px; font-weight:750; font-variant-numeric:tabular-nums;
+}
+</style>
+
+</body>
+</html>
