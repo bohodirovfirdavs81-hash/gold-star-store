@@ -5133,12 +5133,17 @@ body { font-size: 13px; }
 
   <!-- Карточка пользователя -->
   <section class="section-top-card profile-top-card" aria-label="Данные профиля">
-    <div class="profile-top-avatar" id="profileTopAvatar" aria-hidden="true">Ф</div>
+    <div class="profile-top-avatar" id="profileTopAvatar" aria-hidden="true">G</div>
+
     <div class="profile-top-copy">
       <strong id="profileTopName">Пользователь</strong>
-      <span class="profile-badge profile-badge--id">ID: <b id="profileTopId">—</b></span>
+
+      <span class="profile-badge profile-badge--id">
+        ID: <b id="profileTopId">—</b>
+      </span>
+
       <span class="profile-badge profile-badge--username">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
           <circle cx="9" cy="7" r="4"/>
           <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
@@ -5151,9 +5156,20 @@ body { font-size: 13px; }
 
   <!-- Статистика -->
   <div class="profile-stats">
-    <div class="profile-stat"><span>Баланс</span><strong id="profileBalance">0 сум</strong></div>
-    <div class="profile-stat"><span>Заказы</span><strong id="ordersCount">0</strong></div>
-    <div class="profile-stat profile-stat--gold"><span>Бонусы</span><strong id="profileBonuses">0 сум</strong></div>
+    <div class="profile-stat">
+      <span>Баланс</span>
+      <strong id="profileBalance">0 сум</strong>
+    </div>
+
+    <div class="profile-stat">
+      <span>Заказы</span>
+      <strong id="ordersCount">0</strong>
+    </div>
+
+    <div class="profile-stat profile-stat--gold">
+      <span>Бонусы</span>
+      <strong id="profileBonuses">0 сум</strong>
+    </div>
   </div>
 
   <!-- Меню профиля -->
@@ -5161,7 +5177,7 @@ body { font-size: 13px; }
     <button class="profile-action" id="historyButton" type="button">
       <span class="profile-action-left">
         <span class="profile-action-icon">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
             <path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>
           </svg>
@@ -5170,10 +5186,11 @@ body { font-size: 13px; }
       </span>
       <span class="profile-action-arrow">›</span>
     </button>
+
     <button class="profile-action" id="profileSupportButton" type="button">
       <span class="profile-action-left">
         <span class="profile-action-icon">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/>
             <path d="M21 16v2a4 4 0 0 1-4 4h-5"/>
           </svg>
@@ -5182,12 +5199,13 @@ body { font-size: 13px; }
       </span>
       <span class="profile-action-arrow">›</span>
     </button>
+
     <button class="profile-action hidden" id="openAdminButton" type="button" style="display:none">
       <span class="profile-action-left">
         <span class="profile-action-icon profile-action-icon--admin">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
           </svg>
         </span>
         <span>Админ-панель</span>
@@ -5195,6 +5213,7 @@ body { font-size: 13px; }
       <span class="profile-action-arrow">›</span>
     </button>
   </div>
+
 </section>
 
 <section class="content-section hidden" id="historySection">
@@ -6915,37 +6934,6 @@ body { font-size: 13px; }
   .profile-stat strong {font-size:14px}
   .profile-badge {font-size:11px;padding:4px 8px}
 }
-
-
-/* Gold Star profile: compact, responsive profile card */
-#profileSection .profile-top-card{display:flex;align-items:center;gap:16px;padding:18px;border-radius:22px;border:1px solid rgba(255,255,255,.1);background:radial-gradient(circle at 15% 25%,rgba(155,85,255,.22),transparent 55%),rgba(24,15,36,.78);box-shadow:0 10px 24px rgba(0,0,0,.26)}
-#profileSection .profile-top-avatar{position:relative;overflow:hidden;flex:0 0 72px;width:72px;height:72px;margin:0;display:flex;align-items:center;justify-content:center;border-radius:22px;border:2px solid rgba(152,245,196,.55);color:#fff;background:radial-gradient(circle at 35% 25%,#7df2b6 0%,#37c682 70%,#229962 100%);box-shadow:0 0 22px rgba(55,198,130,.28);font-size:28px;font-weight:800;letter-spacing:0}
-#profileSection .profile-top-avatar::before,#profileSection .profile-top-avatar::after{content:none}
-#profileSection .profile-top-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:20px}
-#profileSection .profile-top-copy{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;width:auto;flex:1}
-#profileSection .profile-top-copy strong{font-size:19px;font-weight:700;line-height:1.2;color:#fff;overflow-wrap:anywhere}
-#profileSection .profile-badge{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 10px;border-radius:9px;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
-#profileSection .profile-badge--id{color:#d6c5e8;background:rgba(255,255,255,.04);border:1px solid rgba(255,204,102,.35)}
-#profileSection .profile-badge--id b{color:#ffd57a;font-weight:700}
-#profileSection .profile-badge--username{color:#d5c4e8;background:rgba(155,85,255,.14);border:1px solid rgba(193,138,255,.2)}
-#profileSection .profile-badge--username svg{flex-shrink:0;color:#c29bff}
-#profileSection .profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;padding:14px 6px;border-radius:20px;border:1px solid rgba(255,255,255,.09);background:rgba(24,15,36,.72)}
-#profileSection .profile-stat{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:2px 6px;text-align:center;border-right:1px solid rgba(255,255,255,.08)}
-#profileSection .profile-stat:last-child{border-right:none}
-#profileSection .profile-stat span{font-size:11px;color:#b09ec4;font-weight:500}
-#profileSection .profile-stat strong{font-size:14px;font-weight:700;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
-#profileSection .profile-stat--gold strong{color:#ffd166}
-#profileSection .profile-menu{display:flex;flex-direction:column;margin-top:12px;border-radius:20px;border:1px solid rgba(255,255,255,.09);background:rgba(24,15,36,.72);overflow:hidden}
-#profileSection .profile-action{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;border:0;border-bottom:1px solid rgba(255,255,255,.07);background:transparent;color:#f4eefc;font-size:14px;font-weight:600;cursor:pointer}
-#profileSection .profile-action:last-child{border-bottom:none}
-#profileSection .profile-action:focus-visible{outline:2px solid #c29bff;outline-offset:-3px}
-#profileSection .profile-action:active{background:rgba(255,255,255,.06)}
-#profileSection .profile-action-left{display:inline-flex;align-items:center;gap:12px;min-width:0}
-#profileSection .profile-action-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;color:#b794f6;background:rgba(155,85,255,.14)}
-#profileSection .profile-action-icon--admin{color:#7cc4ff;background:rgba(74,163,255,.14)}
-#profileSection .profile-action-arrow{font-size:18px;color:#8f7ba6;line-height:1}
-@media(max-width:380px){#profileSection .profile-top-card{gap:12px;padding:14px}#profileSection .profile-top-avatar{flex:0 0 62px;width:62px;height:62px;border-radius:19px;font-size:24px}#profileSection .profile-top-avatar img{border-radius:17px}#profileSection .profile-top-copy strong{font-size:17px}#profileSection .profile-stat strong{font-size:13px}#profileSection .profile-badge{padding:4px 8px;font-size:11px}}
-@media(prefers-reduced-motion:reduce){#profileSection .profile-action{transition:none}}
 
 </style>
 
