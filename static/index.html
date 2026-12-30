@@ -5141,7 +5141,7 @@ body { font-size: 13px; }
     <div class="profile-user-copy">
       <strong id="profileTopName">Пользователь</strong>
       <span class="profile-user-detail">Telegram ID <b id="profileTopId">—</b></span>
-      <span class="profile-user-detail">Имя пользователя <b id="profileTopUsername">@username</b></span>
+      <span class="profile-user-detail profile-user-detail--username">Имя пользователя <b id="profileTopUsername">@username</b></span>
     </div>
     <span class="profile-user-star" aria-hidden="true">✦</span>
   </section>
@@ -7012,6 +7012,28 @@ body { font-size: 13px; }
   margin: 0 !important;
   padding: 0 15px !important;
 }
+
+
+/* Profile: restore compact original typography and keep username on one line. */
+#profileSection .profile-kicker { font-size: 9px !important; }
+#profileSection .profile-title { font-size: 18px !important; }
+#profileSection .profile-user-copy strong { font-size: 14px !important; line-height: 1.2 !important; }
+#profileSection .profile-user-detail {
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+}
+#profileSection .profile-user-detail b { font-size: 10px !important; }
+#profileSection .profile-user-detail--username {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#profileSection .profile-stat-item span { font-size: 10px !important; }
+#profileSection .profile-stat-item strong { font-size: 11px !important; }
+#profileSection .profile-menu-row { font-size: 12px !important; }
+#profileSection .profile-menu-arrow { font-size: 19px !important; }
 
 </style>
 
