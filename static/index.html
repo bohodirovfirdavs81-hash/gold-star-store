@@ -5131,86 +5131,36 @@ body { font-size: 13px; }
 
       <section class="content-section hidden" id="profileSection">
 
-  <!-- Карточка пользователя -->
-  <section class="section-top-card profile-top-card" aria-label="Данные профиля">
-    <div class="profile-top-avatar" id="profileTopAvatar" aria-hidden="true">G</div>
-
-    <div class="profile-top-copy">
-      <strong id="profileTopName">Пользователь</strong>
-
-      <span class="profile-badge profile-badge--id">
-        ID: <b id="profileTopId">—</b>
-      </span>
-
-      <span class="profile-badge profile-badge--username">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-          <circle cx="9" cy="7" r="4"/>
-          <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-        </svg>
-        <span id="profileTopUsername">@username</span>
-      </span>
-    </div>
-  </section>
-
-  <!-- Статистика -->
-  <div class="profile-stats">
-    <div class="profile-stat">
-      <span>Баланс</span>
-      <strong id="profileBalance">0 сум</strong>
-    </div>
-
-    <div class="profile-stat">
-      <span>Заказы</span>
-      <strong id="ordersCount">0</strong>
-    </div>
-
-    <div class="profile-stat profile-stat--gold">
-      <span>Бонусы</span>
-      <strong id="profileBonuses">0 сум</strong>
-    </div>
+  <div class="profile-heading">
+    <span class="profile-kicker">PERSONAL ACCOUNT</span>
+    <h2 class="profile-title">Мой профиль</h2>
   </div>
 
-  <!-- Меню профиля -->
-  <div class="profile-menu">
-    <button class="profile-action" id="historyButton" type="button">
-      <span class="profile-action-left">
-        <span class="profile-action-icon">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
-            <path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>
-          </svg>
-        </span>
-        <span>История операций</span>
-      </span>
-      <span class="profile-action-arrow">›</span>
-    </button>
+  <section class="profile-user-card" aria-label="Данные профиля">
+    <div class="profile-top-avatar profile-user-avatar" id="profileTopAvatar" aria-hidden="true">Ф</div>
+    <div class="profile-user-copy">
+      <strong id="profileTopName">Пользователь</strong>
+      <span class="profile-user-detail">Telegram ID <b id="profileTopId">—</b></span>
+      <span class="profile-user-detail">Имя пользователя <b id="profileTopUsername">@username</b></span>
+    </div>
+    <span class="profile-user-star" aria-hidden="true">✦</span>
+  </section>
 
-    <button class="profile-action" id="profileSupportButton" type="button">
-      <span class="profile-action-left">
-        <span class="profile-action-icon">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/>
-            <path d="M21 16v2a4 4 0 0 1-4 4h-5"/>
-          </svg>
-        </span>
-        <span>Поддержка</span>
-      </span>
-      <span class="profile-action-arrow">›</span>
-    </button>
+  <div class="profile-stats-card">
+    <div class="profile-stat-item"><span>Баланс</span><strong id="profileBalance">0 сум</strong></div>
+    <div class="profile-stat-item"><span>Заказы</span><strong id="ordersCount">0</strong></div>
+    <div class="profile-stat-item"><span>Бонусы</span><strong id="profileBonuses">0 сум</strong></div>
+  </div>
 
-    <button class="profile-action hidden" id="openAdminButton" type="button" style="display:none">
-      <span class="profile-action-left">
-        <span class="profile-action-icon profile-action-icon--admin">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
-          </svg>
-        </span>
-        <span>Админ-панель</span>
-      </span>
-      <span class="profile-action-arrow">›</span>
+  <div class="profile-menu-card">
+    <button class="profile-menu-row" id="historyButton" type="button">
+      <span>История операций</span><span class="profile-menu-arrow">›</span>
+    </button>
+    <button class="profile-menu-row" id="profileSupportButton" type="button">
+      <span>Поддержка</span><span class="profile-menu-arrow">›</span>
+    </button>
+    <button class="profile-menu-row hidden" id="openAdminButton" type="button" style="display:none">
+      <span>⚙️ Админ-панель</span><span class="profile-menu-arrow">›</span>
     </button>
   </div>
 
@@ -6971,6 +6921,37 @@ body { font-size: 13px; }
   .profile-top-copy {
     width: calc(100% - 76px);
   }
+}
+
+
+/* Updated Gold Star profile layout */
+#profileSection { display:flex; flex-direction:column; gap:14px; padding-top:8px; }
+#profileSection.hidden { display:none !important; }
+#profileSection .profile-heading { display:flex; flex-direction:column; gap:4px; margin-bottom:2px; }
+#profileSection .profile-kicker { font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:rgba(212,198,228,.72); }
+#profileSection .profile-title { margin:0; font-size:24px; font-weight:800; line-height:1.2; color:#fff; }
+#profileSection .profile-user-card { display:flex; align-items:center; gap:14px; padding:16px; border-radius:18px; background:rgba(24,18,36,.88); border:1px solid rgba(255,255,255,.08); box-shadow:0 8px 24px rgba(0,0,0,.25); }
+#profileSection .profile-user-avatar { position:relative; overflow:hidden; isolation:isolate; flex:0 0 56px; width:56px; height:56px; margin:0; border:0; border-radius:50%; display:flex; align-items:center; justify-content:center; background:linear-gradient(145deg,#62e368 0%,#3fb848 100%); color:#fff; font-size:24px; font-weight:800; box-shadow:0 4px 14px rgba(63,184,72,.28); }
+#profileSection .profile-user-avatar::after { content:none; }
+#profileSection .profile-user-avatar.has-photo { color:transparent; }
+#profileSection .profile-user-avatar img { position:absolute; inset:0; z-index:2; width:100%; height:100%; object-fit:cover; display:block; border:0; border-radius:inherit; }
+#profileSection .profile-user-copy { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px; width:auto; }
+#profileSection .profile-user-copy strong { font-size:18px; font-weight:700; color:#fff; line-height:1.25; }
+#profileSection .profile-user-detail { font-size:12.5px; color:rgba(200,185,217,.78); line-height:1.35; overflow-wrap:anywhere; }
+#profileSection .profile-user-detail b { color:#f3effa; font-weight:600; }
+#profileSection .profile-user-star { flex:0 0 auto; font-size:22px; line-height:1; color:#ffcf5c; filter:drop-shadow(0 0 8px rgba(255,207,92,.45)); }
+#profileSection .profile-stats-card { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:16px; border-radius:18px; background:rgba(24,18,36,.88); border:1px solid rgba(255,255,255,.08); }
+#profileSection .profile-stat-item { display:flex; flex-direction:column; gap:6px; min-width:0; }
+#profileSection .profile-stat-item span { font-size:12px; color:rgba(200,185,217,.72); }
+#profileSection .profile-stat-item strong { font-size:15px; font-weight:700; color:#fff; white-space:nowrap; }
+#profileSection .profile-menu-card { display:flex; flex-direction:column; overflow:hidden; border-radius:18px; background:rgba(24,18,36,.88); border:1px solid rgba(255,255,255,.08); }
+#profileSection .profile-menu-row { width:100%; display:flex; align-items:center; justify-content:space-between; padding:16px 18px; background:transparent; border:0; border-bottom:1px solid rgba(255,255,255,.06); color:#fff; font-size:15px; font-weight:500; text-align:left; cursor:pointer; transition:background .15s ease; }
+#profileSection .profile-menu-row:last-child { border-bottom:0; }
+#profileSection .profile-menu-row:active { background:rgba(255,255,255,.05); }
+#profileSection .profile-menu-arrow { font-size:20px; line-height:1; color:#ffcf5c; opacity:.9; }
+@media(max-width:380px) {
+  #profileSection .profile-user-avatar { flex-basis:50px; width:50px; height:50px; font-size:21px; }
+  #profileSection .profile-stat-item strong { font-size:14px; }
 }
 
 </style>
