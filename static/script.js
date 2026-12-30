@@ -1196,6 +1196,7 @@ if (languageButton) {
     ].filter(Boolean).join(" ") || user.name || t("Пользователь");
 
     const firstName = name.split(" ")[0];
+    if ($("#profileTopName")) $("#profileTopName").textContent = name;
     const balance = money(getBalance(state.profile));
 
     const orders = state.profile.orders_count ??
@@ -1369,6 +1370,28 @@ if (languageButton) {
   }
 
 
+  let weekCountdownInterval = null;
+
+  function updateWeekCountdown() {
+    const target = $("#weekCountdown");
+    if (!target) return;
+    const now = new Date();
+    const daysUntilMonday = (8 - now.getDay()) % 7 || 7;
+    const end = new Date(now);
+    end.setDate(now.getDate() + daysUntilMonday);
+    end.setHours(0, 0, 0, 0);
+    const remaining = Math.max(0, end.getTime() - now.getTime());
+    const totalSeconds = Math.floor(remaining / 1000);
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    target.textContent = days + " дн. " +
+      String(hours).padStart(2, "0") + ":" +
+      String(minutes).padStart(2, "0") + ":" +
+      String(seconds).padStart(2, "0");
+  }
+
   function showPage(pageId) {
     const pages = [
       "shopSection",
@@ -1402,6 +1425,10 @@ if (languageButton) {
 
     if (pageId === "historySection") loadHistory();
     if (pageId === "bonusesSection") updateReferralLinkField();
+    if (pageId === "ratingSection") {
+      updateWeekCountdown();
+      if (!weekCountdownInterval) weekCountdownInterval = setInterval(updateWeekCountdown, 1000);
+    }
   }
 
   function openModal(title, html) {
