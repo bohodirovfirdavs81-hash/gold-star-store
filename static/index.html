@@ -6703,6 +6703,152 @@ body { font-size: 13px; }
   #bonusesSection .bonus-hero p {font-size:9px!important}
 }
 
+
+/* Final compact pass: fit ALL bonus content inside the balance-sized cards. */
+#bonusesSection > .bonus-hero,
+#bonusesSection > #cashbackPanel {
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:var(--goldstar-top-card-height,306px)!important;
+  min-height:var(--goldstar-top-card-height,306px)!important;
+  max-height:var(--goldstar-top-card-height,306px)!important;
+  flex:0 0 var(--goldstar-top-card-height,306px)!important;
+  overflow:hidden!important;
+}
+#bonusesSection > .bonus-hero {
+  padding:12px 14px!important;
+  gap:4px!important;
+  justify-content:flex-start!important;
+}
+#bonusesSection .bonus-hero-art {
+  font-size:21px!important;
+  line-height:1!important;
+  height:22px!important;
+}
+#bonusesSection .bonus-hero-label {
+  font-size:7px!important;
+  line-height:1!important;
+  letter-spacing:.8px!important;
+}
+#bonusesSection .bonus-hero h3 {
+  margin:1px 0!important;
+  font-size:16px!important;
+  line-height:1.12!important;
+}
+#bonusesSection .bonus-hero p {
+  margin:1px 0 2px!important;
+  font-size:9px!important;
+  line-height:1.22!important;
+}
+#bonusesSection .referral-link-card {
+  margin:2px 0 0!important;
+  padding:6px 8px!important;
+  border-radius:12px!important;
+}
+#bonusesSection .referral-link-card label {
+  margin:0 0 3px!important;
+  font-size:8px!important;
+  line-height:1.1!important;
+}
+#bonusesSection .referral-link-row {
+  gap:6px!important;
+}
+#bonusesSection .referral-link-row input {
+  height:29px!important;
+  padding:0 8px!important;
+  font-size:8px!important;
+}
+#bonusesSection .referral-link-row button {
+  width:32px!important;
+  min-width:32px!important;
+  height:29px!important;
+  padding:5px!important;
+}
+#bonusesSection .bonus-hero .primary-button {
+  min-height:31px!important;
+  height:31px!important;
+  margin-top:2px!important;
+  padding:5px 10px!important;
+  gap:6px!important;
+  font-size:9px!important;
+  line-height:1!important;
+}
+#bonusesSection .bonus-hero .invite-send-icon {
+  width:14px!important;
+  height:14px!important;
+}
+#bonusesSection > #cashbackPanel {
+  padding:12px 14px!important;
+  gap:5px!important;
+  justify-content:space-between!important;
+}
+#bonusesSection #cashbackPanel .cashback-panel-top h3 {
+  margin:2px 0!important;
+  font-size:14px!important;
+  line-height:1.12!important;
+}
+#bonusesSection #cashbackPanel .bonus-hero-label {
+  font-size:7px!important;
+  line-height:1!important;
+}
+#bonusesSection #cashbackPanel .cashback-current-rate {
+  font-size:27px!important;
+  line-height:1!important;
+}
+#bonusesSection #cashbackPanel .cashback-hero-line {
+  gap:6px!important;
+  margin:0!important;
+}
+#bonusesSection #cashbackPanel .cashback-hero-line span {
+  font-size:9px!important;
+  line-height:1.15!important;
+}
+#bonusesSection #cashbackPanel .cashback-progress {
+  height:5px!important;
+  margin:1px 0!important;
+}
+#bonusesSection #cashbackPanel .cashback-next-line {
+  gap:2px!important;
+  margin:0!important;
+  line-height:1.15!important;
+}
+#bonusesSection #cashbackPanel #cashbackNextText {
+  font-size:9px!important;
+  line-height:1.15!important;
+}
+#bonusesSection #cashbackPanel #cashbackTotalText {
+  font-size:8px!important;
+  line-height:1.15!important;
+}
+#bonusesSection #cashbackPanel .cashback-levels {
+  gap:4px!important;
+  margin-top:1px!important;
+}
+#bonusesSection #cashbackPanel .cashback-level {
+  flex:0 0 48px!important;
+  min-width:48px!important;
+  min-height:43px!important;
+  padding:4px 2px!important;
+  border-radius:10px!important;
+}
+#bonusesSection #cashbackPanel .cashback-level b {
+  font-size:10px!important;
+  line-height:1.05!important;
+}
+#bonusesSection #cashbackPanel .cashback-level small {
+  font-size:7px!important;
+  line-height:1.05!important;
+}
+#bonusesSection #cashbackPanel .cashback-level em {
+  font-size:6px!important;
+  line-height:1.05!important;
+}
+@media(max-width:380px) {
+  #bonusesSection > .bonus-hero,
+  #bonusesSection > #cashbackPanel {padding:10px 11px!important}
+  #bonusesSection .bonus-hero h3 {font-size:15px!important}
+  #bonusesSection .bonus-hero p {font-size:8px!important}
+}
 </style>
 
 </body>
