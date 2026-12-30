@@ -1439,6 +1439,10 @@ if (languageButton) {
 
     if (!pages.includes(pageId)) pageId = "shopSection";
 
+    // Measure the home balance card before hiding its page. Once hidden,
+    // getBoundingClientRect() returns zero and the bonus cards keep their fallback size.
+    syncTopCardHeights();
+
     pages.forEach(id => {
       const element = $("#" + id);
       if (element) element.classList.toggle("hidden", id !== pageId);
@@ -1460,7 +1464,6 @@ if (languageButton) {
 
     if (pageId === "historySection") loadHistory();
     if (pageId === "bonusesSection") updateReferralLinkField();
-    syncTopCardHeights();
     if (pageId === "ratingSection") {
       updateWeekCountdown();
       if (!weekCountdownInterval) weekCountdownInterval = setInterval(updateWeekCountdown, 1000);
