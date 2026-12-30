@@ -6954,6 +6954,65 @@ body { font-size: 13px; }
   #profileSection .profile-stat-item strong { font-size:14px; }
 }
 
+
+/* Recipient username: compact search control inside the input; keep "Себе" beside it. */
+.purchase-sheet .recipient-input-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100%;
+}
+.purchase-sheet .recipient-input-shell {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.purchase-sheet .recipient-input-shell #orderRecipient {
+  display: block;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 0 48px 0 14px !important;
+}
+.purchase-sheet .recipient-search-button {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(193,138,255,.28);
+  border-radius: 11px;
+  color: #ffe5a0;
+  background: linear-gradient(145deg, rgba(155,85,255,.25), rgba(80,48,118,.32));
+  transform: translateY(-50%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.purchase-sheet .recipient-search-button svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.purchase-sheet .recipient-search-button:active {
+  transform: translateY(-50%) scale(.94);
+}
+.purchase-sheet .recipient-input-row #sendToSelf {
+  flex: 0 0 auto !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 0 15px !important;
+}
+
 </style>
 
 </body>
