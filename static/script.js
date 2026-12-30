@@ -1197,6 +1197,31 @@ if (languageButton) {
 
     const firstName = name.split(" ")[0];
     if ($("#profileTopName")) $("#profileTopName").textContent = name;
+    const balance = money(getBalance(state.profile));
+
+    const orders = state.profile.orders_count ??
+      state.profile.order_count ??
+      state.profile.stats?.total_orders ??
+      state.profile.stats?.orders_count ??
+      0;
+
+    const bonuses = state.profile.wallet?.bonus_uzs ??
+      state.profile.wallet?.bonus_balance ??
+      state.profile.bonus_uzs ??
+      state.profile.bonus_balance ??
+      state.profile.bonuses ??
+      0;
+
+    if ($("#balanceValue")) $("#balanceValue").textContent = balance;
+    if ($("#profileName")) $("#profileName").textContent = name;
+
+    const telegramUser = tg?.initDataUnsafe?.user || {};
+    const telegramId = telegramUser.id || user.telegram_id || user.id || "—";
+    const username = telegramUser.username ||
+      user.username ||
+      user.telegram_username ||
+      "";
+
     const topTelegramId = telegramUser.id || user.telegram_id || user.id || "—";
     const topUsername = telegramUser.username || user.username || user.telegram_username || "";
     if ($("#profileTopId")) $("#profileTopId").textContent = String(topTelegramId);
@@ -1222,30 +1247,6 @@ if (languageButton) {
         topAvatar.appendChild(topImage);
       }
     }
-    const balance = money(getBalance(state.profile));
-
-    const orders = state.profile.orders_count ??
-      state.profile.order_count ??
-      state.profile.stats?.total_orders ??
-      state.profile.stats?.orders_count ??
-      0;
-
-    const bonuses = state.profile.wallet?.bonus_uzs ??
-      state.profile.wallet?.bonus_balance ??
-      state.profile.bonus_uzs ??
-      state.profile.bonus_balance ??
-      state.profile.bonuses ??
-      0;
-
-    if ($("#balanceValue")) $("#balanceValue").textContent = balance;
-    if ($("#profileName")) $("#profileName").textContent = name;
-
-    const telegramUser = tg?.initDataUnsafe?.user || {};
-    const telegramId = telegramUser.id || user.telegram_id || user.id || "—";
-    const username = telegramUser.username ||
-      user.username ||
-      user.telegram_username ||
-      "";
 
     const headerName = $("#headerUserName");
     const headerAvatar = $("#headerAvatar");
