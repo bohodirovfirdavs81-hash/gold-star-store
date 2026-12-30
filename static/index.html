@@ -5072,13 +5072,27 @@ body { font-size: 13px; }
 
 
       <section class="content-section hidden" id="bonusesSection">
-        <div class="page-heading">
-          <div class="eyebrow">GOLD STAR REWARDS</div>
-          <h2>🎁 Бонусы и приглашения</h2>
-          <p class="section-description">
-            Приглашайте друзей в Gold Star и получайте бонусы:
+        <div class="bonus-hero">
+          <div class="bonus-hero-art">🎁</div>
+          <div class="bonus-hero-label">REFERRAL PROGRAM</div>
+          <h3>Приглашай друзей</h3>
+
+          <p>
+            Отправь другу свою ссылку.
+            Выполняя условия программы,
+            ты получишь бонусы на свой счёт.
           </p>
+
+          <div class="referral-link-card">
+            <label for="referralLinkValue">Ваша реферальная ссылка</label>
+            <div class="referral-link-row"><input id="referralLinkValue" type="text" readonly value="Загрузка ссылки…"><button id="copyInviteLinkButton" type="button" aria-label="Скопировать ссылку"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button></div>
+          </div>
+          <button class="primary-button" id="inviteButton" type="button">
+            <svg class="invite-send-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7.5 18-3.8-7.7L2 9.5 21 3Z"/><path d="M9.7 13.3 21 3"/></svg>
+            Отправить другу
+          </button>
         </div>
+
 
         <div class="cashback-panel" id="cashbackPanel">
           <div class="cashback-panel-top">
@@ -5099,27 +5113,6 @@ body { font-size: 13px; }
             <span id="cashbackTotalText">Всего пополнений: 0 сум</span>
           </div>
           <div class="cashback-levels" id="cashbackLevels"></div>
-        </div>
-
-        <div class="bonus-hero">
-          <div class="bonus-hero-art">🎁</div>
-          <div class="bonus-hero-label">REFERRAL PROGRAM</div>
-          <h3>Приглашай друзей</h3>
-
-          <p>
-            Отправь другу свою ссылку.
-            Выполняя условия программы,
-            ты получишь бонусы на свой счёт.
-          </p>
-
-          <div class="referral-link-card">
-            <label for="referralLinkValue">Ваша реферальная ссылка</label>
-            <div class="referral-link-row"><input id="referralLinkValue" type="text" readonly value="Загрузка ссылки…"><button id="copyInviteLinkButton" type="button" aria-label="Скопировать ссылку"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button></div>
-          </div>
-          <button class="primary-button" id="inviteButton" type="button">
-            <svg class="invite-send-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7.5 18-3.8-7.7L2 9.5 21 3Z"/><path d="M9.7 13.3 21 3"/></svg>
-            Отправить другу
-          </button>
         </div>
 
         <div class="info-card">
@@ -6554,6 +6547,129 @@ body { font-size: 13px; }
   overflow-wrap:anywhere;
 }
 .profile-top-detail b {color:#fff;font-weight:750}
+
+
+/* Bonuses tab: compact cards aligned to the original balance card */
+#bonusesSection > .bonus-hero,
+#bonusesSection > #cashbackPanel {
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:var(--goldstar-top-card-height,306px)!important;
+  min-height:var(--goldstar-top-card-height,306px)!important;
+  max-height:var(--goldstar-top-card-height,306px)!important;
+  margin:0 0 14px!important;
+  overflow:hidden!important;
+}
+#bonusesSection > .bonus-hero {
+  padding:15px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  gap:5px!important;
+  border-radius:23px!important;
+}
+#bonusesSection .bonus-hero-art {
+  font-size:27px!important;
+  line-height:1!important;
+  margin:0 0 1px!important;
+}
+#bonusesSection .bonus-hero-label {
+  font-size:8px!important;
+  line-height:1.1!important;
+  letter-spacing:1px!important;
+}
+#bonusesSection .bonus-hero h3 {
+  margin:2px 0!important;
+  font-size:20px!important;
+  line-height:1.15!important;
+}
+#bonusesSection .bonus-hero p {
+  margin:1px 0 3px!important;
+  font-size:10px!important;
+  line-height:1.35!important;
+}
+#bonusesSection .referral-link-card {
+  width:100%!important;
+  box-sizing:border-box!important;
+  margin-top:2px!important;
+  padding:8px 10px!important;
+}
+#bonusesSection .referral-link-card label {
+  display:block!important;
+  margin-bottom:5px!important;
+  font-size:10px!important;
+}
+#bonusesSection .referral-link-row input {
+  min-width:0!important;
+  height:36px!important;
+  font-size:10px!important;
+}
+#bonusesSection .referral-link-row button {
+  width:40px!important;
+  min-width:40px!important;
+  height:36px!important;
+}
+#bonusesSection .bonus-hero .primary-button {
+  min-height:38px!important;
+  height:38px!important;
+  margin-top:2px!important;
+  padding:7px 12px!important;
+  font-size:11px!important;
+}
+#bonusesSection > #cashbackPanel {
+  padding:15px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:space-between!important;
+  border-radius:23px!important;
+}
+#bonusesSection #cashbackPanel .cashback-panel-top h3 {
+  font-size:16px!important;
+  line-height:1.2!important;
+  margin:3px 0!important;
+}
+#bonusesSection #cashbackPanel .bonus-hero-label {font-size:8px!important}
+#bonusesSection #cashbackPanel .cashback-current-rate {
+  font-size:34px!important;
+  line-height:1!important;
+}
+#bonusesSection #cashbackPanel .cashback-hero-line {
+  display:flex!important;
+  align-items:baseline!important;
+  gap:8px!important;
+  margin:3px 0!important;
+}
+#bonusesSection #cashbackPanel .cashback-hero-line span {
+  font-size:11px!important;
+}
+#bonusesSection #cashbackPanel .cashback-progress {
+  height:6px!important;
+  margin:2px 0!important;
+}
+#bonusesSection #cashbackPanel .cashback-next-line {
+  display:flex!important;
+  flex-direction:column!important;
+  gap:4px!important;
+  margin:2px 0!important;
+  font-size:10px!important;
+}
+#bonusesSection #cashbackPanel #cashbackNextText {font-size:11px!important}
+#bonusesSection #cashbackPanel #cashbackTotalText {font-size:10px!important}
+#bonusesSection #cashbackPanel .cashback-levels {gap:6px!important}
+#bonusesSection #cashbackPanel .cashback-level {
+  flex-basis:62px!important;
+  min-height:58px!important;
+  padding:6px 4px!important;
+}
+#bonusesSection #cashbackPanel .cashback-level b {font-size:13px!important}
+#bonusesSection #cashbackPanel .cashback-level small {font-size:8px!important}
+#bonusesSection #cashbackPanel .cashback-level em {font-size:7px!important}
+@media(max-width:380px) {
+  #bonusesSection > .bonus-hero,
+  #bonusesSection > #cashbackPanel {padding:12px!important}
+  #bonusesSection .bonus-hero h3 {font-size:18px!important}
+  #bonusesSection .bonus-hero p {font-size:9px!important}
+}
 
 </style>
 
