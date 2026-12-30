@@ -1551,12 +1551,16 @@ if (languageButton) {
       image.alt = "Фото профиля Telegram";
       image.decoding = "async";
       image.addEventListener("error", () => {
+        // An older image request must not overwrite a newer avatar.
+        if (element.querySelector("img") !== image) return;
         element.replaceChildren();
         element.textContent = element.dataset.fallbackInitial || "U";
         element.classList.remove("has-photo");
+        element.dataset.avatarLoadedUrl = "";
       }, { once: true });
       element.replaceChildren(image);
       element.classList.add("has-photo");
+      element.dataset.avatarLoadedUrl = imageUrl;
     });
   }
 
