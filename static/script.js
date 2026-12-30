@@ -1447,6 +1447,17 @@ if (languageButton) {
       const element = $("#" + id);
       if (element) element.classList.toggle("hidden", id !== pageId);
     });
+    if (pageId === "bonusesSection") {
+      ["#bonusesSection .bonus-hero", "#bonusesSection #cashbackPanel"].forEach(selector => {
+        const card = document.querySelector(selector);
+        if (card) {
+          card.style.setProperty("height", "306px", "important");
+          card.style.setProperty("min-height", "306px", "important");
+          card.style.setProperty("max-height", "306px", "important");
+          card.style.setProperty("flex", "none", "important");
+        }
+      });
+    }
 
     $$(".nav-item").forEach(button => {
       const target = button.dataset.page;
