@@ -2149,13 +2149,28 @@ const animationPath = productDetailAnimationPath(product);
         <div class="purchase-product-name">${escapeHTML(title)}</div>
         <label for="orderRecipient">Кому отправить?</label>
         <div class="recipient-input-row">
-          <input
-            id="orderRecipient"
-            type="text"
-            placeholder="@username"
-            autocomplete="off"
-            maxlength="64"
-          >
+          <div class="recipient-input-shell">
+            <input
+              id="orderRecipient"
+              type="text"
+              placeholder="@username"
+              autocomplete="off"
+              maxlength="64"
+              aria-label="Username получателя"
+            >
+            <button
+              class="recipient-search-button"
+              id="searchRecipient"
+              type="button"
+              aria-label="Найти пользователя"
+              title="Найти пользователя"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.8" cy="10.8" r="6.3"></circle>
+                <path d="m15.5 15.5 4.2 4.2"></path>
+              </svg>
+            </button>
+          </div>
           <button class="self-recipient-button" id="sendToSelf" type="button">Себе</button>
         </div>
         <p class="recipient-username-hint" id="recipientUsernameHint"></p>
@@ -2286,14 +2301,31 @@ if (!isPayStars && total != null && !enough) {
       updatePurchaseSummary();
       recipientLookupValue = "";
       if (recipientLookupTimer) clearTimeout(recipientLookupTimer);
-      const raw = String(recipientInput.value || "").trim().replace(/^@/, "");
-      if (raw.length >= 5) recipientLookupTimer = setTimeout(lookupRecipient, 450);
-      else if (recipientHint) {
-        recipientHint.textContent = ownUsername
-          ? t("Ваш username: ") + ownUsername
-          : t("Ваш username не указан. Добавьте username в настройках Telegram.");
-        recipientHint.classList.toggle("is-missing", !ownUsername);
-        recipientHint.classList.toggle("is-found", Boolean(ownUsername));
+      if (recipientHint) {
+        recipientHint.textContent = "";
+        recipientHint.classList.remove("is-found", "is-missing");
+      }
+    });
+
+    $("#searchRecipient")?.addEventListener("click", () => {
+      const raw = String(recipientInput?.value || "").trim().replace(/^@/, "");
+      if (!/^[A-Za-z0-9_]{5,32}$/.test(raw)) {
+        if (recipientHint) {
+          recipientHint.textContent = t("Введите корректный username (от 5 до 32 символов).");
+          recipientHint.classList.add("is-missing");
+          recipientHint.classList.remove("is-found");
+        }
+        recipientInput?.focus();
+        return;
+      }
+      recipientLookupValue = "";
+      lookupRecipient();
+    });
+
+    recipientInput?.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        $("#searchRecipient")?.click();
       }
     });
 
@@ -2312,6 +2344,7 @@ if (!isPayStars && total != null && !enough) {
       }
       if (recipientInput) {
         recipientInput.value = recipient;
+        recipientLookupValue = "";
         updatePurchaseSummary();
         lookupRecipient();
       }
