@@ -6422,9 +6422,10 @@ body { font-size: 13px; }
 .promo-top-card,
 .week-top-card,
 .profile-top-card {
-  height: var(--goldstar-top-card-height, 230px) !important;
-  min-height: var(--goldstar-top-card-height, 230px) !important;
-  max-height: var(--goldstar-top-card-height, 230px) !important;
+  /* Match the original balance card dimensions; never resize the balance itself. */
+  height: 306px !important;
+  min-height: 306px !important;
+  max-height: 306px !important;
   position: relative;
   display: flex;
   align-items: center;
