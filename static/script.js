@@ -1448,13 +1448,15 @@ if (languageButton) {
       if (element) element.classList.toggle("hidden", id !== pageId);
     });
     if (pageId === "bonusesSection") {
+      const measuredHeight = getComputedStyle(document.documentElement)
+        .getPropertyValue("--goldstar-top-card-height").trim() || "176px";
       ["#bonusesSection .bonus-hero", "#bonusesSection #cashbackPanel"].forEach(selector => {
         const card = document.querySelector(selector);
         if (card) {
-          card.style.setProperty("height", "306px", "important");
-          card.style.setProperty("min-height", "306px", "important");
-          card.style.setProperty("max-height", "306px", "important");
-          card.style.setProperty("flex", "none", "important");
+          card.style.setProperty("height", measuredHeight, "important");
+          card.style.setProperty("min-height", measuredHeight, "important");
+          card.style.setProperty("max-height", measuredHeight, "important");
+          card.style.setProperty("flex", "0 0 " + measuredHeight, "important");
         }
       });
     }
