@@ -1879,7 +1879,7 @@ if (languageButton) {
           <input id="customStarsCatalogQuantity" type="number" inputmode="numeric"
             min="50" max="10000" step="1" placeholder="${escapeHTML(t("Например, 75"))}">
           <p class="custom-stars-hint">От 50 до 10 000 Stars</p>
-          <p class="custom-stars-selected" id="customStarsSelected" aria-live="polite">Введите количество Stars</p>
+          <p class="custom-stars-selected" id="customStarsSelected" aria-live="polite">Введите количество Stars — демонстрационная цена 229 сум за Star</p>
           <button class="primary-button custom-stars-continue" id="customStarsCatalogContinue" type="button">Продолжить</button>
         </div>
       `);
@@ -1888,7 +1888,7 @@ if (languageButton) {
       customQuantityInput?.addEventListener("input", () => {
         const value = Number(customQuantityInput.value);
         customQuantityPreview.textContent = Number.isInteger(value) && value >= 50 && value <= 10000
-          ? `Выбрано: ${value.toLocaleString("ru-RU")} Stars`
+          ? `Выбрано: ${value.toLocaleString("ru-RU")} Stars · демо-оценка: ${(value * 229).toLocaleString("ru-RU")} сум`
           : "Введите от 50 до 10 000 Stars";
       });
       $("#customStarsCatalogContinue")?.addEventListener("click", () => {
@@ -2377,9 +2377,13 @@ const animationPath = productDetailAnimationPath(product);
             <span>Предварительно не хватает</span>
             <strong>${money(shortage)} сум</strong>
           </div>
+          <div class="purchase-summary-row">
+            <span>Тип пополнения</span>
+            <strong>Автопополнение · демо</strong>
+          </div>
           <label for="topupDemoAmount">Сумма для тестового сценария, сум</label>
           <input id="topupDemoAmount" type="number" inputmode="numeric" min="1" step="1" value="${Math.round(shortage)}">
-          <p class="purchase-note">Демонстрационный режим: реквизиты не выдаются, перевод не проверяется, заявка не создаётся и баланс не меняется.</p>
+          <p class="purchase-note">В демонстрационном сценарии доступен только вариант «Автопополнение». Реквизиты не выдаются, перевод не проверяется, заявка не создаётся и баланс не меняется.</p>
           <button class="primary-button" id="topupDemoCheck" type="button">Проверить поступление</button>
           <div id="topupDemoResult" class="hidden" aria-live="polite"></div>
         </div>
