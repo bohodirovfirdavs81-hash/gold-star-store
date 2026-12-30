@@ -4887,7 +4887,7 @@ body { font-size: 13px; }
 
       <section class="catalog-section" id="shopSection">
 
-        <section class="balance-card" id="mainBalanceCard">
+        <section class="balance-card section-top-card" id="mainBalanceCard">
           <div class="balance-top">
             <span class="muted-label">МОЙ БАЛАНС</span>
             <button class="balance-cashback-pill" id="homeCashbackButton" type="button" aria-label="Открыть раздел бонусов и кешбэка">
@@ -4994,6 +4994,20 @@ body { font-size: 13px; }
 
 
       <section class="content-section hidden" id="catalogSection">
+        <section class="section-top-card promo-top-card" aria-label="Реклама быстрой доставки Telegram Stars">
+          <div class="promo-top-copy">
+            <span class="promo-top-label"><span class="promo-label-star">✦</span> GOLD STAR DELIVERY</span>
+            <h2>Звёзды придут<br><em>за доли секунды!</em></h2>
+            <p>Быстрая доставка Telegram Stars ⚡</p>
+          </div>
+          <div class="promo-top-art" aria-hidden="true">
+            <span class="promo-orbit promo-orbit-one"></span>
+            <span class="promo-orbit promo-orbit-two"></span>
+            <span class="promo-main-star">★</span>
+            <span class="promo-spark promo-spark-one">✦</span>
+            <span class="promo-spark promo-spark-two">✧</span>
+          </div>
+        </section>
         <div class="page-heading">
           <div class="eyebrow">GOLD STAR PRODUCTS</div>
           <h2>Каталог</h2>
@@ -5025,6 +5039,14 @@ body { font-size: 13px; }
 
 
       <section class="content-section hidden" id="ratingSection">
+        <section class="section-top-card week-top-card" aria-label="Время до окончания рейтинговой недели">
+          <div class="week-top-copy">
+            <span class="week-top-label">GOLD STAR RANKING</span>
+            <strong>До конца недели</strong>
+            <span class="week-top-countdown" id="weekCountdown">Расчёт времени…</span>
+          </div>
+          <div class="week-top-art" aria-hidden="true">🏆</div>
+        </section>
         <div class="page-heading">
           <div class="eyebrow">GOLD STAR COMMUNITY</div>
           <h2>🏆 Рейтинг покупателей</h2>
@@ -5127,6 +5149,15 @@ body { font-size: 13px; }
 
 
       <section class="content-section hidden" id="profileSection">
+        <section class="section-top-card profile-top-card" aria-label="Краткая информация профиля">
+          <div class="profile-top-avatar" aria-hidden="true">✦</div>
+          <div class="profile-top-copy">
+            <span class="profile-top-label">GOLD STAR ACCOUNT</span>
+            <strong id="profileTopName">Мой профиль</strong>
+            <span>Личный кабинет Gold Star</span>
+          </div>
+          <span class="profile-top-spark" aria-hidden="true">✧</span>
+        </section>
         <div class="page-heading">
           <div class="eyebrow">PERSONAL ACCOUNT</div>
           <h2>Мой профиль</h2>
@@ -6373,6 +6404,155 @@ body { font-size: 13px; }
   font-size: 14px !important;
   font-weight: 800 !important;
 }
+
+/* Unified top cards: identical geometry across the four main tabs */
+.section-top-card {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 306px !important;
+  min-height: 306px !important;
+  max-height: 306px !important;
+  margin: 14px 0 20px !important;
+  border-radius: 23px !important;
+  overflow: hidden !important;
+}
+#mainBalanceCard.section-top-card {
+  display: block !important;
+  padding: 20px !important;
+}
+#mainBalanceCard.section-top-card #topupButton {
+  margin-top: 93px !important;
+}
+.promo-top-card,
+.week-top-card,
+.profile-top-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 25px 22px !important;
+  border: 1px solid rgba(193,138,255,.34);
+  background:
+    radial-gradient(ellipse at 82% 48%,rgba(155,85,255,.28),transparent 44%),
+    radial-gradient(ellipse at 4% 100%,rgba(91,42,145,.25),transparent 54%),
+    linear-gradient(135deg,#2b193d 0%,#1b1128 58%,#120c1c 100%);
+  box-shadow: 0 12px 30px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.promo-top-card::before,
+.week-top-card::before,
+.profile-top-card::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:.38;
+  background-image:radial-gradient(circle at 18% 22%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 72% 18%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 45% 82%,#fff 0 1px,transparent 1.5px);
+  background-size:78px 78px;
+}
+.promo-top-copy,.week-top-copy,.profile-top-copy {
+  position:relative;
+  z-index:2;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:11px;
+  width:72%;
+}
+.promo-top-label,.week-top-label,.profile-top-label {
+  color:#d8baff;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:1.15px;
+}
+.promo-label-star {color:#ffe5a0;text-shadow:0 0 12px #f4c65e;margin-right:5px}
+.promo-top-copy h2 {
+  margin:8px 0 0;
+  color:#fff;
+  font-size:clamp(23px,5.7vw,31px);
+  line-height:1.16;
+  letter-spacing:-.9px;
+  font-weight:900;
+}
+.promo-top-copy h2 em {color:#ffe5a0;font-style:normal;text-shadow:0 0 20px rgba(244,198,94,.2)}
+.promo-top-copy p {margin:0;color:#d5c5e6;font-size:12px;line-height:1.5;font-weight:650}
+.promo-top-art {
+  position:absolute;
+  z-index:1;
+  right:0;
+  top:0;
+  bottom:0;
+  width:43%;
+  display:grid;
+  place-items:center;
+}
+.promo-main-star {
+  position:relative;
+  z-index:2;
+  color:#ffd86e;
+  font-size:clamp(88px,22vw,124px);
+  line-height:1;
+  text-shadow:0 5px 0 #a96618,0 0 20px rgba(255,198,76,.65),0 12px 20px rgba(0,0,0,.35);
+  animation:goldStarFloat 3.2s ease-in-out infinite;
+}
+.promo-orbit {
+  position:absolute;
+  width:150px;
+  height:72px;
+  border:2px solid rgba(183,116,255,.7);
+  border-radius:50%;
+  transform:rotate(-24deg);
+  box-shadow:0 0 16px rgba(155,85,255,.4);
+  animation:promoOrbit 7s linear infinite;
+}
+.promo-orbit-two {width:120px;height:120px;border-style:dashed;opacity:.48;animation-direction:reverse}
+.promo-spark {position:absolute;color:#ffe5a0;text-shadow:0 0 12px #f4c65e;font-size:21px}
+.promo-spark-one {right:12px;top:34px}
+.promo-spark-two {left:10px;bottom:42px;font-size:16px}
+@keyframes goldStarFloat {0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-9px) rotate(5deg)}}
+@keyframes promoOrbit {to{transform:rotate(336deg)}}
+.week-top-copy {gap:13px}
+.week-top-copy strong {font-size:clamp(20px,5vw,27px);line-height:1.2;letter-spacing:-.5px}
+.week-top-countdown {
+  color:#ffe5a0;
+  font-size:clamp(24px,6vw,34px);
+  line-height:1.1;
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.8px;
+  text-shadow:0 0 18px rgba(244,198,94,.18);
+}
+.week-top-art {position:absolute;right:22px;top:50%;transform:translateY(-50%);font-size:clamp(66px,17vw,94px);filter:drop-shadow(0 0 18px rgba(244,198,94,.32))}
+.profile-top-copy {gap:12px}
+.profile-top-copy strong {font-size:clamp(22px,5.5vw,29px);font-weight:900;line-height:1.2;overflow-wrap:anywhere}
+.profile-top-copy>span:last-child {color:#bcaed0;font-size:13px}
+.profile-top-avatar {
+  position:relative;
+  z-index:2;
+  flex:0 0 70px;
+  width:70px;
+  height:70px;
+  margin-right:16px;
+  display:grid;
+  place-items:center;
+  border:1.5px solid rgba(193,138,255,.65);
+  border-radius:22px;
+  color:#ffe5a0;
+  background:linear-gradient(145deg,rgba(155,85,255,.28),rgba(33,21,47,.9));
+  box-shadow:0 0 24px rgba(155,85,255,.2);
+  font-size:37px;
+}
+.profile-top-spark {position:absolute;right:24px;top:28px;color:#ffe5a0;font-size:30px;text-shadow:0 0 16px #f4c65e}
+@media(max-width:380px) {
+  .section-top-card {height:306px!important;min-height:306px!important;max-height:306px!important;padding-left:17px!important;padding-right:17px!important}
+  #mainBalanceCard.section-top-card {padding:17px!important}
+  .promo-top-copy {width:76%}
+  .promo-top-copy h2 {font-size:23px}
+  .week-top-countdown {font-size:23px}
+  .profile-top-avatar {flex-basis:58px;width:58px;height:58px;margin-right:12px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .promo-main-star,.promo-orbit {animation:none!important}
+}
+
 </style>
 
 </body>
