@@ -1893,7 +1893,7 @@ if (languageButton) {
       const preview = $("#customStarsSelected");
       const readQuantity = () => {
         const raw = String(input?.value ?? "").trim();
-        if (!/^\\d+$/.test(raw)) return null;
+        if (!/^\d+$/.test(raw)) return null;
         const quantity = Number(raw);
         return Number.isSafeInteger(quantity) ? quantity : null;
       };
