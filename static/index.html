@@ -7134,3 +7134,54 @@ body { font-size: 13px; }
 
 </body>
 </html>
+
+
+<style id="custom-stars-compact-and-selection-dialog">
+/* Keep the existing card design while reducing its height by about 5%. */
+#products #customStarsCatalog {
+  gap: 9.5px !important;
+  margin-top: 17px !important;
+  margin-bottom: 13px !important;
+  padding: 15px !important;
+}
+#products #customStarsCatalog #customStarsCatalogQuantity {
+  height: 50px !important;
+  min-height: 50px !important;
+}
+.custom-stars-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  background: rgba(5, 3, 10, .76);
+}
+.custom-stars-dialog-panel {
+  width: 100%;
+  max-width: 360px;
+  box-sizing: border-box;
+  padding: 22px;
+  border: 1px solid rgba(193,138,255,.42);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #241832, #160f20);
+  color: #f7f1ff;
+  text-align: center;
+  box-shadow: 0 12px 36px rgba(0,0,0,.38);
+}
+.custom-stars-dialog-panel h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.custom-stars-dialog-panel p {
+  margin: 0 0 20px;
+  color: #ffe5a0;
+  font-size: 16px;
+  font-weight: 800;
+}
+.custom-stars-dialog-panel button {
+  width: 100%;
+  min-height: 46px;
+}
+</style>

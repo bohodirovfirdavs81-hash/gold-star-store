@@ -2008,10 +2008,42 @@ if (languageButton) {
         }
 
         state.customStarsQty = quantity;
-        const formattedQuantity = quantity.toLocaleString("ru-RU");
-        preview.textContent = `Выбрано: ${formattedQuantity} Stars`;
-        continueButton.textContent = `Выбрано: ${formattedQuantity} Stars`;
-        toast(`Выбрано ${formattedQuantity} Stars`);
+
+        // Show a clear in-app confirmation of the selected quantity.
+        // This confirms selection only; it does not create or pay for an order.
+        const previousDialog = document.getElementById("customStarsSelectionDialog");
+        if (previousDialog) previousDialog.remove();
+
+        const dialog = document.createElement("div");
+        dialog.id = "customStarsSelectionDialog";
+        dialog.className = "custom-stars-dialog";
+        dialog.setAttribute("role", "dialog");
+        dialog.setAttribute("aria-modal", "true");
+        dialog.setAttribute("aria-labelledby", "customStarsDialogTitle");
+
+        const panel = document.createElement("div");
+        panel.className = "custom-stars-dialog-panel";
+
+        const title = document.createElement("h3");
+        title.id = "customStarsDialogTitle";
+        title.textContent = t("Выбор количества");
+
+        const message = document.createElement("p");
+        message.textContent = `${quantity.toLocaleString("ru-RU")} Stars выбрано`;
+
+        const closeButton = document.createElement("button");
+        closeButton.type = "button";
+        closeButton.className = "primary-button";
+        closeButton.textContent = t("Понятно");
+        closeButton.addEventListener("click", () => dialog.remove());
+
+        panel.append(title, message, closeButton);
+        dialog.append(panel);
+        dialog.addEventListener("click", event => {
+          if (event.target === dialog) dialog.remove();
+        });
+        document.body.append(dialog);
+        closeButton.focus();
       });
 
       updateCustomStarsPreview();
