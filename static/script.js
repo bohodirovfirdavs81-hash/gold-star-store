@@ -2008,8 +2008,10 @@ if (languageButton) {
         }
 
         state.customStarsQty = quantity;
-        preview.textContent = `Выбрано: ${quantity.toLocaleString("ru-RU")} Stars`;
-        console.log("Custom Stars quantity:", quantity);
+        const formattedQuantity = quantity.toLocaleString("ru-RU");
+        preview.textContent = `Выбрано: ${formattedQuantity} Stars`;
+        continueButton.textContent = `Выбрано: ${formattedQuantity} Stars`;
+        toast(`Выбрано ${formattedQuantity} Stars`);
       });
 
       updateCustomStarsPreview();
