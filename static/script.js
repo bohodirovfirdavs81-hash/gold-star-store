@@ -2012,49 +2012,29 @@ if (languageButton) {
 
         state.customStarsQty = quantity;
 
-        // UI-only next step. This preview never creates an order,
-        // checks a recipient, debits a wallet, or calls a payment provider.
-        const previousDialog = document.getElementById("customStarsSelectionDialog");
-        if (previousDialog) previousDialog.remove();
-
-        const dialog = document.createElement("div");
-        dialog.id = "customStarsSelectionDialog";
-        dialog.className = "custom-stars-dialog";
-        dialog.setAttribute("role", "dialog");
-        dialog.setAttribute("aria-modal", "true");
-        dialog.setAttribute("aria-labelledby", "customStarsDialogTitle");
-
-        const panel = document.createElement("div");
-        panel.className = "custom-stars-dialog-panel";
-
-        const title = document.createElement("h3");
-        title.id = "customStarsDialogTitle";
-        title.textContent = t("Вы выбрали Stars");
-
-        const quantityLine = document.createElement("p");
-        quantityLine.className = "custom-stars-dialog-quantity";
-        quantityLine.textContent = `${quantity.toLocaleString("ru-RU")} Stars`;
-
-        const note = document.createElement("div");
-        note.className = "custom-stars-dialog-note";
-        note.textContent = t("Предпросмотр следующего шага. Заказ не создан.");
-
-        const closeButton = document.createElement("button");
-        closeButton.type = "button";
-        closeButton.className = "primary-button";
-        closeButton.textContent = t("Вернуться в каталог");
-        closeButton.addEventListener("click", () => dialog.remove());
-
-        panel.append(title, quantityLine, note, closeButton);
-        dialog.append(panel);
-        dialog.addEventListener("click", event => {
-          if (event.target === dialog) dialog.remove();
-        });
-        dialog.addEventListener("keydown", event => {
-          if (event.key === "Escape") dialog.remove();
-        });
-        document.body.append(dialog);
-        closeButton.focus();
+        // UI-only checkout preview: no order is submitted and no balance/payment is touched.
+        const estimatedTotal = quantity * 229;
+        openModal(t("Оформление заказа"), `
+          <div class="custom-stars-checkout">
+            <div class="custom-stars-checkout-summary">
+              <span>⭐</span>
+              <div>
+                <strong>${quantity.toLocaleString("ru-RU")} Stars</strong>
+                <small>Выбранное количество</small>
+              </div>
+            </div>
+            <div class="custom-stars-checkout-total">
+              <span>Предварительная стоимость</span>
+              <strong>${money(estimatedTotal)} ${escapeHTML(t("сум"))}</strong>
+            </div>
+            <label class="custom-stars-checkout-label" for="customStarsRecipient">Получатель (@username)</label>
+            <input id="customStarsRecipient" class="custom-stars-checkout-input" type="text" inputmode="text" autocomplete="off" placeholder="@username">
+            <p class="custom-stars-checkout-note">Это демонстрационный экран оформления. Заказ не отправляется, баланс не списывается.</p>
+            <button type="button" class="primary-button" id="customStarsCheckoutClose">Закрыть</button>
+          </div>
+        `);
+        $("#customStarsCheckoutClose")?.addEventListener("click", closeModal);
+        $("#customStarsRecipient")?.focus();
       });
 
       updateCustomStarsPreview();
