@@ -1404,6 +1404,12 @@ if (languageButton) {
       const element = $("#" + id);
       if (element) element.classList.toggle("hidden", id !== pageId);
     });
+
+    // Refresh the Telegram avatar whenever the profile page is opened.
+    if (pageId === "profileSection") {
+      loadTelegramProfileAvatar();
+    }
+
     if (pageId === "bonusesSection") {
       const measuredHeight = getComputedStyle(document.documentElement)
         .getPropertyValue("--goldstar-top-card-height").trim() || "176px";
@@ -1571,10 +1577,13 @@ if (languageButton) {
 
     const requestId = ++profileAvatarRequestId;
     try {
-      const response = await fetch(API + "/me/avatar", {
+      // Bypass browser and intermediary caches so profile visits get Telegram's latest photo.
+      const response = await fetch(API + "/me/avatar?refresh=" + Date.now(), {
         method: "GET",
+        cache: "no-store",
         headers: {
           Accept: "image/*",
+          "Cache-Control": "no-cache",
           "X-Telegram-Init-Data": initData
         }
       });
@@ -1876,52 +1885,126 @@ if (languageButton) {
     }).join("");
 
     if (state.category === "stars") {
-      const firstStarsProduct = visibleProducts[0];
-      container.insertAdjacentHTML("beforeend", `
+      const MIN_STARS = 50;
+      const MAX_STARS = 10000;
+
+      const existing = container.querySelector("#customStarsCatalog");
+      if (existing) existing.remove();
+
+      const customStarsHTML = `
         <div class="custom-stars-catalog" id="customStarsCatalog">
-          <div class="custom-stars-title">${escapeHTML(t("Другое количество Stars"))}</div>
-          <label for="customStarsCatalogQuantity">${escapeHTML(t("Количество"))}</label>
-          <input id="customStarsCatalogQuantity" type="number" inputmode="numeric"
-            min="50" max="10000" step="1" value="${state.customStarsQty ?? ""}"
-            placeholder="${escapeHTML(t("Например, 75"))}">
-          <p class="custom-stars-hint">От 50 до 10 000 Stars</p>
-          <p class="custom-stars-selected" id="customStarsSelected" aria-live="polite"></p>
-          <button class="primary-button custom-stars-continue" id="customStarsCatalogContinue" type="button">Продолжить</button>
+          <div class="custom-stars-title">
+            ${escapeHTML(t("Другое количество Stars"))}
+          </div>
+
+          <label for="customStarsCatalogQuantity">
+            ${escapeHTML(t("Количество"))}
+          </label>
+
+          <input
+            id="customStarsCatalogQuantity"
+            type="number"
+            inputmode="numeric"
+            min="${MIN_STARS}"
+            max="${MAX_STARS}"
+            step="1"
+            autocomplete="off"
+            placeholder="${escapeHTML(t("Например, 75"))}"
+          >
+
+          <p class="custom-stars-hint">
+            ${escapeHTML(t("От 50 до 10 000 Stars"))}
+          </p>
+
+          <p
+            class="custom-stars-selected"
+            id="customStarsSelected"
+            aria-live="polite"
+          ></p>
+
+          <button
+            class="primary-button custom-stars-continue"
+            id="customStarsCatalogContinue"
+            type="button"
+            disabled
+          >
+            ${escapeHTML(t("Продолжить"))}
+          </button>
         </div>
-      `);
-      const input = $("#customStarsCatalogQuantity");
-      const preview = $("#customStarsSelected");
-      const readQuantity = () => {
-        const raw = String(input?.value ?? "").trim();
-        if (!/^\d+$/.test(raw)) return null;
+      `;
+
+      container.insertAdjacentHTML("beforeend", customStarsHTML);
+
+      const input = $("#customStarsCatalogQuantity", container);
+      const preview = $("#customStarsSelected", container);
+      const continueButton = $("#customStarsCatalogContinue", container);
+
+      if (!input || !preview || !continueButton) return;
+
+      function parseCustomStarsQuantity(value) {
+        if (value === null || value === undefined || typeof value === "boolean") {
+          return null;
+        }
+
+        const raw = String(value).trim();
+        if (!/^[0-9]+$/.test(raw)) return null;
+
         const quantity = Number(raw);
-        return Number.isSafeInteger(quantity) ? quantity : null;
-      };
-      const syncPreview = () => {
-        const quantity = readQuantity();
-        if (!preview) return;
-        if (quantity === null || quantity < 50 || quantity > 10000) {
-          preview.textContent = "Введите целое количество от 50 до 10 000 Stars";
+        if (!Number.isSafeInteger(quantity)) return null;
+        if (quantity < MIN_STARS || quantity > MAX_STARS) return null;
+
+        return quantity;
+      }
+
+      function readCustomStarsQuantity() {
+        return parseCustomStarsQuantity(input.value);
+      }
+
+      const savedQuantity = parseCustomStarsQuantity(state.customStarsQty);
+      input.value = savedQuantity !== null ? String(savedQuantity) : "";
+
+      function updateCustomStarsPreview() {
+        const raw = String(input.value ?? "").trim();
+
+        if (!raw) {
+          state.customStarsQty = null;
+          preview.textContent = "";
+          continueButton.disabled = true;
           return;
         }
+
+        const quantity = readCustomStarsQuantity();
+
+        if (quantity === null) {
+          state.customStarsQty = null;
+          preview.textContent = t("Введите целое количество от 50 до 10 000 Stars");
+          continueButton.disabled = true;
+          return;
+        }
+
+        state.customStarsQty = quantity;
         preview.textContent = `Выбрано: ${quantity.toLocaleString("ru-RU")} Stars`;
-      };
-      input?.addEventListener("input", () => {
-        const quantity = readQuantity();
-        state.customStarsQty = quantity;
-        syncPreview();
-      });
-      syncPreview();
-      $("#customStarsCatalogContinue")?.addEventListener("click", () => {
-        const quantity = readQuantity();
-        if (quantity === null || quantity < 50 || quantity > 10000) {
-          toast("Укажите целое количество от 50 до 10 000 Stars.");
-          input?.focus();
+        continueButton.disabled = false;
+      }
+
+      input.addEventListener("input", updateCustomStarsPreview);
+      input.addEventListener("change", updateCustomStarsPreview);
+
+      continueButton.addEventListener("click", () => {
+        const quantity = readCustomStarsQuantity();
+
+        if (quantity === null) {
+          toast(t("Укажите целое количество от 50 до 10 000 Stars."));
+          input.focus();
           return;
         }
+
         state.customStarsQty = quantity;
-        if (firstStarsProduct) openProduct(firstStarsProduct, String(quantity));
+        preview.textContent = `Выбрано: ${quantity.toLocaleString("ru-RU")} Stars`;
+        console.log("Custom Stars quantity:", quantity);
       });
+
+      updateCustomStarsPreview();
     }
 
     $$(".product-card", container).forEach(button => {
