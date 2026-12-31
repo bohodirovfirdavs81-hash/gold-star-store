@@ -1998,7 +1998,10 @@ if (languageButton) {
       input.addEventListener("input", updateCustomStarsPreview);
       input.addEventListener("change", updateCustomStarsPreview);
 
-      continueButton.addEventListener("click", () => {
+      continueButton.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+
         const quantity = readCustomStarsQuantity();
 
         if (quantity === null) {
@@ -2009,8 +2012,8 @@ if (languageButton) {
 
         state.customStarsQty = quantity;
 
-        // Show a clear in-app confirmation of the selected quantity.
-        // This confirms selection only; it does not create or pay for an order.
+        // UI-only next step. This preview never creates an order,
+        // checks a recipient, debits a wallet, or calls a payment provider.
         const previousDialog = document.getElementById("customStarsSelectionDialog");
         if (previousDialog) previousDialog.remove();
 
@@ -2026,21 +2029,29 @@ if (languageButton) {
 
         const title = document.createElement("h3");
         title.id = "customStarsDialogTitle";
-        title.textContent = t("Выбор количества");
+        title.textContent = t("Вы выбрали Stars");
 
-        const message = document.createElement("p");
-        message.textContent = `${quantity.toLocaleString("ru-RU")} Stars выбрано`;
+        const quantityLine = document.createElement("p");
+        quantityLine.className = "custom-stars-dialog-quantity";
+        quantityLine.textContent = `${quantity.toLocaleString("ru-RU")} Stars`;
+
+        const note = document.createElement("div");
+        note.className = "custom-stars-dialog-note";
+        note.textContent = t("Предпросмотр следующего шага. Заказ не создан.");
 
         const closeButton = document.createElement("button");
         closeButton.type = "button";
         closeButton.className = "primary-button";
-        closeButton.textContent = t("Понятно");
+        closeButton.textContent = t("Вернуться в каталог");
         closeButton.addEventListener("click", () => dialog.remove());
 
-        panel.append(title, message, closeButton);
+        panel.append(title, quantityLine, note, closeButton);
         dialog.append(panel);
         dialog.addEventListener("click", event => {
           if (event.target === dialog) dialog.remove();
+        });
+        dialog.addEventListener("keydown", event => {
+          if (event.key === "Escape") dialog.remove();
         });
         document.body.append(dialog);
         closeButton.focus();
