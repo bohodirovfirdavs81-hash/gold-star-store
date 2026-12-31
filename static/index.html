@@ -7115,6 +7115,21 @@ body { font-size: 13px; }
   min-height:18px; margin:8px 0 12px; color:#ffe5a0;
   font-size:12px; font-weight:750; font-variant-numeric:tabular-nums;
 }
+
+/* Keep all fallback avatar circles aligned with the user's Telegram green. */
+.header-avatar,
+.profile-top-avatar,
+#profileSection .profile-user-avatar {
+  background: linear-gradient(145deg, #62e368 0%, #3fb848 100%) !important;
+  box-shadow: 0 4px 14px rgba(63, 184, 72, .28) !important;
+  border-color: rgba(98, 227, 104, .55) !important;
+}
+.header-avatar.has-photo,
+.profile-top-avatar.has-photo,
+#profileSection .profile-user-avatar.has-photo {
+  background: transparent !important;
+}
+
 </style>
 
 </body>
