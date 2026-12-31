@@ -1404,6 +1404,12 @@ if (languageButton) {
       const element = $("#" + id);
       if (element) element.classList.toggle("hidden", id !== pageId);
     });
+
+    // Refresh the Telegram avatar every time the user opens their profile.
+    if (pageId === "profileSection") {
+      loadTelegramProfileAvatar();
+    }
+
     if (pageId === "bonusesSection") {
       const measuredHeight = getComputedStyle(document.documentElement)
         .getPropertyValue("--goldstar-top-card-height").trim() || "176px";
@@ -1571,10 +1577,14 @@ if (languageButton) {
 
     const requestId = ++profileAvatarRequestId;
     try {
-      const response = await fetch(API + "/me/avatar", {
+      // A profile photo can change while the Mini App is open. Bypass browser
+      // and intermediary caches so every profile visit gets Telegram's latest photo.
+      const response = await fetch(API + "/me/avatar?refresh=" + Date.now(), {
         method: "GET",
+        cache: "no-store",
         headers: {
           Accept: "image/*",
+          "Cache-Control": "no-cache",
           "X-Telegram-Init-Data": initData
         }
       });
