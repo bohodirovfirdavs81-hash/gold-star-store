@@ -1957,6 +1957,14 @@ if (languageButton) {
       }
 
       function readCustomStarsQuantity() {
+        // On mobile WebViews, prefer the browser's parsed numeric value.
+        // Fall back to the raw text for browsers with incomplete valueAsNumber support.
+        const numericValue = input.valueAsNumber;
+        if (Number.isFinite(numericValue) && Number.isSafeInteger(numericValue)) {
+          return numericValue >= MIN_STARS && numericValue <= MAX_STARS
+            ? numericValue
+            : null;
+        }
         return parseCustomStarsQuantity(input.value);
       }
 
