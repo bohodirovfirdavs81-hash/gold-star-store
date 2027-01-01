@@ -2052,33 +2052,49 @@ if (languageButton) {
   async function loadProducts() {
     const container = $("#products");
     const requestId = ++state.productsRequest;
+    const category = state.category;
+    const cacheKey = "gold_star_products_v1:" + category;
+    let hasCachedProducts = false;
 
-    if (container) {
+    // Show the last successful catalogue immediately while refreshing in background.
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (Array.isArray(cached?.items) && cached.items.length) {
+        state.products = cached.items;
+        renderProducts();
+        hasCachedProducts = true;
+      }
+    } catch (_) {}
+
+    if (container && !hasCachedProducts) {
       container.innerHTML =
         `<div class="loading">${escapeHTML(t("Загрузка товаров..."))}</div>`;
     }
 
     try {
-      const query = "?category=" + encodeURIComponent(state.category);
-      const data = await api("/products" + query, { cache: "no-store" });
+      const data = await api("/products?category=" + encodeURIComponent(category));
 
-      if (requestId !== state.productsRequest) return;
+      if (requestId !== state.productsRequest || category !== state.category) return;
 
       state.products = Array.isArray(data)
         ? data
         : data.items || data.products || [];
 
-      renderProducts();
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ items: state.products, savedAt: Date.now() }));
+      } catch (_) {}
 
+      renderProducts();
     } catch (error) {
       if (requestId !== state.productsRequest) return;
 
-      if (container) {
+      if (container && !hasCachedProducts) {
         container.innerHTML =
           `<div class="empty-state">${escapeHTML(error.message)}</div>`;
       }
 
       if (error.subscription) showSubscriptionNotice();
+      else if (!hasCachedProducts) toast("Не удалось загрузить каталог. Попробуйте ещё раз.");
     }
   }
 
@@ -4390,84 +4406,57 @@ function bindEvents() {
     const detailsButton = $("#detailsButton");
     if (detailsButton) detailsButton.textContent = t(CATEGORY_INFO.stars.title);
 
-    // A stalled API request must never leave the splash screen covering the app.
-    const withStartupTimeout = (promise, label, timeoutMs = 12000) =>
-      Promise.race([
-        promise,
-        new Promise((_, reject) => {
-          setTimeout(() => reject(new Error(label + ": timeout")), timeoutMs);
-        })
-      ]);
-
-    try {
-      const results = await Promise.allSettled([
-        withStartupTimeout(api("/public-config"), "public-config"),
-        withStartupTimeout(loadProfile(), "profile"),
-        withStartupTimeout(
-          api("/products?category=" + encodeURIComponent(state.category)),
-          "products"
-        )
-      ]);
-
-      const publicConfigResult = results[0];
-      const profileResult = results[1];
-      const productsResult = results[2];
-
-      if (publicConfigResult.status === "fulfilled") {
-        const botUsername = String(publicConfigResult.value?.bot_username || "")
-          .trim()
-          .replace(/^@/, "");
-        if (botUsername) window.GOLD_STAR_BOT_USERNAME = botUsername;
-      } else {
-        console.warn("Не удалось загрузить публичные настройки Gold Star:", publicConfigResult.reason);
-      }
-
-      if (profileResult.status === "rejected") {
-        console.warn("Не удалось загрузить профиль Gold Star:", profileResult.reason);
-      }
-
-      if (productsResult.status === "fulfilled") {
-        const products = productsResult.value;
-        state.products = Array.isArray(products)
-          ? products
-          : (products?.items || products?.products || []);
-        renderProducts();
-      } else {
-        console.warn("Не удалось загрузить каталог Gold Star:", productsResult.reason);
-        state.products = [];
-        const productsContainer = $("#products");
-        if (productsContainer) {
-          productsContainer.innerHTML =
-            `<div class="empty-state">${escapeHTML(t("Не удалось загрузить товары. Проверьте подключение и попробуйте обновить страницу."))}</div>`;
-        }
-        if (productsResult.reason?.subscription) {
-          showSubscriptionNotice();
-        } else {
-          toast("Не удалось подключиться к Gold Star API.");
-        }
-      }
-
-      showPage("shopSection");
-      updateWeekCountdown();
-      if (!weekCountdownInterval) {
-        weekCountdownInterval = setInterval(updateWeekCountdown, 1000);
-      }
-
-      const serverLanguage = state.profile?.language_code;
-      if (LANGUAGES[serverLanguage] && serverLanguage !== state.language) {
-        state.language = serverLanguage;
-        try { localStorage.setItem("gold_star_language", serverLanguage); } catch (_) {}
-        translateStaticDOM();
-        renderProducts();
-      }
-    } catch (error) {
-      console.error("Ошибка запуска Gold Star:", error);
-      showPage("shopSection");
-      toast("Не удалось загрузить магазин. Попробуйте обновить страницу.");
-    } finally {
-      // Always release the splash overlay, including network/API failure cases.
-      document.documentElement.classList.add("app-ready");
+    // Show the shop immediately. Network requests must never block the first paint.
+    showPage("shopSection");
+    document.documentElement.classList.add("app-ready");
+    updateWeekCountdown();
+    if (!weekCountdownInterval) {
+      weekCountdownInterval = setInterval(updateWeekCountdown, 1000);
     }
+
+    const cacheKey = "gold_star_products_v1:" + state.category;
+    let hasCachedProducts = false;
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (Array.isArray(cached?.items) && cached.items.length) {
+        state.products = cached.items;
+        renderProducts();
+        hasCachedProducts = true;
+      }
+    } catch (_) {}
+
+    // Load independent resources in parallel, without awaiting them in boot().
+    api("/public-config")
+      .then(config => {
+        const botUsername = String(config?.bot_username || "").trim().replace(/^@/, "");
+        if (botUsername) window.GOLD_STAR_BOT_USERNAME = botUsername;
+      })
+      .catch(error => console.warn("Не удалось загрузить публичные настройки Gold Star:", error));
+
+    loadProfile().catch(error => console.warn("Не удалось загрузить профиль Gold Star:", error));
+
+    const requestCategory = state.category;
+    api("/products?category=" + encodeURIComponent(requestCategory))
+      .then(products => {
+        if (requestCategory !== state.category) return;
+        state.products = Array.isArray(products) ? products : (products?.items || products?.products || []);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ items: state.products, savedAt: Date.now() }));
+        } catch (_) {}
+        renderProducts();
+      })
+      .catch(error => {
+        console.warn("Не удалось загрузить каталог Gold Star:", error);
+        if (!hasCachedProducts) {
+          const productsContainer = $("#products");
+          if (productsContainer) {
+            productsContainer.innerHTML =
+              `<div class="empty-state">${escapeHTML(t("Не удалось загрузить товары. Проверьте подключение и попробуйте обновить страницу."))}</div>`;
+          }
+        }
+        if (error.subscription) showSubscriptionNotice();
+        else if (!hasCachedProducts) toast("Не удалось подключиться к Gold Star API.");
+      });
   }
 
   boot();
