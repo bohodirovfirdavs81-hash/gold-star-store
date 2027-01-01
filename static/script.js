@@ -1690,23 +1690,23 @@ if (languageButton) {
         const estimatedTotal = quantity * PRICE_PER_STAR;
         const formattedQty = quantity.toLocaleString("ru-RU");
     
-        const modalHTML = \`
+        const modalHTML = `
           <div class="custom-stars-checkout">
             <div class="custom-stars-checkout-summary">
               <span aria-hidden="true">⭐</span>
               <div>
-                <strong>\${escapeHTML(formattedQty)} Stars</strong>
-                <small>\${escapeHTML(t("Выбранное количество"))}</small>
+                <strong>${escapeHTML(formattedQty)} Stars</strong>
+                <small>${escapeHTML(t("Выбранное количество"))}</small>
               </div>
             </div>
     
             <div class="custom-stars-checkout-total">
-              <span>\${escapeHTML(t("Предварительная стоимость"))}</span>
-              <strong>\${escapeHTML(money(estimatedTotal))} \${escapeHTML(t("сум"))}</strong>
+              <span>${escapeHTML(t("Предварительная стоимость"))}</span>
+              <strong>${escapeHTML(money(estimatedTotal))} ${escapeHTML(t("сум"))}</strong>
             </div>
     
             <label class="custom-stars-checkout-label" for="customStarsRecipient">
-              \${escapeHTML(t("Получатель (@username)"))}
+              ${escapeHTML(t("Получатель (@username)"))}
             </label>
             <input
               id="customStarsRecipient"
@@ -1718,7 +1718,7 @@ if (languageButton) {
             >
     
             <p class="custom-stars-checkout-note">
-              \${escapeHTML(
+              ${escapeHTML(
                 t(
                   "Это демонстрационный экран оформления. Заказ не отправляется, баланс не списывается."
                 )
@@ -1726,10 +1726,10 @@ if (languageButton) {
             </p>
     
             <button type="button" class="primary-button" id="customStarsCheckoutClose">
-              \${escapeHTML(t("Закрыть"))}
+              ${escapeHTML(t("Закрыть"))}
             </button>
           </div>
-        \`;
+        `;
     
         openModal(t("Оформление заказа"), modalHTML);
     
@@ -1742,27 +1742,27 @@ if (languageButton) {
         recipientInput?.focus();
       };
     
-      container.querySelector(\`#\${CATALOG_ID}\`)?.remove();
+      container.querySelector(`#${CATALOG_ID}`)?.remove();
     
       container.insertAdjacentHTML(
         "beforeend",
-        \`
-          <div class="custom-stars-catalog" id="\${CATALOG_ID}">
-            <div class="custom-stars-title">\${escapeHTML(t("Другое количество Stars"))}</div>
+        `
+          <div class="custom-stars-catalog" id="${CATALOG_ID}">
+            <div class="custom-stars-title">${escapeHTML(t("Другое количество Stars"))}</div>
     
-            <label for="customStarsCatalogQuantity">\${escapeHTML(t("Количество"))}</label>
+            <label for="customStarsCatalogQuantity">${escapeHTML(t("Количество"))}</label>
             <input
               id="customStarsCatalogQuantity"
               type="number"
               inputmode="numeric"
-              min="\${MIN_STARS}"
-              max="\${MAX_STARS}"
+              min="${MIN_STARS}"
+              max="${MAX_STARS}"
               step="1"
               autocomplete="off"
-              placeholder="\${escapeHTML(t("Например, 75"))}"
+              placeholder="${escapeHTML(t("Например, 75"))}"
             >
     
-            <p class="custom-stars-hint">\${escapeHTML(t("От 50 до 10 000 Stars"))}</p>
+            <p class="custom-stars-hint">${escapeHTML(t("От 50 до 10 000 Stars"))}</p>
             <p class="custom-stars-selected" id="customStarsSelected" aria-live="polite"></p>
     
             <button
@@ -1771,13 +1771,13 @@ if (languageButton) {
               type="button"
               disabled
             >
-              \${escapeHTML(t("Продолжить"))}
+              ${escapeHTML(t("Продолжить"))}
             </button>
           </div>
-        \`
+        `
       );
     
-      const root = container.querySelector(\`#\${CATALOG_ID}\`);
+      const root = container.querySelector(`#${CATALOG_ID}`);
       const input = root?.querySelector("#customStarsCatalogQuantity");
       const preview = root?.querySelector("#customStarsSelected");
       const continueButton = root?.querySelector("#customStarsCatalogContinue");
@@ -1803,7 +1803,7 @@ if (languageButton) {
         }
     
         state.customStarsQty = quantity;
-        preview.textContent = \`\${t("Выбрано")}: \${quantity.toLocaleString("ru-RU")} Stars\`;
+        preview.textContent = `${t("Выбрано")}: ${quantity.toLocaleString("ru-RU")} Stars`;
         continueButton.disabled = false;
       };
     
