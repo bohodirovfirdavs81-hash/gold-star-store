@@ -1414,16 +1414,19 @@ def start_handler(message):
         parts = (message.text or "").split(maxsplit=1)
         payload = parts[1].strip() if len(parts) == 2 else ""
 
-        # Для обычного /start сразу показываем ответ, пока выполняются
-        # обращения к БД и проверка подписки. Затем заменяем его итоговым экраном.
+        # Show the main menu before database and subscription checks.
+        # All menu callbacks and Mini App API requests still enforce their own access checks.
         if not payload:
             try:
                 start_notice = bot.send_message(
                     message.chat.id,
-                    "⏳ Открываем Gold Star…",
+                    "⭐ <b>Gold Star</b>\n\nВыберите нужный раздел:",
+                    parse_mode="HTML",
+                    reply_markup=main_keyboard(),
+                    disable_web_page_preview=True,
                 )
             except Exception:
-                logger.exception("Не удалось отправить мгновенное уведомление /start")
+                logger.exception("Не удалось сразу показать главное меню /start")
 
         existing_user = db.get_user(user_id)
 
