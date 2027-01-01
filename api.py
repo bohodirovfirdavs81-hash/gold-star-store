@@ -788,7 +788,7 @@ def paystars_sync_order(order_id):
         })
     try:
         if not order.get("paystars_order_id"):
-            if not getattr(config, "PAYSTARS_PURCHASES_ENABLED", False):
+            if not getattr(config, "PAYSTARS_PURCHASES_ENABLED", True):
                 return success({"order_id": order_id, "status": "processing", "retry_after_seconds": 5})
             import json as _json
             payload = _json.loads(order.get("paystars_request_json") or "{}")
