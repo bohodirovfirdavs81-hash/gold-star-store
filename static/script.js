@@ -3440,7 +3440,7 @@ function openProduct(product, initialCustomQuantity = "") {
           <div class="history-details">
             ${detailsHTML}
             ${canSyncPayStars ? `<button class="primary-button" id="historyPaystarsSync" type="button" style="margin-top:16px;width:100%">Обновить статус заказа</button>` : ""}
-            <button class="purchase-topup-button" id="historyDetailsClose" type="button" style="margin-top:12px;width:100%;min-height:54px;padding:14px 18px;font-size:16px;font-weight:800;border-radius:14px">
+            <button class="primary-button" id="historyDetailsClose" type="button" style="margin-top:12px">
               Закрыть
             </button>
           </div>
