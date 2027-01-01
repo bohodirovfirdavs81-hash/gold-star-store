@@ -754,7 +754,7 @@ def _sync_paystars_local_order(order_id: int, user_id: int, provider_result=None
                    updated_at = ? WHERE id = ? AND user_id = ? AND status IN ('processing','paid')""",
                 (status, txid, db.now(), order_id, user_id),
             )
-    elif status in ("failed", "error", "cancelled", "canceled", "rejected"):
+    elif status in ("failed", "error", "cancelled", "canceled", "rejected", "refunded"):
         local_status = "refunded"
         shop.refund_paystars_wallet_order_once(order_id, "PayStars: заказ завершился статусом " + status)
         db.execute(
@@ -1011,7 +1011,7 @@ def recipient_details(username):
     username = username.lstrip("@")
 
     if not re.fullmatch(
-        r"[A-Za-z0-9_]{5,32}",
+r"[A-Za-z0-9_]{5,32}",
         username,
     ):
         return error(
