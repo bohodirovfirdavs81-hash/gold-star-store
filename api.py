@@ -1238,8 +1238,31 @@ def history():
         (user_id,),
     )
 
+    # Uncredited TolovAPI requests are not represented in wallet_transactions.
+    # Return only those rows here; credited requests already appear as wallet transactions.
+    tolovapi_orders = db.q_all(
+        """
+        SELECT
+            order_id AS id,
+            requested_amount_uzs AS amount_uzs,
+            transfer_amount_uzs,
+            status,
+            credited,
+            created_at,
+            paid_at,
+            payment_id
+        FROM tolovapi_orders
+        WHERE user_id = ?
+          AND credited = 0
+        ORDER BY created_at DESC
+        LIMIT 100
+        """,
+        (user_id,),
+    )
+
     return success({
         "orders": orders,
+        "tolovapi_orders": [dict(row) for row in tolovapi_orders],
         "topups": [
             dict(row) for row in topups
         ],

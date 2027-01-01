@@ -3246,6 +3246,10 @@ function openProduct(product, initialCustomQuantity = "") {
             item.total_price ??
             item.price;
 
+        } else if (kind === "tolovapi") {
+          title = `Заявка TolovAPI #${id}`;
+          amount = item.amount_uzs;
+
         } else {
           const type = String(
             item.transaction_type || item.type || ""
@@ -3286,6 +3290,9 @@ function openProduct(product, initialCustomQuantity = "") {
 
       (Array.isArray(data.orders) ? data.orders : [])
         .forEach(item => add(item, "order"));
+
+      (Array.isArray(data.tolovapi_orders) ? data.tolovapi_orders : [])
+        .forEach(item => add(item, "tolovapi"));
 
       const topupIds = new Set(
         (data.topups || []).map(x => String(x.id))
@@ -3374,7 +3381,13 @@ function openProduct(product, initialCustomQuantity = "") {
           ["Сумма", amountValue],
           ["Дата и время", formatDate(item.date)],
           ["Статус", item.status],
-          ["ID операции", raw.id ?? raw.reference_id],
+          [item.kind === "transaction" ? "ID транзакции" : "ID операции", raw.id],
+          ...(String(raw.reference_type || "").toLowerCase() === "tolovapi"
+            ? [["ID заявки TolovAPI", raw.reference_id]]
+            : []),
+          ...(item.kind === "tolovapi"
+            ? [["Сумма перевода", raw.transfer_amount_uzs], ["ID платежа TolovAPI", raw.payment_id]]
+            : []),
           ["Получатель", raw.recipient ?? raw.username ?? raw.telegram_username],
           ["Товар", raw.product_title ?? raw.title],
           ["Количество", raw.quantity ?? raw.count],
@@ -3427,7 +3440,7 @@ function openProduct(product, initialCustomQuantity = "") {
           <div class="history-details">
             ${detailsHTML}
             ${canSyncPayStars ? `<button class="primary-button" id="historyPaystarsSync" type="button" style="margin-top:16px;width:100%">Обновить статус заказа</button>` : ""}
-            <button class="purchase-topup-button" id="historyDetailsClose" type="button" style="margin-top:10px;width:100%">
+            <button class="purchase-topup-button" id="historyDetailsClose" type="button" style="margin-top:12px;width:100%;min-height:54px;padding:14px 18px;font-size:16px;font-weight:800;border-radius:14px">
               Закрыть
             </button>
           </div>
