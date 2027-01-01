@@ -754,7 +754,7 @@ def create_wallet_order(
 
     if fulfillment_mode != "manual" and fulfillment_mode in getattr(config, "FRAGMENT_AUTO_MODES", ("fragment",)):
         enqueue_fragment_order(order_dict)
-return order_dict
+    return order_dict
 
 
 def create_paystars_wallet_order(
