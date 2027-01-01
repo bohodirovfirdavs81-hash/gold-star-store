@@ -4798,6 +4798,68 @@ body { font-size: 13px; }
 @media(max-width:390px){.atp-compact-invoice .atp-goldstar-card{aspect-ratio:1.72!important;min-height:190px!important}}
 @media(prefers-reduced-motion:reduce){.atp-compact-invoice .atp-goldstar-card,.atp-compact-invoice .atp-countdown-ring{animation:none}.atp-countdown-progress{transition:none}}
 </style>
+
+  <style id="gold-star-recipient-card-fix">
+    .purchase-sheet[data-product-category="stars"] .recipient-username-hint.is-found .recipient-confirmed-card {
+      display: flex !important;
+      align-items: center !important;
+      gap: 12px !important;
+      min-height: 0 !important;
+      margin: 8px 0 10px !important;
+      padding: 12px !important;
+      border: 1px solid rgba(155,85,255,.35) !important;
+      border-radius: 16px !important;
+      background: linear-gradient(135deg,rgba(45,25,67,.92),rgba(24,15,36,.96)) !important;
+      color: #fff !important;
+    }
+    .purchase-sheet[data-product-category="stars"] .recipient-confirmed-card .recipient-avatar {
+      display: grid !important;
+      place-items: center !important;
+      flex: 0 0 42px !important;
+      width: 42px !important;
+      height: 42px !important;
+      border-radius: 50% !important;
+      color: #fff !important;
+      background: linear-gradient(145deg,#9b55ff,#6330a8) !important;
+      font-size: 18px !important;
+      font-weight: 800 !important;
+    }
+    .purchase-sheet[data-product-category="stars"] .recipient-confirmed-card .recipient-meta {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 4px !important;
+      min-width: 0 !important;
+      color: #fff !important;
+    }
+    .purchase-sheet[data-product-category="stars"] .recipient-confirmed-card .recipient-name {
+      color: #fff !important;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+      line-height: 1.35 !important;
+    }
+    .purchase-sheet[data-product-category="stars"] .recipient-confirmed-card .recipient-handle {
+      color: #b9a8ce !important;
+      font-size: 12px !important;
+      line-height: 1.35 !important;
+    }
+    .purchase-sheet[data-product-category="stars"] .recipient-confirmed-card .recipient-badge {
+      display: inline-flex !important;
+      align-self: flex-start !important;
+      width: max-content !important;
+      max-width: 100% !important;
+      margin: 5px 0 0 !important;
+      padding: 5px 10px !important;
+      border: 1px solid rgba(72,220,145,.28) !important;
+      border-radius: 999px !important;
+      color: #65e6a5 !important;
+      background: rgba(40,190,117,.16) !important;
+      font-size: 11px !important;
+      line-height: 1.3 !important;
+      white-space: normal !important;
+    }
+  </style>
+
 </head>
 <body>
   <div id="goldStarSplash" class="goldstar-splash" role="status" aria-live="polite" aria-label="Загрузка Gold Star">
