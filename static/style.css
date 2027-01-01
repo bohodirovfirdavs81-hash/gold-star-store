@@ -3827,3 +3827,36 @@ font-size: 29px;
     height: 195px;
   }
 }
+
+
+/* Stars recipient confirmation badge: keep it on its own line below username */
+.purchase-sheet[data-product-category="stars"] .recipient-confirmed-card .recipient-meta {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center;
+  gap: 5px !important;
+  min-width: 0;
+}
+.purchase-sheet[data-product-category="stars"] .recipient-confirmed-card .recipient-name,
+.purchase-sheet[data-product-category="stars"] .recipient-confirmed-card .recipient-handle {
+  display: block;
+  width: 100%;
+  line-height: 1.35;
+}
+.purchase-sheet[data-product-category="stars"] .recipient-confirmed-card .recipient-badge {
+  display: inline-flex !important;
+  align-items: center;
+  align-self: flex-start;
+  width: max-content;
+  max-width: 100%;
+  margin: 7px 0 0 !important;
+  padding: 6px 11px !important;
+  border: 1px solid rgba(72, 220, 145, .28);
+  border-radius: 999px !important;
+  color: #65e6a5 !important;
+  background: rgba(40, 190, 117, .16) !important;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: left;
+}
