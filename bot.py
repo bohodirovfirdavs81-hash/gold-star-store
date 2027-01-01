@@ -1414,19 +1414,25 @@ def start_handler(message):
         parts = (message.text or "").split(maxsplit=1)
         payload = parts[1].strip() if len(parts) == 2 else ""
 
-        # Show the main menu before database and subscription checks.
-        # All menu callbacks and Mini App API requests still enforce their own access checks.
+        # Send one complete welcome/menu message immediately. The balance and
+        # language are refreshed in-place after the database checks below.
         if not payload:
             try:
                 start_notice = bot.send_message(
                     message.chat.id,
-                    "⭐ <b>Gold Star</b>\n\nВыберите нужный раздел:",
+                    (
+                        "Здравствуйте! 👋\n\n"
+                        "⭐ Telegram Stars, 💎 Premium и 🎁 Gifts за сумы — "
+                        "всё в приложении, в пару касаний.\n\n"
+                        "💳 Ваш баланс: обновляется…\n\n"
+                        "👇 Выберите нужный раздел:"
+                    ),
                     parse_mode="HTML",
                     reply_markup=main_keyboard(),
                     disable_web_page_preview=True,
                 )
             except Exception:
-                logger.exception("Не удалось сразу показать главное меню /start")
+                logger.exception("Не удалось сразу показать полное меню /start")
 
         existing_user = db.get_user(user_id)
 
@@ -1591,13 +1597,9 @@ def start_handler(message):
                         disable_web_page_preview=True,
                     )
                 except Exception:
-                    logger.exception("Не удалось обновить мгновенное уведомление /start")
-                    bot.send_message(
-                        message.chat.id,
-                        welcome_text,
-                        reply_markup=main_keyboard(user_id),
-                        disable_web_page_preview=True,
-                    )
+                    # Do not send a second menu: keep the already displayed complete
+                    # welcome message and log the edit failure for diagnosis.
+                    logger.exception("Не удалось обновить текст единственного меню /start")
             else:
                 bot.send_message(
                     message.chat.id,
@@ -1632,8 +1634,9 @@ def start_handler(message):
                         disable_web_page_preview=True,
                     )
                 except Exception:
-                    logger.exception("Не удалось показать требование подписки через /start")
-                    send_subscription_required(message.chat.id)
+                    # Avoid a duplicate subscription/menu message if Telegram rejects
+                    # editing the initial message.
+                    logger.exception("Не удалось обновить единственное сообщение /start для подписки")
             else:
                 send_subscription_required(message.chat.id)
 
