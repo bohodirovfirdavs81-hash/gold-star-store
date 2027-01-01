@@ -2261,11 +2261,17 @@ confirmButton.textContent = "Отправляем заказ...";
   }
 function openProduct(product, initialCustomQuantity = "") {
     const id = productId(product);
-    const title = productTitle(product);
+    const customStarsQuantity = state.category === "stars" ? Number(initialCustomQuantity) : 0;
+    const hasCustomStarsQuantity = Number.isInteger(customStarsQuantity) && customStarsQuantity >= 50 && customStarsQuantity <= 10000;
+    const title = hasCustomStarsQuantity
+      ? `${customStarsQuantity.toLocaleString("ru-RU")} Telegram Stars`
+      : productTitle(product);
 
-  const isPayStars = ["stars", "premium"].includes(state.category);
+    const isPayStars = ["stars", "premium"].includes(state.category);
     const price = Number(productPrice(product));
-    const catalogDisplayPrice = productPrice(product) != null && Number.isFinite(price) && price > 0 ? price : null;
+    const catalogDisplayPrice = hasCustomStarsQuantity
+      ? customStarsQuantity * 229
+      : (productPrice(product) != null && Number.isFinite(price) && price > 0 ? price : null);
     const unitPrice = isPayStars ? null : (Number.isFinite(price) ? price : null);
     const visual = getProductVisual(product);
     const initialBalance = getBalance(state.profile || {});
@@ -2294,7 +2300,6 @@ const animationPath = productDetailAnimationPath(product);
         </div>
 
         <div class="purchase-product-name">${escapeHTML(title)}</div>
-        ${state.category === "stars" && initialCustomQuantity ? `<div class="custom-stars-selected" aria-live="polite">Выбрано: ${escapeHTML(Number(initialCustomQuantity).toLocaleString("ru-RU"))} Stars</div>` : ""}
         <label for="orderRecipient">Кому отправить?</label>
         <div class="recipient-input-row">
           <div class="recipient-input-shell">
@@ -2326,7 +2331,7 @@ const animationPath = productDetailAnimationPath(product);
         <div class="purchase-summary-row">
           <span id="purchasePriceLabel">Цена</span>
           <strong id="purchaseTotal">
-            ${unitPrice == null ? "Цена уточняется" : money(unitPrice) + " сум"}
+            ${catalogDisplayPrice == null && unitPrice == null ? "Цена уточняется" : money(catalogDisplayPrice ?? unitPrice) + " сум"}
           </strong>
         </div>
 
@@ -2346,7 +2351,7 @@ const animationPath = productDetailAnimationPath(product);
         </button>
 
         <p class="purchase-note">
-          Оплата будет выполнена с основного баланса после проверки заказа сервером.
+          Демонстрационный просмотр оформления. Реальные списания, пополнение и отправка Stars отключены.
         </p>
 
               </div>
@@ -2374,8 +2379,8 @@ const animationPath = productDetailAnimationPath(product);
       if (totalEl) {
         if (state.category === "stars" && catalogDisplayPrice != null && !initialCustomQuantity) {
           totalEl.textContent = money(catalogDisplayPrice) + " сум";
-        } else if (state.category === "stars" && initialCustomQuantity) {
-          totalEl.textContent = "Цена уточняется";
+        } else if (state.category === "stars" && hasCustomStarsQuantity) {
+          totalEl.textContent = money(catalogDisplayPrice) + " сум";
         } else {
           totalEl.textContent = isPayStars
             ? "Цена после проверки"
@@ -2581,6 +2586,11 @@ const animationPath = productDetailAnimationPath(product);
 
       if (id == null) {
         toast("У товара отсутствует ID.");
+        return;
+      }
+
+      if (state.category === "stars") {
+        toast("Это демонстрационный экран оформления. Реальная покупка и списание отключены.");
         return;
       }
 
