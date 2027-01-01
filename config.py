@@ -82,8 +82,9 @@ PAYSTARS_API_BASE = (
     os.getenv("PAYSTARS_API_BASE", "https://paystars.uz/api/v1") or ""
 ).strip().rstrip("/")
 PAYSTARS_MARKUP_PERCENT = min(100, _safe_int("PAYSTARS_MARKUP_PERCENT", 15, 0))
-# PayStars is disabled in code; environment variables cannot re-enable purchases.
-PAYSTARS_PURCHASES_ENABLED = True
+# Live purchases are opt-in and remain disabled by default. Enable only after the owner
+# has verified the provider account, API key, USD balance, and deployment settings.
+PAYSTARS_PURCHASES_ENABLED = _env_bool("PAYSTARS_PURCHASES_ENABLED", False)
 
 # SQLite is retained only for local development; production uses DATABASE_URL.
 DATABASE_PATH = (
@@ -144,8 +145,9 @@ WORKER_THREADS = _safe_int("WORKER_THREADS", 8, 2)
 AUTO_SET_WEBHOOK = _env_bool("AUTO_SET_WEBHOOK", True)
 ALLOWED_UPDATES = _parse_allowed_updates(os.getenv("ALLOWED_UPDATES", ""))
 
-# Fragment auto-fulfillment settings (disabled until signing client is wired).
-FRAGMENT_FULFILLMENT_ENABLED = _env_bool("FRAGMENT_FULFILLMENT_ENABLED", False)
+# Fragment auto-fulfillment stays disabled until signed TON fulfillment is implemented and tested.
+# Environment variables must not enable an incomplete fulfillment flow.
+FRAGMENT_FULFILLMENT_ENABLED = False
 # Demo mode never contacts Fragment or signs/sends TON transactions.
 FRAGMENT_PURCHASE_MODE = (os.getenv("FRAGMENT_PURCHASE_MODE", "demo") or "demo").strip().lower()
 if FRAGMENT_PURCHASE_MODE not in ("demo", "off"):
