@@ -2052,33 +2052,49 @@ if (languageButton) {
   async function loadProducts() {
     const container = $("#products");
     const requestId = ++state.productsRequest;
+    const category = state.category;
+    const cacheKey = "gold_star_products_v1:" + category;
+    let hasCachedProducts = false;
 
-    if (container) {
+    // Show the last successful catalogue immediately while refreshing in background.
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (Array.isArray(cached?.items) && cached.items.length) {
+        state.products = cached.items;
+        renderProducts();
+        hasCachedProducts = true;
+      }
+    } catch (_) {}
+
+    if (container && !hasCachedProducts) {
       container.innerHTML =
         `<div class="loading">${escapeHTML(t("Загрузка товаров..."))}</div>`;
     }
 
     try {
-      const query = "?category=" + encodeURIComponent(state.category);
-      const data = await api("/products" + query, { cache: "no-store" });
+      const data = await api("/products?category=" + encodeURIComponent(category));
 
-      if (requestId !== state.productsRequest) return;
+      if (requestId !== state.productsRequest || category !== state.category) return;
 
       state.products = Array.isArray(data)
         ? data
         : data.items || data.products || [];
 
-      renderProducts();
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ items: state.products, savedAt: Date.now() }));
+      } catch (_) {}
 
+      renderProducts();
     } catch (error) {
       if (requestId !== state.productsRequest) return;
 
-      if (container) {
+      if (container && !hasCachedProducts) {
         container.innerHTML =
           `<div class="empty-state">${escapeHTML(error.message)}</div>`;
       }
 
       if (error.subscription) showSubscriptionNotice();
+      else if (!hasCachedProducts) toast("Не удалось загрузить каталог. Попробуйте ещё раз.");
     }
   }
 
