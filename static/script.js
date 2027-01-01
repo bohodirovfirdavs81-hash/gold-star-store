@@ -4169,33 +4169,71 @@ function bindEvents() {
     if (title) title.textContent = t(CATEGORY_TITLES.stars);
 
     const detailsButton = $("#detailsButton");
-    if (detailsButton) {
-      detailsButton.textContent = t(CATEGORY_INFO.stars.title);
-    }
+    if (detailsButton) detailsButton.textContent = t(CATEGORY_INFO.stars.title);
+
+    // A stalled API request must never leave the splash screen covering the app.
+    const withStartupTimeout = (promise, label, timeoutMs = 12000) =>
+      Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          setTimeout(() => reject(new Error(label + ": timeout")), timeoutMs);
+        })
+      ]);
 
     try {
-      const publicConfigPromise = api("/public-config").catch(error => {
-        console.warn("Не удалось загрузить публичные настройки Gold Star:", error);
-        return null;
-      });
-      const profilePromise = loadProfile();
-      const productsPromise = api("/products?category=" + encodeURIComponent(state.category));
-      const [publicConfig, profileResult, productsResult] = await Promise.all([
-        publicConfigPromise, profilePromise, productsPromise
+      const results = await Promise.allSettled([
+        withStartupTimeout(api("/public-config"), "public-config"),
+        withStartupTimeout(loadProfile(), "profile"),
+        withStartupTimeout(
+          api("/products?category=" + encodeURIComponent(state.category)),
+          "products"
+        )
       ]);
-      const botUsername = String(publicConfig?.bot_username || "").trim().replace(/^@/, "");
-      if (botUsername) window.GOLD_STAR_BOT_USERNAME = botUsername;
-      state.products = Array.isArray(productsResult) ? productsResult : (productsResult.items || productsResult.products || []);
-      renderProducts();
+
+      const publicConfigResult = results[0];
+      const profileResult = results[1];
+      const productsResult = results[2];
+
+      if (publicConfigResult.status === "fulfilled") {
+        const botUsername = String(publicConfigResult.value?.bot_username || "")
+          .trim()
+          .replace(/^@/, "");
+        if (botUsername) window.GOLD_STAR_BOT_USERNAME = botUsername;
+      } else {
+        console.warn("Не удалось загрузить публичные настройки Gold Star:", publicConfigResult.reason);
+      }
+
+      if (profileResult.status === "rejected") {
+        console.warn("Не удалось загрузить профиль Gold Star:", profileResult.reason);
+      }
+
+      if (productsResult.status === "fulfilled") {
+        const products = productsResult.value;
+        state.products = Array.isArray(products)
+          ? products
+          : (products?.items || products?.products || []);
+        renderProducts();
+      } else {
+        console.warn("Не удалось загрузить каталог Gold Star:", productsResult.reason);
+        state.products = [];
+        const productsContainer = $("#products");
+        if (productsContainer) {
+          productsContainer.innerHTML =
+            `<div class="empty-state">${escapeHTML(t("Не удалось загрузить товары. Проверьте подключение и попробуйте обновить страницу."))}</div>`;
+        }
+        if (productsResult.reason?.subscription) {
+          showSubscriptionNotice();
+        } else {
+          toast("Не удалось подключиться к Gold Star API.");
+        }
+      }
+
       showPage("shopSection");
       updateWeekCountdown();
-      if (!weekCountdownInterval) weekCountdownInterval = setInterval(updateWeekCountdown, 1000);
-      document.documentElement.classList.add("app-ready");
-    } catch (error) {
-      console.warn("Не удалось загрузить публичные настройки Gold Star:", error);
-    }
+      if (!weekCountdownInterval) {
+        weekCountdownInterval = setInterval(updateWeekCountdown, 1000);
+      }
 
-    try {
       const serverLanguage = state.profile?.language_code;
       if (LANGUAGES[serverLanguage] && serverLanguage !== state.language) {
         state.language = serverLanguage;
@@ -4203,21 +4241,13 @@ function bindEvents() {
         translateStaticDOM();
         renderProducts();
       }
-
     } catch (error) {
-      if (error.subscription) {
-        showSubscriptionNotice();
-
-      } else {
-        const products = $("#products");
-
-        if (products) {
-          products.innerHTML =
-            `<div class="empty-state">${escapeHTML(error.message)}</div>`;
-        }
-
-        toast("Не удалось подключиться к Gold Star API.");
-      }
+      console.error("Ошибка запуска Gold Star:", error);
+      showPage("shopSection");
+      toast("Не удалось загрузить магазин. Попробуйте обновить страницу.");
+    } finally {
+      // Always release the splash overlay, including network/API failure cases.
+      document.documentElement.classList.add("app-ready");
     }
   }
 
