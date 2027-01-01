@@ -1687,7 +1687,7 @@ if (languageButton) {
     const giftStickers = [
       [/gift_heart|heart|серд/, "gift_5170145012310081615.json"],
       [/gift_teddy|teddy|мишка/, "gift_5170233102089322756.json"],
-      [/gift_gift|(^|\\s)gift($|\\s)|подар/, "gift_5170250947678437525.json"],
+      [/gift_gift|(^|\s)gift($|\s)|подар/, "gift_5170250947678437525.json"],
       [/gift_rose|rose|роза/, "gift_5168103777563050263.json"],
       [/gift_cake|cake|торт/, "gift_5170144170496491616.json"],
       [/gift_bouquet|bouquet|букет/, "gift_5170314324215857265.json"],
@@ -1701,7 +1701,7 @@ if (languageButton) {
       if (pattern.test(value)) return `/static/gifts/${file}`;
     }
     const raw = String(product?.animation_path || product?.animation_url || "").trim();
-    return /^\\/static\\/gifts\\/[A-Za-z0-9_.-]+\\.(?:tgs|json)$/i.test(raw) ? raw : "";
+    return /^\/static\/gifts\/[A-Za-z0-9_.-]+\.(?:tgs|json)$/i.test(raw) ? raw : "";
   }
 
   function productDetailAnimationPath(product) {
@@ -1709,7 +1709,7 @@ if (languageButton) {
     if (category === "stars") return "/static/AnimatedSticker.tgs";
     if (category === "premium") {
       const title = String(productTitle(product) || "");
-      const duration = title.match(/(?:^|\\D)(3|6|12)\\s*(?:месяц|month)/i)?.[1] || "3";
+      const duration = title.match(/(?:^|\D)(3|6|12)\s*(?:месяц|month)/i)?.[1] || "3";
       return ({ "3": "/static/premium.tgs", "6": "/static/premium2.tgs", "12": "/static/premium3.tgs" })[duration];
     }
     return giftAnimationPath(product);
@@ -1831,7 +1831,7 @@ if (languageButton) {
       }
 
       if (state.category === "premium") {
-        const duration = title.match(/\b(3|6|12)\s*(?:месяц|month)/i)?.[0] || title;
+      const duration = title.match(/(?:^|\D)(3|6|12)\s*(?:месяц|month)/i)?.[1] || "3";
         return `<button type="button" class="product-card premium-product-row" data-product-index="${index}">
           <span class="premium-product-icon" aria-hidden="true">${escapeHTML(visual)}</span>
           <span class="premium-product-info"><span class="premium-product-name">${escapeHTML(title)}${popular ? `<span class="premium-best-label">${escapeHTML(t("Выгодно"))}</span>` : ""}</span><span class="premium-product-duration">${escapeHTML(duration)}</span></span>
