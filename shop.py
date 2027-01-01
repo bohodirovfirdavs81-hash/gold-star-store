@@ -704,7 +704,7 @@ def create_wallet_order(
             {
                 "user_id": uid,
                 "product_id": pid,
-                "product_title": (f"{int(verification['quantity'])} Telegram Stars" if kind == "stars" else product["title"]),
+                "product_title": product["title"],
                 "qty": quantity,
                 "recipient": recipient,
                 "unit_price_uzs": unit_price,
@@ -844,7 +844,7 @@ def create_paystars_wallet_order(
         cursor = _insert(conn, "wallet_orders", {
             "user_id": uid,
             "product_id": pid,
-            "product_title": product["title"],
+            "product_title": (f"{int(verification['quantity'])} Telegram Stars" if kind == "stars" else product["title"]),
             "qty": 1,
             "recipient": recipient,
             "unit_price_uzs": price,
