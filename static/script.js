@@ -2073,6 +2073,244 @@ confirmButton.textContent = "Отправляем заказ...";
       }
     }
   }
+  // Таблица цен для Stars (1..10000) с базовым тарифом 229 сум/шт. и возможными спецценами
+const STARS_PRICE_PER_UNIT = 229;
+const STARS_MIN_QUANTITY = 50;
+const STARS_MAX_QUANTITY = 10000;
+const STARS_CUSTOM_PRICES = {};
+
+const STARS_PRICE_TABLE = Object.freeze(
+  Object.fromEntries(
+    Array.from({ length: STARS_MAX_QUANTITY - STARS_MIN_QUANTITY + 1 }, (_, i) => {
+      const qty = STARS_MIN_QUANTITY + i;
+      return [qty, STARS_CUSTOM_PRICES[qty] ?? qty * STARS_PRICE_PER_UNIT];
+    })
+  )
+);
+
+function resolveStarsPrice(quantity, fallbackPrice) {
+  const qty = Number(quantity);
+  const catalogPrice = Number(fallbackPrice);
+  if (Number.isFinite(catalogPrice) && catalogPrice > 0) {
+    return catalogPrice;
+  }
+  if (Number.isInteger(qty) && qty >= STARS_MIN_QUANTITY && qty <= STARS_MAX_QUANTITY) {
+    return STARS_PRICE_TABLE[qty];
+  }
+  return 0;
+}
+
+function escapeAttr(value) {
+  return escapeHTML(String(value ?? ""));
+}
+
+function renderConfirmedRecipientCard({ name, username }) {
+  const cleanUser = String(username || "").replace(/^@/, "").toLowerCase();
+  const initial = (name || cleanUser || "U").trim().charAt(0).toUpperCase();
+
+  // Компактная карточка в тёмно-фиолетовом стиле бота с бейджем подтверждения
+  return `
+    <div class="recipient-confirmed-card" role="status" aria-live="polite">
+      <div class="recipient-avatar" aria-hidden="true">${escapeHTML(initial)}</div>
+      <div class="recipient-meta">
+        <div class="recipient-name">${escapeHTML(name || "Пользователь")}</div>
+        <div class="recipient-handle">@${escapeHTML(cleanUser)}</div>
+        <span class="recipient-badge">Пользователь подтверждён</span>
+      </div>
+    </div>
+  `;
+}
+
+function openProduct(product, initialCustomQuantity = "") {
+  const isStars = state.category === "stars";
+  const isCustom = isStars && Number(initialCustomQuantity) > 0;
+  const quantity = isCustom
+    ? Number(initialCustomQuantity)
+    : Number(productQuantity(product) || 0);
+
+  const title = isCustom ? `${quantity} Telegram Stars` : productTitle(product);
+  const catalogPrice = Number(productPrice(product));
+  const price = isStars
+    ? (isCustom
+      ? (Number.isInteger(quantity) && quantity >= STARS_MIN_QUANTITY && quantity <= STARS_MAX_QUANTITY
+          ? STARS_PRICE_TABLE[quantity]
+          : quantity * STARS_PRICE_PER_UNIT)
+      : resolveStarsPrice(quantity, catalogPrice))
+    : catalogPrice;
+
+  const animationPath = productDetailAnimationPath(product);
+  const visual = getProductVisual(product);
+  const balance = getBalance(state.profile || {});
+  const modalTitle = isStars
+    ? "Gold Star Stars"
+    : state.category === "gifts"
+      ? "Gold Star Gifts"
+      : "Gold Star Premium";
+
+  const animationMarkup = animationPath
+    ? `<span class="gift-modal-animation product-detail-animation" data-gift-animation="${escapeAttr(animationPath)}" aria-label="${escapeAttr(title)}"></span>`
+    : `<span>${escapeHTML(visual)}</span>`;
+
+  openModal(modalTitle, `
+    <div class="purchase-sheet purchase-sheet--compact" data-product-category="${escapeAttr(state.category)}">
+      <div class="purchase-visual" aria-hidden="true">${animationMarkup}</div>
+      <div class="purchase-product-name">${escapeHTML(title)}</div>
+
+      <label for="orderRecipient">Кому отправить?</label>
+      <div class="recipient-input-row">
+        <div class="recipient-input-shell">
+          <input id="orderRecipient" type="text" placeholder="@username" autocomplete="off" maxlength="64" aria-label="Username получателя">
+          <button class="recipient-search-button" id="searchRecipient" type="button" aria-label="Найти пользователя">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.3"></circle>
+              <path d="m15.5 15.5 4.2 4.2"></path>
+            </svg>
+          </button>
+        </div>
+        <button class="self-recipient-button" id="sendToSelf" type="button">Себе</button>
+      </div>
+
+      <div class="recipient-username-hint" id="recipientUsernameHint"></div>
+
+      <div class="purchase-summary-row">
+        <span>Цена</span>
+        <strong id="purchaseTotal">${price > 0 ? `${money(price)} сум` : "Цена уточняется"}</strong>
+      </div>
+      <div class="purchase-summary-row purchase-balance-row">
+        <span>Ваш баланс</span>
+        <strong id="purchaseBalance">${money(balance)} сум</strong>
+      </div>
+
+      <button class="primary-button purchase-buy-button" id="confirmOrder" type="button" disabled>Купить</button>
+      <p class="purchase-note" id="purchaseStatusNote">
+        Нажмите «Купить» — заявка отправится сразу без дополнительного подтверждения.
+      </p>
+    </div>
+  `);
+
+  const recipientInput = $("#orderRecipient");
+  const recipientHint = $("#recipientUsernameHint");
+  const buyButton = $("#confirmOrder");
+  const statusNote = $("#purchaseStatusNote");
+  if (!recipientInput || !recipientHint || !buyButton) return;
+
+  let verifiedRecipient = null;
+  let activeLookup = "";
+  let isSubmitting = false;
+
+  const setHint = (html, mode = "") => {
+    recipientHint.innerHTML = html;
+    recipientHint.classList.toggle("is-found", mode === "found");
+    recipientHint.classList.toggle("is-missing", mode === "error");
+  };
+
+  const syncBuyState = () => {
+    buyButton.disabled = !verifiedRecipient || isSubmitting;
+  };
+
+  const resetVerification = (clearMessage = true) => {
+    verifiedRecipient = null;
+    activeLookup = "";
+    if (clearMessage) setHint("");
+    syncBuyState();
+  };
+
+  async function lookupRecipient() {
+    const raw = String(recipientInput.value || "").trim().replace(/^@/, "");
+    resetVerification(false);
+
+    if (!/^[A-Za-z0-9_]{5,32}$/.test(raw)) {
+      setHint("Введите корректный username (от 5 до 32 символов).", "error");
+      return;
+    }
+
+    activeLookup = raw.toLowerCase();
+    setHint("Проверяем username…");
+
+    try {
+      const result = await api(`/recipients/${encodeURIComponent(raw)}`);
+      const current = String(recipientInput.value || "").trim().replace(/^@/, "").toLowerCase();
+      if (current !== activeLookup) return;
+
+      if (!result?.registered || !result?.profile) {
+        setHint("Пользователь не найден в Gold Star.", "error");
+        return;
+      }
+
+      const handle = String(result.username || raw).replace(/^@/, "");
+      const name = [result.profile.first_name, result.profile.last_name]
+        .filter(Boolean)
+        .join(" ") || "Пользователь";
+
+      recipientInput.value = `@${handle}`;
+      verifiedRecipient = { username: handle, name };
+      setHint(renderConfirmedRecipientCard(verifiedRecipient), "found");
+    } catch {
+      setHint("Не удалось проверить username. Попробуйте ещё раз.", "error");
+    } finally {
+      syncBuyState();
+    }
+  }
+
+  $("#searchRecipient")?.addEventListener("click", lookupRecipient);
+  recipientInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      lookupRecipient();
+    }
+  });
+  recipientInput.addEventListener("input", () => resetVerification(true));
+
+  $("#sendToSelf")?.addEventListener("click", async () => {
+    const username = getTelegramRecipient();
+    if (!username) {
+      setHint("Username не указан в настройках Telegram.", "error");
+      return;
+    }
+    recipientInput.value = username;
+    await lookupRecipient();
+  });
+
+  buyButton.addEventListener("click", async () => {
+    if (!verifiedRecipient || isSubmitting) return;
+
+    isSubmitting = true;
+    syncBuyState();
+    buyButton.textContent = "Отправляем…";
+    if (statusNote) statusNote.textContent = "Заявка отправляется…";
+
+    try {
+      const idempotencyKey = globalThis.crypto?.randomUUID
+        ? globalThis.crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+      // Отправка без клиентской цены: расчёт и проверка баланса выполняются на сервере
+      const orderRes = await api("/paystars/confirm", {
+        method: "POST",
+        body: JSON.stringify({
+          username: verifiedRecipient.username,
+          quantity,
+          idempotency_key: idempotencyKey,
+        }),
+      });
+
+      const orderId = orderRes?.order_id ? ` №${escapeHTML(orderRes.order_id)}` : "";
+      if (statusNote) {
+        statusNote.textContent = `Заявка успешно отправлена${orderId}.`;
+      }
+      buyButton.textContent = "Заявка отправлена";
+    } catch (err) {
+      isSubmitting = false;
+      buyButton.textContent = "Купить";
+      if (statusNote) {
+        statusNote.textContent = err?.message || "Не удалось отправить заявку.";
+      }
+      syncBuyState();
+    }
+  });
+
+  syncBuyState();
+}
   function stopAutoSession() {
     autoState.session += 1;
     clearTimeout(autoState.poll);
