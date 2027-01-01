@@ -704,7 +704,7 @@ def create_wallet_order(
             {
                 "user_id": uid,
                 "product_id": pid,
-                "product_title": product["title"],
+                "product_title": (f"{int(verification['quantity'])} Telegram Stars" if kind == "stars" else product["title"]),
                 "qty": quantity,
                 "recipient": recipient,
                 "unit_price_uzs": unit_price,
