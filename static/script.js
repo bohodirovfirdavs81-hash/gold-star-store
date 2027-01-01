@@ -1813,7 +1813,9 @@ if (languageButton) {
       }
 
       return `<button type="button" class="product-card gift-product-card" data-product-index="${index}">
-        <span class="gift-product-art" aria-hidden="true">${imageMarkup}</span>
+        ${animationPath
+          ? `<span class="gift-product-art tgs-sticker" data-gift-animation="${escapeAttr(animationPath)}" aria-label="${escapeAttr(title)}"></span>`
+          : `<span class="gift-product-art" aria-hidden="true">${imageMarkup}</span>`}
         <span class="gift-product-name">${escapeHTML(title)}</span>
         <span class="gift-product-price">${escapeHTML(price)}</span>
       </button>`;
@@ -2138,7 +2140,12 @@ function openProduct(product, initialCustomQuantity = "") {
       : resolveStarsPrice(quantity, catalogPrice))
     : catalogPrice;
 
-  const animationPath = productDetailAnimationPath(product);
+  let animationPath = productDetailAnimationPath(product);
+  if (!animationPath && isStars) animationPath = "/static/AnimatedSticker.tgs";
+  if (!animationPath && state.category === "premium") {
+    const duration = String(title).match(/(?:^|\\D)(3|6|12)\\s*(?:месяц|month)/i)?.[1];
+    animationPath = ({ "3": "/static/premium.tgs", "6": "/static/premium2.tgs", "12": "/static/premium3.tgs" })[duration] || "/static/premium.tgs";
+  }
   const visual = getProductVisual(product);
   const balance = getBalance(state.profile || {});
   const modalTitle = isStars
