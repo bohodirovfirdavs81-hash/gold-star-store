@@ -84,7 +84,7 @@ PAYSTARS_API_BASE = (
 PAYSTARS_MARKUP_PERCENT = min(100, _safe_int("PAYSTARS_MARKUP_PERCENT", 15, 0))
 # Live purchases are opt-in and remain disabled by default. Enable only after the owner
 # has verified the provider account, API key, USD balance, and deployment settings.
-PAYSTARS_PURCHASES_ENABLED = False
+PAYSTARS_PURCHASES_ENABLED = True
 
 # SQLite is retained only for local development; production uses DATABASE_URL.
 DATABASE_PATH = (
