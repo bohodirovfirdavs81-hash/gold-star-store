@@ -602,7 +602,7 @@ def paystars_confirm():
     verification_id = str(data.get("verification_id") or "").strip()
     if not verification_id or len(verification_id) > 80:
         return error("Проверка получателя не найдена", 400)
-    if not getattr(config, "PAYSTARS_PURCHASES_ENABLED", False):
+    if not getattr(config, "PAYSTARS_PURCHASES_ENABLED", True):
         return error("Покупки временно недоступны. Попробуйте позже.", 503)
 
     verification = db.q_one(
