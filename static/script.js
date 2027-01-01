@@ -2019,22 +2019,45 @@ if (languageButton) {
             <div class="custom-stars-checkout-summary">
               <span>⭐</span>
               <div>
-                <strong>${quantity.toLocaleString("ru-RU")} Stars</strong>
+                <strong>${quantity.toLocaleString("ru-RU")} Telegram Stars</strong>
                 <small>Выбранное количество</small>
               </div>
             </div>
             <div class="custom-stars-checkout-total">
-              <span>Предварительная стоимость</span>
+              <span>Стоимость</span>
               <strong>${money(estimatedTotal)} ${escapeHTML(t("сум"))}</strong>
             </div>
-            <label class="custom-stars-checkout-label" for="customStarsRecipient">Получатель (@username)</label>
-            <input id="customStarsRecipient" class="custom-stars-checkout-input" type="text" inputmode="text" autocomplete="off" placeholder="@username">
-            <p class="custom-stars-checkout-note">Это демонстрационный экран оформления. Заказ не отправляется, баланс не списывается.</p>
-            <button type="button" class="primary-button" id="customStarsCheckoutClose">Закрыть</button>
+            <label class="custom-stars-checkout-label" for="customStarsRecipient">Кому отправить?</label>
+            <input id="customStarsRecipient" class="custom-stars-checkout-input" type="text" inputmode="text" autocomplete="off" maxlength="64" placeholder="@username">
+            <button type="button" class="primary-button" id="customStarsCheckoutContinue">Продолжить</button>
           </div>
         `);
-        $("#customStarsCheckoutClose")?.addEventListener("click", closeModal);
-        $("#customStarsRecipient")?.focus();
+        const recipientField = $("#customStarsRecipient");
+        $("#customStarsCheckoutContinue")?.addEventListener("click", () => {
+          const recipient = String(recipientField?.value || "").trim().replace(/^@/, "");
+          if (!/^[A-Za-z0-9_]{5,32}$/.test(recipient)) {
+            toast("Введите корректный username (от 5 до 32 символов).");
+            recipientField?.focus();
+            return;
+          }
+          openModal("Заказ оформлен · демо", `
+            <div class="purchase-success">
+              <div class="purchase-success-visual">⭐</div>
+              <h4>Заказ оформлен</h4>
+              <div class="purchase-receipt">
+                <p>Номер заказа: <b>DEMO-${quantity}</b></p>
+                <p>Товар: <b>${quantity.toLocaleString("ru-RU")} Telegram Stars</b></p>
+                <p>Получатель: <b>@${escapeHTML(recipient)}</b></p>
+                <p>Стоимость: <b>${money(estimatedTotal)} сум</b></p>
+                <p>Статус: <b>Демонстрация</b></p>
+              </div>
+              <p class="purchase-note">Это демонстрационный результат интерфейса. Реальный заказ не создан, Stars не отправлены, баланс не списан.</p>
+              <button type="button" class="primary-button" id="customStarsDemoDone">Готово</button>
+            </div>
+          `);
+          $("#customStarsDemoDone")?.addEventListener("click", closeModal);
+        });
+        recipientField?.focus();
       });
 
       updateCustomStarsPreview();
@@ -2606,7 +2629,30 @@ const animationPath = productDetailAnimationPath(product);
       }
 
       if (state.category === "stars") {
-        toast("Это демонстрационный экран оформления. Реальная покупка и списание отключены.");
+        const quantity = hasCustomStarsQuantity ? customStarsQuantity : Number(product.stars || product.quantity || 0);
+        const demoPrice = hasCustomStarsQuantity ? catalogDisplayPrice : catalogDisplayPrice;
+        const cleanRecipient = recipient.replace(/^@/, "");
+        if (!/^[A-Za-z0-9_]{5,32}$/.test(cleanRecipient)) {
+          toast("Введите корректный username (от 5 до 32 символов).");
+          recipientInput?.focus();
+          return;
+        }
+        openModal("Заказ оформлен · демо", `
+          <div class="purchase-success">
+            <div class="purchase-success-visual">${visual}</div>
+            <h4>Заказ оформлен</h4>
+            <div class="purchase-receipt">
+              <p>Номер заказа: <b>DEMO-${escapeHTML(String(id))}</b></p>
+              <p>Товар: <b>${escapeHTML(title)}</b></p>
+              <p>Получатель: <b>@${escapeHTML(cleanRecipient)}</b></p>
+              <p>Стоимость: <b>${demoPrice == null ? "Уточняется" : money(demoPrice) + " сум"}</b></p>
+              <p>Статус: <b>Демонстрация</b></p>
+            </div>
+            <p class="purchase-note">Это демонстрационный результат интерфейса. Реальный заказ не создан, Stars не отправлены, баланс не списан.</p>
+            <button type="button" class="primary-button" id="starsDemoDone">Готово</button>
+          </div>
+        `);
+        $("#starsDemoDone")?.addEventListener("click", closeModal);
         return;
       }
 
