@@ -1654,470 +1654,211 @@ if (languageButton) {
       return supplied;
     }
 
-    if (state.category === "stars") {
-      const match = String(productTitle(product)).match(/\b(\d{1,5})\b/);
-      if (match) return match[1];
-    }
-
+    const title = String(productTitle(product) || "");
+    const match = title.match(/\b([0-9][0-9\s]*)\s*(?:telegram\s*)?stars?\b/i);
+    if (match) return Number(match[1].replace(/\s/g, ""));
     return "";
   }
 
   function getProductVisual(product) {
-    const title = productTitle(product).toLowerCase();
-
-    if (state.category === "stars") return "🌟";
-    if (state.category === "premium") return "💎";
-
-    const giftVisuals = [
-      [/heart|сердц/, "❤️"],
-      [/teddy|мишка|медвед/, "🧸"],
-      [/rose|роза/, "🌹"],
-      [/cake|торт/, "🎂"],
-      [/bouquet|букет/, "💐"],
-      [/rocket|ракета/, "🚀"],
-      [/champagne|шампан/, "🍾"],
-      [/trophy|кубок/, "🏆"],
-      [/ring|кольцо/, "💍"],
-      [/diamond|алмаз|бриллиант/, "💎"],
-      [/gift|подарок/, "🎁"]
-    ];
-
-    return giftVisuals.find(([pattern]) => pattern.test(title))?.[1] || "🎁";
-  }
-
-  function getPremiumDuration(product) {
-    const title = productTitle(product);
-    const quantity = productQuantity(product);
-
-    const source = [
-      title,
-      quantity,
-      product.duration,
-      product.period,
-      product.type_label,
-      product.unit,
-      product.description
-    ].filter(Boolean).join(" ");
-
-    const monthMatch = source.match(/(\d+)\s*(?:мес(?:яц(?:ев|а)?)?|months?|mos?|oy)/i);
-    if (monthMatch) return `${monthMatch[1]} ${Number(monthMatch[1]) === 1 ? "месяц" : "месяцев"}`;
-
-    if (/(1\s*год|one\s*year|12[-\s]?месячн)/i.test(source)) return "12 месяцев";
-    if (/3\s*months?|3\s*мес/i.test(source)) return "3 месяца";
-
-    return quantity !== "" ? `${quantity}` : title;
-  }
-
-  function productDetailAnimationPath(product) {
-    if (state.category === "stars") return "/static/AnimatedSticker.tgs";
-
-    if (state.category === "premium") {
-      const duration = getPremiumDuration(product);
-      const match = String(duration).match(/(?:^|\D)(3|6|12)(?=\D|$)/);
-      if (!match) return "";
-      const premiumAnimations = {
-        "3": "/static/premium.tgs",
-        "6": "/static/premium2.tgs",
-        "12": "/static/premium3.tgs"
-      };
-      return premiumAnimations[match[1]] || "";
-    }
-
-    return state.category === "gifts" ? giftAnimationPath(product) : "";
+    const category = String(state.category || "").toLowerCase();
+    if (category === "stars") return "⭐";
+    if (category === "premium") return "💎";
+    const sku = String(product?.sku || "").toLowerCase();
+    const title = String(productTitle(product) || "").toLowerCase();
+    const value = `${sku} ${title}`;
+    if (/heart|серд|юрак/.test(value)) return "❤️";
+    if (/teddy|мишка|айиқ/.test(value)) return "🧸";
+    if (/rose|роза|гул/.test(value)) return "🌹";
+    if (/cake|торт/.test(value)) return "🎂";
+    if (/bouquet|букет/.test(value)) return "💐";
+    if (/rocket|ракета/.test(value)) return "🚀";
+    if (/champagne|шампан/.test(value)) return "🍾";
+    if (/trophy|кубок/.test(value)) return "🏆";
+    if (/ring|кольцо/.test(value)) return "💍";
+    if (/diamond|алмаз/.test(value)) return "💎";
+    return "🎁";
   }
 
   function giftAnimationPath(product) {
-    const title = productTitle(product).toLowerCase();
-    const entries = [
-      [/heart|сердц/, "gift_5170145012310081615.json"],
-      [/teddy|мишка|медвед/, "gift_5170233102089322756.json"],
-      [/^gift$|подарок/, "gift_5170250947678437525.json"],
-      [/rose|роза/, "gift_5168103777563050263.json"],
-      [/cake|торт/, "gift_5170144170496491616.json"],
-      [/bouquet|букет/, "gift_5170314324215857265.json"],
-      [/rocket|ракета/, "gift_5170564780938756245.json"],
-      [/trophy|кубок/, "gift_5168043875654172773.tgs"],
-      [/champagne|шампан|бутыл/, "gift_6028601630662853006.tgs"],
-      [/ring|кольцо/, "gift_5170690322832818290.json"],
-      [/diamond|алмаз|бриллиант/, "gift_5170521118301225164.json"]
-    ];
-    const match = entries.find(([pattern]) => pattern.test(title));
-    return match ? `/static/gifts/${match[1]}` : "";
+    const raw = String(product?.animation_path || product?.animation_url || "").trim();
+    return /^\/static\/gifts\/[A-Za-z0-9_.-]+\.(?:tgs|json)$/i.test(raw) ? raw : "";
   }
 
-  async function mountGiftAnimation(element) {
-    if (!window.lottie || !element || element.dataset.animationMounted === "1") return;
-    element.dataset.animationMounted = "1";
-    const path = element.dataset.giftAnimation || "";
-    try {
-      if (/\.tgs(?:$|\?)/i.test(path)) {
-        const response = await fetch(path, { cache: "force-cache" });
-        if (!response.ok) throw new Error(`TGS request failed: ${response.status}`);
-        const compressed = new Uint8Array(await response.arrayBuffer());
-        let jsonText;
-        if (window.pako?.ungzip) {
-          jsonText = window.pako.ungzip(compressed, { to: "string" });
-        } else {
-          throw new Error("TGS decompressor is unavailable");
-        }
-        const animationData = JSON.parse(jsonText);
-        window.lottie.loadAnimation({
-          container: element,
-          renderer: "svg",
-          loop: true,
-          autoplay: true,
-          animationData
-        });
-      } else {
-        window.lottie.loadAnimation({
-          container: element,
-          renderer: "svg",
-          loop: true,
-          autoplay: true,
-          path
-        });
+  function productDetailAnimationPath(product) {
+    return giftAnimationPath(product);
+  }
+
+  function renderCustomStarsCatalog(container) {
+    if (!container || state.category !== "stars") return;
+
+    const MIN_STARS = 50;
+    const MAX_STARS = 10000;
+    const CATALOG_ID = "customStarsCatalog";
+
+    const parseQuantity = value => {
+      if (value === null || value === undefined || typeof value === "boolean") return null;
+      const raw = String(value).trim();
+      if (!/^[0-9]+$/.test(raw)) return null;
+      const num = Number(raw);
+      return Number.isSafeInteger(num) && num >= MIN_STARS && num <= MAX_STARS ? num : null;
+    };
+
+    const readInputQuantity = inputEl => {
+      const { valueAsNumber, value } = inputEl;
+      if (Number.isInteger(valueAsNumber) && Number.isSafeInteger(valueAsNumber)) {
+        return valueAsNumber >= MIN_STARS && valueAsNumber <= MAX_STARS ? valueAsNumber : null;
       }
-    } catch (error) {
-      console.error("Gold Star gift animation:", error);
-      element.dataset.animationMounted = "0";
-    }
-  }
+      return parseQuantity(value);
+    };
 
-  function mountGiftAnimations(root = document) {
-    if (!window.lottie || !root) return;
-    root.querySelectorAll("[data-gift-animation]").forEach((element) => {
-      mountGiftAnimation(element);
+    const renderCheckoutModal = quantity => {
+      const product = (Array.isArray(state.products) ? state.products : [])
+        .find(item => productId(item) != null);
+      if (!product) {
+        toast(t("Каталог Stars временно недоступен. Обновите страницу."));
+        return;
+      }
+      // Reuse the normal product checkout. The exact custom quantity is sent
+      // to /paystars/verify and is validated again by the backend.
+      openProduct(product, String(quantity));
+    };
+
+    container.querySelector(`#${CATALOG_ID}`)?.remove();
+    container.insertAdjacentHTML("beforeend", `
+      <div class="custom-stars-catalog" id="${CATALOG_ID}">
+        <div class="custom-stars-title">${escapeHTML(t("Другое количество Stars"))}</div>
+        <label for="customStarsCatalogQuantity">${escapeHTML(t("Количество"))}</label>
+        <input id="customStarsCatalogQuantity" type="number" inputmode="numeric" min="${MIN_STARS}" max="${MAX_STARS}" step="1" autocomplete="off" placeholder="${escapeHTML(t("Например, 75"))}">
+        <p class="custom-stars-hint">${escapeHTML(t("От 50 до 10 000 Stars"))}</p>
+        <p class="custom-stars-selected" id="customStarsSelected" aria-live="polite"></p>
+        <button class="primary-button custom-stars-continue" id="customStarsCatalogContinue" type="button" disabled>${escapeHTML(t("Продолжить"))}</button>
+      </div>`);
+
+    const root = container.querySelector(`#${CATALOG_ID}`);
+    const input = root?.querySelector("#customStarsCatalogQuantity");
+    const preview = root?.querySelector("#customStarsSelected");
+    const continueButton = root?.querySelector("#customStarsCatalogContinue");
+    if (!input || !preview || !continueButton) return;
+
+    const syncState = () => {
+      const raw = String(input.value ?? "").trim();
+      const quantity = raw ? readInputQuantity(input) : null;
+      state.customStarsQty = quantity;
+      preview.textContent = !raw ? "" : quantity === null
+        ? t("Введите целое количество от 50 до 10 000 Stars")
+        : `${t("Выбрано")}: ${quantity.toLocaleString("ru-RU")} Stars`;
+      continueButton.disabled = quantity === null;
+    };
+
+    const savedQuantity = parseQuantity(state.customStarsQty);
+    input.value = savedQuantity !== null ? String(savedQuantity) : "";
+    input.addEventListener("input", syncState);
+    input.addEventListener("change", syncState);
+    continueButton.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const quantity = readInputQuantity(input);
+      if (quantity === null) {
+        toast(t("Укажите целое количество от 50 до 10 000 Stars."));
+        input.focus();
+        return;
+      }
+      state.customStarsQty = quantity;
+      renderCheckoutModal(quantity);
     });
+    syncState();
   }
 
   function renderProducts() {
     const container = $("#products");
     if (!container) return;
 
-    if (!state.products.length) {
-      container.innerHTML =
-        `<div class="empty-state">${escapeHTML(t("В этой категории пока нет товаров."))}</div>`;
-      return;
-    }
-
-    container.classList.toggle("products-category-gifts", state.category === "gifts");
-    container.classList.toggle("products-category-premium", state.category === "premium");
-    container.classList.toggle("products-category-stars", state.category === "stars");
-
-    const visibleProducts = state.category === "stars"
-      ? state.products.filter(product => {
-          const quantity = productQuantity(product);
-          const numeric = Number(String(quantity || productTitle(product)).replace(/[^0-9]/g, ""));
-          return numeric !== 300;
-        })
-      : state.products;
+    const visibleProducts = Array.isArray(state.products) ? state.products : [];
+    container.classList.remove("products-category-stars", "products-category-gifts", "products-category-premium");
+    container.classList.add(`products-category-${state.category}`);
 
     if (!visibleProducts.length) {
-      container.innerHTML =
-        `<div class="empty-state">${escapeHTML(t("В этой категории пока нет товаров."))}</div>`;
+      container.innerHTML = `<div class="empty-state">${escapeHTML(t("В этой категории пока нет товаров."))}</div>`;
       return;
     }
 
-    container.innerHTML = visibleProducts.map((product, index) => {
-      const title = t(productTitle(product));
+    const cards = visibleProducts.map((product, index) => {
+      const title = String(productTitle(product) || t("Товар"));
+      const rawPrice = Number(productPrice(product));
+      const price = Number.isFinite(rawPrice) && rawPrice > 0 ? `${money(rawPrice)} сум` : t("Цена уточняется");
       const quantity = productQuantity(product);
-      const price = productPrice(product);
-      const numericQuantity = Number(String(quantity || title).replace(/[^0-9]/g, ""));
-      const stars = state.category === "stars";
-      const gifts = state.category === "gifts";
-      const premium = state.category === "premium";
-      const popular = stars && numericQuantity === 250;
-
-      const premiumPeriod = [
-        title, quantity, product.duration, product.period,
-        product.type_label, product.unit, product.description
-      ].filter(Boolean).join(" ");
-
-      const premiumTwelveMonths = premium &&
-        /(?:12\s*(?:мес(?:яц(?:ев|а)?)?|months?|mos?|oy)|12[-\s]?месячн|1\s*год|one\s*year)/i.test(premiumPeriod);
-
-      const priceHTML = price == null
-        ? escapeHTML(t("Цена уточняется"))
-        : `${money(price)} ${escapeHTML(t("сум"))}`;
-
-      if (stars) {
-        return `
-          <button class="product-card stars-product-row" type="button" data-product-index="${index}">
-            <span class="stars-product-icon" aria-hidden="true">⭐</span>
-            <span class="stars-product-info">
-<span class="stars-product-quantity">
-                ${escapeHTML(quantity || title)} Stars
-                ${popular ? '<span class="product-popular-label">ПОПУЛЯРНОЕ</span>' : ""}
-              </span>
-            </span>
-            <span class="stars-product-price">${priceHTML}</span>
-          </button>
-        `;
-      }
-
-      if (gifts) {
-        const visual = getProductVisual(product);
-        return `
-          <button class="product-card gift-product-card" type="button" data-product-index="${index}">
-            <span class="gift-product-art" aria-hidden="true" ${giftAnimationPath(product) ? `data-gift-animation="${giftAnimationPath(product)}"` : ""}>${giftAnimationPath(product) ? "" : visual}</span>
-            <span class="gift-product-name">${escapeHTML(title)}</span>
-            <span class="gift-product-price">${priceHTML}</span>
-          </button>
-        `;
-      }
-
       const visual = getProductVisual(product);
-      const duration = getPremiumDuration(product);
+      const image = String(product?.image_url || product?.image || product?.photo_url || product?.sticker_url || "").trim();
+      const imageMarkup = /^https?:\/\//i.test(image)
+        ? `<img src="${escapeHTML(image)}" alt="" loading="lazy" style="width:38px;height:38px;object-fit:contain">`
+        : escapeHTML(visual);
+      const popular = Boolean(product?.popular || product?.is_popular || product?.featured);
 
-      return `
-        <button class="product-card premium-product-row" type="button" data-product-index="${index}">
-          <span class="premium-product-icon" aria-hidden="true">${visual}</span>
-          <span class="premium-product-info">
-            <span class="premium-product-name">
-              ${escapeHTML(title)}
-              ${premiumTwelveMonths ? '<span class="premium-best-label">ВЫГОДНЕЕ ВСЕГО</span>' : ""}
-            </span>
-            <span class="premium-product-duration">${escapeHTML(duration)}</span>
-          </span>
-          <span class="premium-product-price">${priceHTML}</span>
-        </button>
-      `;
+      if (state.category === "stars") {
+        return `<button type="button" class="product-card stars-product-row" data-product-index="${index}">
+          <span class="stars-product-icon" aria-hidden="true">${imageMarkup}</span>
+          <span class="stars-product-info"><span class="stars-product-quantity">${escapeHTML(String(quantity || title))}${popular ? `<span class="product-popular-label">${escapeHTML(t("Популярное"))}</span>` : ""}</span></span>
+          <span class="stars-product-price">${escapeHTML(price)}</span>
+        </button>`;
+      }
+
+      if (state.category === "premium") {
+        const duration = title.match(/\b(3|6|12)\s*(?:месяц|month)/i)?.[0] || title;
+        return `<button type="button" class="product-card premium-product-row" data-product-index="${index}">
+          <span class="premium-product-icon" aria-hidden="true">${escapeHTML(visual)}</span>
+          <span class="premium-product-info"><span class="premium-product-name">${escapeHTML(title)}${popular ? `<span class="premium-best-label">${escapeHTML(t("Выгодно"))}</span>` : ""}</span><span class="premium-product-duration">${escapeHTML(duration)}</span></span>
+          <span class="premium-product-price">${escapeHTML(price)}</span>
+        </button>`;
+      }
+
+      return `<button type="button" class="product-card gift-product-card" data-product-index="${index}">
+        <span class="gift-product-art" aria-hidden="true">${imageMarkup}</span>
+        <span class="gift-product-name">${escapeHTML(title)}</span>
+        <span class="gift-product-price">${escapeHTML(price)}</span>
+      </button>`;
     }).join("");
 
-    if (state.category === "stars") {
-      const MIN_STARS = 50;
-      const MAX_STARS = 10000;
-
-      const existing = container.querySelector("#customStarsCatalog");
-      if (existing) existing.remove();
-
-      const customStarsHTML = `
-        <div class="custom-stars-catalog" id="customStarsCatalog">
-          <div class="custom-stars-title">
-            ${escapeHTML(t("Другое количество Stars"))}
-          </div>
-
-          <label for="customStarsCatalogQuantity">
-            ${escapeHTML(t("Количество"))}
-          </label>
-
-          <input
-            id="customStarsCatalogQuantity"
-            type="number"
-            inputmode="numeric"
-            min="${MIN_STARS}"
-            max="${MAX_STARS}"
-            step="1"
-            autocomplete="off"
-            placeholder="${escapeHTML(t("Например, 75"))}"
-          >
-
-          <p class="custom-stars-hint">
-            ${escapeHTML(t("От 50 до 10 000 Stars"))}
-          </p>
-
-          <p
-            class="custom-stars-selected"
-            id="customStarsSelected"
-            aria-live="polite"
-          ></p>
-
-          <button
-            class="primary-button custom-stars-continue"
-            id="customStarsCatalogContinue"
-            type="button"
-            disabled
-          >
-            ${escapeHTML(t("Продолжить"))}
-          </button>
-        </div>
-      `;
-
-      container.insertAdjacentHTML("beforeend", customStarsHTML);
-
-      const input = $("#customStarsCatalogQuantity", container);
-      const preview = $("#customStarsSelected", container);
-      const continueButton = $("#customStarsCatalogContinue", container);
-
-      if (!input || !preview || !continueButton) return;
-
-      function parseCustomStarsQuantity(value) {
-        if (value === null || value === undefined || typeof value === "boolean") {
-          return null;
-        }
-
-        const raw = String(value).trim();
-        if (!/^[0-9]+$/.test(raw)) return null;
-
-        const quantity = Number(raw);
-        if (!Number.isSafeInteger(quantity)) return null;
-        if (quantity < MIN_STARS || quantity > MAX_STARS) return null;
-
-        return quantity;
-      }
-
-      function readCustomStarsQuantity() {
-        // On mobile WebViews, prefer the browser's parsed numeric value.
-        // Fall back to the raw text for browsers with incomplete valueAsNumber support.
-        const numericValue = input.valueAsNumber;
-        if (Number.isFinite(numericValue) && Number.isSafeInteger(numericValue)) {
-          return numericValue >= MIN_STARS && numericValue <= MAX_STARS
-            ? numericValue
-            : null;
-        }
-        return parseCustomStarsQuantity(input.value);
-      }
-
-      const savedQuantity = parseCustomStarsQuantity(state.customStarsQty);
-      input.value = savedQuantity !== null ? String(savedQuantity) : "";
-
-      function updateCustomStarsPreview() {
-        const raw = String(input.value ?? "").trim();
-
-        if (!raw) {
-          state.customStarsQty = null;
-          preview.textContent = "";
-          continueButton.disabled = true;
-          return;
-        }
-
-        const quantity = readCustomStarsQuantity();
-
-        if (quantity === null) {
-          state.customStarsQty = null;
-          preview.textContent = t("Введите целое количество от 50 до 10 000 Stars");
-          continueButton.disabled = true;
-          return;
-        }
-
-        state.customStarsQty = quantity;
-        preview.textContent = `Выбрано: ${quantity.toLocaleString("ru-RU")} Stars`;
-        continueButton.disabled = false;
-      }
-
-      input.addEventListener("input", updateCustomStarsPreview);
-      input.addEventListener("change", updateCustomStarsPreview);
-
-      continueButton.addEventListener("click", event => {
-        event.preventDefault();
-        event.stopPropagation();
-
-        const quantity = readCustomStarsQuantity();
-
-        if (quantity === null) {
-          toast(t("Укажите целое количество от 50 до 10 000 Stars."));
-          input.focus();
-          return;
-        }
-
-        state.customStarsQty = quantity;
-
-        // UI-only checkout preview: no order is submitted and no balance/payment is touched.
-        const estimatedTotal = quantity * 229;
-        openModal(t("Оформление заказа"), `
-          <div class="custom-stars-checkout">
-            <div class="custom-stars-checkout-summary">
-              <span>⭐</span>
-              <div>
-                <strong>${quantity.toLocaleString("ru-RU")} Telegram Stars</strong>
-                <small>Выбранное количество</small>
-              </div>
-            </div>
-            <div class="custom-stars-checkout-total">
-              <span>Стоимость</span>
-              <strong>${money(estimatedTotal)} ${escapeHTML(t("сум"))}</strong>
-            </div>
-            <label class="custom-stars-checkout-label" for="customStarsRecipient">Кому отправить?</label>
-            <input id="customStarsRecipient" class="custom-stars-checkout-input" type="text" inputmode="text" autocomplete="off" maxlength="64" placeholder="@username">
-            <button type="button" class="primary-button" id="customStarsCheckoutContinue">Продолжить</button>
-          </div>
-        `);
-        const recipientField = $("#customStarsRecipient");
-        $("#customStarsCheckoutContinue")?.addEventListener("click", () => {
-          const recipient = String(recipientField?.value || "").trim().replace(/^@/, "");
-          if (!/^[A-Za-z0-9_]{5,32}$/.test(recipient)) {
-            toast("Введите корректный username (от 5 до 32 символов).");
-            recipientField?.focus();
-            return;
-          }
-          openModal("Заказ оформлен · демо", `
-            <div class="purchase-success">
-              <div class="purchase-success-visual">⭐</div>
-              <h4>Заказ оформлен</h4>
-              <div class="purchase-receipt">
-                <p>Номер заказа: <b>DEMO-${quantity}</b></p>
-                <p>Товар: <b>${quantity.toLocaleString("ru-RU")} Telegram Stars</b></p>
-                <p>Получатель: <b>@${escapeHTML(recipient)}</b></p>
-                <p>Стоимость: <b>${money(estimatedTotal)} сум</b></p>
-                <p>Статус: <b>Демонстрация</b></p>
-              </div>
-              <p class="purchase-note">Это демонстрационный результат интерфейса. Реальный заказ не создан, Stars не отправлены, баланс не списан.</p>
-              <button type="button" class="primary-button" id="customStarsDemoDone">Готово</button>
-            </div>
-          `);
-          $("#customStarsDemoDone")?.addEventListener("click", closeModal);
-        });
-        recipientField?.focus();
-      });
-
-      updateCustomStarsPreview();
-    }
-
+    container.innerHTML = cards;
+    if (state.category === "stars") renderCustomStarsCatalog(container);
     $$(".product-card", container).forEach(button => {
       button.addEventListener("click", () => {
         const product = visibleProducts[Number(button.dataset.productIndex)];
         if (product) openProduct(product);
       });
     });
-    mountGiftAnimations(container);
   }
 
   async function loadProducts() {
     const container = $("#products");
     const requestId = ++state.productsRequest;
-    const category = state.category;
-    const cacheKey = "gold_star_products_v1:" + category;
-    let hasCachedProducts = false;
 
-    // Show the last successful catalogue immediately while refreshing in background.
-    try {
-      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
-      if (Array.isArray(cached?.items) && cached.items.length) {
-        state.products = cached.items;
-        renderProducts();
-        hasCachedProducts = true;
-      }
-    } catch (_) {}
-
-    if (container && !hasCachedProducts) {
+    if (container) {
       container.innerHTML =
         `<div class="loading">${escapeHTML(t("Загрузка товаров..."))}</div>`;
     }
 
     try {
-      const data = await api("/products?category=" + encodeURIComponent(category));
+      const query = "?category=" + encodeURIComponent(state.category);
+      const data = await api("/products" + query, { cache: "no-store" });
 
-      if (requestId !== state.productsRequest || category !== state.category) return;
+      if (requestId !== state.productsRequest) return;
 
       state.products = Array.isArray(data)
         ? data
         : data.items || data.products || [];
 
-      try {
-        localStorage.setItem(cacheKey, JSON.stringify({ items: state.products, savedAt: Date.now() }));
-      } catch (_) {}
-
       renderProducts();
+
     } catch (error) {
       if (requestId !== state.productsRequest) return;
 
-      if (container && !hasCachedProducts) {
+      if (container) {
         container.innerHTML =
           `<div class="empty-state">${escapeHTML(error.message)}</div>`;
       }
 
       if (error.subscription) showSubscriptionNotice();
-      else if (!hasCachedProducts) toast("Не удалось загрузить каталог. Попробуйте ещё раз.");
     }
   }
 
@@ -2226,7 +1967,7 @@ function getTelegramRecipient() {
           ${bonusToUse > 0 ? `<p>Оплата бонусами: <b>${money(bonusToUse)} сум</b></p>` : ""}
           <p>С основного баланса: <b>${money(mainBalanceRequired)} сум</b></p>
           <p>Статус Premium: <b>${checked.premium_active ? "активен" : "не активен"}</b></p>
-          <p>Ваш баланс: <b>${money(balance)} сум</b></p>
+<p>Ваш баланс: <b>${money(balance)} сум</b></p>
           ${balance < mainBalanceRequired ? `<p style="color:#ff8b8b">Не хватает: <b>${money(mainBalanceRequired-balance)} сум</b></p>` : ""}
         </div>
         ${balance < mainBalanceRequired ? `<button class="primary-button" id="paystarsTopup" type="button">Пополнить баланс</button>` : `<button class="primary-button" id="paystarsConfirm" type="button">Подтвердить и купить</button>`}
@@ -2273,13 +2014,47 @@ confirmButton.textContent = "Отправляем заказ...";
                 <p>С основного баланса: <b>${money(Number(paymentInfo.balance_used_uzs ?? result.balance_used_uzs ?? price))} сум</b></p>
                 <p>Оплачено бонусами: <b>${money(Number(paymentInfo.bonus_used_uzs ?? result.bonus_used_uzs ?? 0))} сум</b></p>
                 <p>Номер заказа: <b>${escapeHTML(localOrderId ?? "—")}</b></p>
-                <p>Статус: <b>${escapeHTML(label)}</b></p>
-                ${result.txid ? `<p>TxID: <b style="overflow-wrap:anywhere">${escapeHTML(result.txid)}</b></p>` : ""}
+                <p>Статус: <b id="paystarsStatusLabel">${escapeHTML(label)}</b></p>
+                <p id="paystarsTxidRow" ${result.txid ? "" : "class=\"hidden\""}>TxID: <b id="paystarsTxid" style="overflow-wrap:anywhere">${escapeHTML(result.txid || "")}</b></p>
               </div>
-              <p class="purchase-status">Спасибо за покупку в Gold Star!</p>
+              <p class="purchase-status">${status === "delivered" || status === "completed" ? "Stars доставлены получателю." : status === "failed" || status === "refunded" ? "Заказ не выполнен. Возврат средств обработан." : "Заказ принят. Проверяйте статус ниже."}</p>
+              ${status === "processing" || status === "pending" ? `<button class="secondary-button" id="paystarsRefresh" type="button">Проверить статус</button>` : ""}
               <button class="primary-button" id="paystarsDone" type="button">Готово</button>
             </div>
           `);
+          $("#paystarsRefresh")?.addEventListener("click", async event => {
+            const refreshButton = event.currentTarget;
+            refreshButton.disabled = true;
+            refreshButton.textContent = "Проверяем...";
+            try {
+              const latest = await api(`/paystars/orders/${encodeURIComponent(localOrderId)}/sync`);
+              const latestStatus = String(latest.status || "processing").toLowerCase();
+              const latestLabel = latestStatus === "delivered" || latestStatus === "completed"
+                ? "Доставлен"
+                : latestStatus === "failed" || latestStatus === "refunded"
+                  ? "Не выполнен — средства возвращены"
+                  : "В процессе обработки";
+              const statusNode = $("#paystarsStatusLabel");
+              if (statusNode) statusNode.textContent = latestLabel;
+              if (latest.txid) {
+                const txidRow = $("#paystarsTxidRow");
+                const txidNode = $("#paystarsTxid");
+                if (txidNode) txidNode.textContent = latest.txid;
+                txidRow?.classList.remove("hidden");
+              }
+              if (["delivered", "completed", "failed", "refunded"].includes(latestStatus)) {
+                refreshButton.remove();
+                await loadProfile().catch(() => {});
+              } else {
+                refreshButton.disabled = false;
+                refreshButton.textContent = "Проверить ещё раз";
+              }
+            } catch (refreshError) {
+              refreshButton.disabled = false;
+              refreshButton.textContent = "Повторить проверку";
+              toast(refreshError.message || "Не удалось обновить статус.");
+            }
+          });
           $("#paystarsDone")?.addEventListener("click", closeModal);
         } catch (error) {
           toast(error.message);
@@ -2300,17 +2075,11 @@ confirmButton.textContent = "Отправляем заказ...";
   }
 function openProduct(product, initialCustomQuantity = "") {
     const id = productId(product);
-    const customStarsQuantity = state.category === "stars" ? Number(initialCustomQuantity) : 0;
-    const hasCustomStarsQuantity = Number.isInteger(customStarsQuantity) && customStarsQuantity >= 50 && customStarsQuantity <= 10000;
-    const title = hasCustomStarsQuantity
-      ? `${customStarsQuantity.toLocaleString("ru-RU")} Telegram Stars`
-      : productTitle(product);
+    const title = productTitle(product);
 
-    const isPayStars = ["stars", "premium"].includes(state.category);
+  const isPayStars = ["stars", "premium"].includes(state.category);
     const price = Number(productPrice(product));
-    const catalogDisplayPrice = hasCustomStarsQuantity
-      ? customStarsQuantity * 229
-      : (productPrice(product) != null && Number.isFinite(price) && price > 0 ? price : null);
+    const catalogDisplayPrice = productPrice(product) != null && Number.isFinite(price) && price > 0 ? price : null;
     const unitPrice = isPayStars ? null : (Number.isFinite(price) ? price : null);
     const visual = getProductVisual(product);
     const initialBalance = getBalance(state.profile || {});
@@ -2339,6 +2108,7 @@ const animationPath = productDetailAnimationPath(product);
         </div>
 
         <div class="purchase-product-name">${escapeHTML(title)}</div>
+        ${state.category === "stars" && initialCustomQuantity ? `<div class="custom-stars-selected" aria-live="polite">Выбрано: ${escapeHTML(Number(initialCustomQuantity).toLocaleString("ru-RU"))} Stars</div>` : ""}
         <label for="orderRecipient">Кому отправить?</label>
         <div class="recipient-input-row">
           <div class="recipient-input-shell">
@@ -2370,7 +2140,7 @@ const animationPath = productDetailAnimationPath(product);
         <div class="purchase-summary-row">
           <span id="purchasePriceLabel">Цена</span>
           <strong id="purchaseTotal">
-            ${catalogDisplayPrice == null && unitPrice == null ? "Цена уточняется" : money(catalogDisplayPrice ?? unitPrice) + " сум"}
+            ${unitPrice == null ? "Цена уточняется" : money(unitPrice) + " сум"}
           </strong>
         </div>
 
@@ -2390,12 +2160,11 @@ const animationPath = productDetailAnimationPath(product);
         </button>
 
         <p class="purchase-note">
-          Демонстрационный просмотр оформления. Реальные списания, пополнение и отправка Stars отключены.
+          Оплата будет выполнена с основного баланса после проверки заказа сервером.
         </p>
 
               </div>
     `);
-    mountGiftAnimations($("#modalContent") || document);
 
     const recipientInput = $("#orderRecipient");
     const buyButton = $("#confirmOrder");
@@ -2418,8 +2187,8 @@ const animationPath = productDetailAnimationPath(product);
       if (totalEl) {
         if (state.category === "stars" && catalogDisplayPrice != null && !initialCustomQuantity) {
           totalEl.textContent = money(catalogDisplayPrice) + " сум";
-        } else if (state.category === "stars" && hasCustomStarsQuantity) {
-          totalEl.textContent = money(catalogDisplayPrice) + " сум";
+        } else if (state.category === "stars" && initialCustomQuantity) {
+          totalEl.textContent = "Цена уточняется";
         } else {
           totalEl.textContent = isPayStars
             ? "Цена после проверки"
@@ -2628,34 +2397,6 @@ const animationPath = productDetailAnimationPath(product);
         return;
       }
 
-      if (state.category === "stars") {
-        const quantity = hasCustomStarsQuantity ? customStarsQuantity : Number(product.stars || product.quantity || 0);
-        const demoPrice = hasCustomStarsQuantity ? catalogDisplayPrice : catalogDisplayPrice;
-        const cleanRecipient = recipient.replace(/^@/, "");
-        if (!/^[A-Za-z0-9_]{5,32}$/.test(cleanRecipient)) {
-          toast("Введите корректный username (от 5 до 32 символов).");
-          recipientInput?.focus();
-          return;
-        }
-        openModal("Заказ оформлен · демо", `
-          <div class="purchase-success">
-            <div class="purchase-success-visual">${visual}</div>
-            <h4>Заказ оформлен</h4>
-            <div class="purchase-receipt">
-              <p>Номер заказа: <b>DEMO-${escapeHTML(String(id))}</b></p>
-              <p>Товар: <b>${escapeHTML(title)}</b></p>
-              <p>Получатель: <b>@${escapeHTML(cleanRecipient)}</b></p>
-              <p>Стоимость: <b>${demoPrice == null ? "Уточняется" : money(demoPrice) + " сум"}</b></p>
-              <p>Статус: <b>Демонстрация</b></p>
-            </div>
-            <p class="purchase-note">Это демонстрационный результат интерфейса. Реальный заказ не создан, Stars не отправлены, баланс не списан.</p>
-            <button type="button" class="primary-button" id="starsDemoDone">Готово</button>
-          </div>
-        `);
-        $("#starsDemoDone")?.addEventListener("click", closeModal);
-        return;
-      }
-
       if (isPayStars) {
         const customQuantity = String(initialCustomQuantity || "").trim();
         if (state.category === "stars" && customQuantity) {
@@ -2850,7 +2591,6 @@ if (orderId != null) {
           </div>
         `);
 
-        mountGiftAnimations(document);
         $("#purchaseDone")?.addEventListener("click", closeModal);
 
       } catch (error) {
@@ -4450,59 +4190,56 @@ function bindEvents() {
     if (title) title.textContent = t(CATEGORY_TITLES.stars);
 
     const detailsButton = $("#detailsButton");
-    if (detailsButton) detailsButton.textContent = t(CATEGORY_INFO.stars.title);
-
-    // Show the shop immediately. Network requests must never block the first paint.
-    showPage("shopSection");
-    document.documentElement.classList.add("app-ready");
-    updateWeekCountdown();
-    if (!weekCountdownInterval) {
-      weekCountdownInterval = setInterval(updateWeekCountdown, 1000);
+    if (detailsButton) {
+      detailsButton.textContent = t(CATEGORY_INFO.stars.title);
     }
 
-    const cacheKey = "gold_star_products_v1:" + state.category;
-    let hasCachedProducts = false;
     try {
-      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
-      if (Array.isArray(cached?.items) && cached.items.length) {
-        state.products = cached.items;
-        renderProducts();
-        hasCachedProducts = true;
-      }
-    } catch (_) {}
-
-    // Load independent resources in parallel, without awaiting them in boot().
-    api("/public-config")
-      .then(config => {
-        const botUsername = String(config?.bot_username || "").trim().replace(/^@/, "");
-        if (botUsername) window.GOLD_STAR_BOT_USERNAME = botUsername;
-      })
-      .catch(error => console.warn("Не удалось загрузить публичные настройки Gold Star:", error));
-
-    loadProfile().catch(error => console.warn("Не удалось загрузить профиль Gold Star:", error));
-
-    const requestCategory = state.category;
-    api("/products?category=" + encodeURIComponent(requestCategory))
-      .then(products => {
-        if (requestCategory !== state.category) return;
-        state.products = Array.isArray(products) ? products : (products?.items || products?.products || []);
-        try {
-          localStorage.setItem(cacheKey, JSON.stringify({ items: state.products, savedAt: Date.now() }));
-        } catch (_) {}
-        renderProducts();
-      })
-      .catch(error => {
-        console.warn("Не удалось загрузить каталог Gold Star:", error);
-        if (!hasCachedProducts) {
-          const productsContainer = $("#products");
-          if (productsContainer) {
-            productsContainer.innerHTML =
-              `<div class="empty-state">${escapeHTML(t("Не удалось загрузить товары. Проверьте подключение и попробуйте обновить страницу."))}</div>`;
-          }
-        }
-        if (error.subscription) showSubscriptionNotice();
-        else if (!hasCachedProducts) toast("Не удалось подключиться к Gold Star API.");
+      const publicConfigPromise = api("/public-config").catch(error => {
+        console.warn("Не удалось загрузить публичные настройки Gold Star:", error);
+        return null;
       });
+      const profilePromise = loadProfile();
+      const productsPromise = api("/products?category=" + encodeURIComponent(state.category));
+      const [publicConfig, profileResult, productsResult] = await Promise.all([
+        publicConfigPromise, profilePromise, productsPromise
+      ]);
+      const botUsername = String(publicConfig?.bot_username || "").trim().replace(/^@/, "");
+      if (botUsername) window.GOLD_STAR_BOT_USERNAME = botUsername;
+      state.products = Array.isArray(productsResult) ? productsResult : (productsResult.items || productsResult.products || []);
+      renderProducts();
+      showPage("shopSection");
+      updateWeekCountdown();
+      if (!weekCountdownInterval) weekCountdownInterval = setInterval(updateWeekCountdown, 1000);
+      document.documentElement.classList.add("app-ready");
+    } catch (error) {
+      console.warn("Не удалось загрузить публичные настройки Gold Star:", error);
+    }
+
+    try {
+      const serverLanguage = state.profile?.language_code;
+      if (LANGUAGES[serverLanguage] && serverLanguage !== state.language) {
+        state.language = serverLanguage;
+        try { localStorage.setItem("gold_star_language", serverLanguage); } catch (_) {}
+        translateStaticDOM();
+        renderProducts();
+      }
+
+    } catch (error) {
+      if (error.subscription) {
+        showSubscriptionNotice();
+
+      } else {
+        const products = $("#products");
+
+        if (products) {
+          products.innerHTML =
+            `<div class="empty-state">${escapeHTML(error.message)}</div>`;
+        }
+
+        toast("Не удалось подключиться к Gold Star API.");
+      }
+    }
   }
 
   boot();
