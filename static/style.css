@@ -3671,28 +3671,3 @@ font-size: 29px;
 .support-amount-input:focus{border-color:#a86cff;box-shadow:0 0 0 3px rgba(155,85,255,.12)}
 .support-amount-input::placeholder{color:#786b88}
 @media(hover:hover){.support-primary-button:hover{filter:brightness(1.07)}.support-secondary-button:hover,.support-option:hover{border-color:rgba(193,138,255,.32)}}
-
-
-/* Stars checkout preview: reference layout and gold action buttons. */
-.purchase-sheet[data-product-category="stars"] .purchase-topup-button {
-  border: 1px solid rgba(255, 220, 130, .8);
-  color: #3a2100;
-  background: linear-gradient(110deg, #ffd45b, #f5a900);
-  box-shadow: 0 5px 18px rgba(255, 184, 46, .16);
-}
-.purchase-sheet[data-product-category="stars"] .purchase-visual {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 245px;
-  margin: 10px 0 14px;
-}
-.purchase-sheet[data-product-category="stars"] .purchase-visual img {
-  display: block;
-  width: min(100%, 280px);
-  max-height: 280px;
-  object-fit: contain;
-}
-.purchase-sheet[data-product-category="stars"] .purchase-product-name {
-  margin-bottom: 6px;
-}
