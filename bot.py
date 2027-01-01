@@ -4158,11 +4158,31 @@ def index():
 
 @app.get("/health")
 def health():
-    # Liveness only: database readiness is enforced for application routes.
+    # Keep this endpoint useful as a liveness check, but verify readiness
+    # against the shared database as well. The threading.Event is process-local
+    # and can be unset in a worker even after another startup worker completed.
+    ready = _database_ready.is_set()
+
+    if not ready:
+        try:
+            # These tables are created by _initialize_database() after db.init_db().
+            # A successful query confirms that the application schema is available.
+            db.fetchone("SELECT COUNT(*) AS total FROM support_requests")
+            db.fetchone("SELECT COUNT(*) AS total FROM user_preferences")
+            _database_ready.set()
+            ready = True
+            logger.info(
+                "Database readiness restored from verified application schema"
+            )
+        except Exception:
+            logger.exception(
+                "Health check: application database schema is not ready"
+            )
+
     return jsonify({
         "ok": True,
         "service": "Gold Star",
-        "database_ready": _database_ready.is_set(),
+        "database_ready": ready,
     }), 200
 
 
