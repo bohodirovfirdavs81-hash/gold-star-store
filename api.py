@@ -478,7 +478,7 @@ def paystars_verify():
     data = _body()
     user_id = _user_id()
     try:
-        if not getattr(config, "PAYSTARS_PURCHASES_ENABLED", False):
+        if not getattr(config, "PAYSTARS_PURCHASES_ENABLED", True):
             return error("PayStars отключён. Покупки временно недоступны.", 503)
         if not getattr(config, "PAYSTARS_API_KEY", ""):
             return error("PayStars пока не настроен на сервере", 503)
