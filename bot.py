@@ -224,11 +224,22 @@ def _initialize_database() -> None:
 def _require_database_ready():
     if request.path == "/health" or request.path.startswith("/static/"):
         return None
+
+    # Gunicorn workers have separate in-process readiness Events. A worker
+    # that did not run the startup thread can still verify the shared schema.
     if not _database_ready.is_set():
-        return jsonify({
-            "ok": False,
-            "error": "Service is starting; database is not ready yet",
-        }), 503
+        try:
+            db.fetchone("SELECT COUNT(*) AS total FROM support_requests")
+            db.fetchone("SELECT COUNT(*) AS total FROM user_preferences")
+            _database_ready.set()
+            logger.info("Database readiness restored for this Gunicorn worker")
+        except Exception as exc:
+            logger.warning("Database is not ready for this worker: %s", exc)
+            return jsonify({
+                "ok": False,
+                "error": "Service is starting; database is not ready yet",
+            }), 503
+
     return None
 
 
