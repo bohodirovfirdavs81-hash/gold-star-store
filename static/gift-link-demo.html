@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0713">
+<title>Gold Star — демо подарка по ссылке</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0713;--panel:#171020;--panel2:#21152f;--gold:#f4c65e;--muted:#aa9dbd;--line:rgba(190,139,255,.18)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px 14px;background:radial-gradient(ellipse at 50% -10%,#45205f 0,transparent 50%),var(--bg);color:#fff;font:14px Manrope,system-ui,sans-serif}.wrap{max-width:480px;margin:auto}.brand{display:flex;align-items:center;gap:10px;margin:5px 0 22px}.star{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#fff0b7,#e5ad45);color:#25172c;font-size:23px}.brand strong{font-size:19px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1px;margin-top:3px}.card{padding:19px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#241831,#15101f);box-shadow:0 14px 40px #0005}.eyebrow{font-size:10px;letter-spacing:1.2px;color:#c7a6eb;font-weight:800}.gift{margin:18px 0;padding:18px;text-align:center;border:1px solid #f4c65e35;border-radius:16px;background:radial-gradient(ellipse at 50% 0,#8b5a2633,transparent 70%),#100c19}.gift .emoji{font-size:55px}.gift h1{font-size:21px;margin:8px 0 5px}.muted{color:var(--muted);line-height:1.55}.status{display:flex;align-items:center;gap:9px;margin:14px 0;padding:12px;border-radius:12px;background:#ffffff09}.dot{width:9px;height:9px;border-radius:50%;background:#e7b84e;box-shadow:0 0 12px #e7b84e}.status.done .dot{background:#4bd58b;box-shadow:0 0 12px #4bd58b}.status.found .dot{background:#6db7ff;box-shadow:0 0 12px #6db7ff}.status strong{display:block;font-size:12px}.status small{display:block;color:var(--muted);margin-top:3px}.btn{width:100%;padding:13px;margin-top:9px;border:0;border-radius:12px;background:linear-gradient(110deg,#ffe49a,#efbd4e 55%,#d99b31);color:#25172b;font-weight:800;font-size:13px;cursor:pointer}.btn.secondary{background:#ffffff0b;color:#eee;border:1px solid var(--line)}.note{font-size:11px;color:#9e90af;line-height:1.55;margin-top:15px}.log{font:11px ui-monospace,monospace;white-space:pre-wrap;color:#cdb9e4;background:#0d0914;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:13px;min-height:48px}button:disabled{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body><main class="wrap">
+<header class="brand"><div class="star">★</div><div><strong>Gold Star</strong><small>ДЕМО ПОДАРКА ПО ССЫЛКЕ</small></div></header>
+<section class="card">
+<div class="eyebrow">ПРИГЛАШЕНИЕ ДЛЯ ПОЛУЧАТЕЛЯ</div>
+<div class="gift"><div class="emoji" aria-hidden="true">🎁</div><h1>Подарок для друга</h1><div class="muted">Демонстрационная карточка подарка</div></div>
+<div class="status" id="status"><span class="dot"></span><div><strong id="statusTitle">Ожидает получателя</strong><small id="statusText">Ссылка создана. Получатель ещё не активировал её.</small></div></div>
+<button class="btn" id="activate">Смоделировать открытие ссылки другом</button>
+<button class="btn secondary" id="reset">Сбросить демонстрацию</button>
+<div class="log" id="log" aria-live="polite">DEMO: реальная ссылка и отправка подарка не выполняются.</div>
+<p class="note">Это изолированный макет: он не подключается к Telegram API, базе данных, кошельку или платёжным системам. Никакие средства не списываются, реальные подарки не отправляются.</p>
+</section></main>
+<script>
+(() => {
+  const status=document.getElementById("status");
+  const title=document.getElementById("statusTitle");
+  const detail=document.getElementById("statusText");
+  const activate=document.getElementById("activate");
+  const log=document.getElementById("log");
+  let state="pending";
+  activate.addEventListener("click",()=>{
+    if(state!=="pending") return;
+    state="found";
+    status.className="status found";
+    title.textContent="Получатель найден";
+    detail.textContent="Демо: получатель открыл приглашение; Telegram ID условно определён.";
+    log.textContent="DEMO EVENT: recipient_link_opened\nDEMO USER: simulated_telegram_id\nREAL DELIVERY: not performed";
+    activate.disabled=true;
+  });
+  document.getElementById("reset").addEventListener("click",()=>{
+    state="pending";
+    status.className="status";
+    title.textContent="Ожидает получателя";
+    detail.textContent="Ссылка создана. Получатель ещё не активировал её.";
+    log.textContent="DEMO: реальная ссылка и отправка подарка не выполняются.";
+    activate.disabled=false;
+  });
+})();
+</script></body></html>
