@@ -2144,7 +2144,7 @@ function renderConfirmedRecipientCard({ name, username }) {
       <div class="recipient-meta">
         <div class="recipient-name">${escapeHTML(name || "Пользователь")}</div>
         <div class="recipient-handle">@${escapeHTML(cleanUser)}</div>
-        <span class="recipient-badge">Профиль найден в Gold Star</span>
+        <span class="recipient-badge">Пользователь подтверждён</span>
       </div>
     </div>
   `;
