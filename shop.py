@@ -754,8 +754,7 @@ def create_wallet_order(
 
     if fulfillment_mode != "manual" and fulfillment_mode in getattr(config, "FRAGMENT_AUTO_MODES", ("fragment",)):
         enqueue_fragment_order(order_dict)
-
-    return order_dict
+return order_dict
 
 
 def create_paystars_wallet_order(
@@ -844,7 +843,11 @@ def create_paystars_wallet_order(
         cursor = _insert(conn, "wallet_orders", {
             "user_id": uid,
             "product_id": pid,
-            "product_title": product["title"],
+            "product_title": (
+                f"{int(verification['quantity'])} Telegram Stars"
+                if kind == "stars" and verification["quantity"]
+                else product["title"]
+            ),
             "qty": 1,
             "recipient": recipient,
             "unit_price_uzs": price,
