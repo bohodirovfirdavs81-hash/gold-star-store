@@ -5372,6 +5372,7 @@ body { font-size: 13px; }
       async function readTgs(path) {
         const response = await fetch(path, { cache: "force-cache" });
         if (!response.ok) throw new Error(`Не удалось загрузить ${path}: ${response.status}`);
+        if (/\\.json(?:$|\\?)/i.test(path)) return response.json();
         const bytes = new Uint8Array(await response.arrayBuffer());
         let jsonText;
         if (window.pako?.ungzip) {

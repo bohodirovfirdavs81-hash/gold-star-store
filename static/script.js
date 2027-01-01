@@ -1681,11 +1681,37 @@ if (languageButton) {
   }
 
   function giftAnimationPath(product) {
+    const sku = String(product?.sku || "").toLowerCase();
+    const title = String(productTitle(product) || "").toLowerCase();
+    const value = `${sku} ${title}`;
+    const giftStickers = [
+      [/gift_heart|heart|серд/, "gift_5170145012310081615.json"],
+      [/gift_teddy|teddy|мишка/, "gift_5170233102089322756.json"],
+      [/gift_gift|(^|\\s)gift($|\\s)|подар/, "gift_5170250947678437525.json"],
+      [/gift_rose|rose|роза/, "gift_5168103777563050263.json"],
+      [/gift_cake|cake|торт/, "gift_5170144170496491616.json"],
+      [/gift_bouquet|bouquet|букет/, "gift_5170314324215857265.json"],
+      [/gift_rocket|rocket|ракета/, "gift_5170564780938756245.json"],
+      [/gift_champagne|champagne|шампан/, "gift_6028601630662853006.tgs"],
+      [/gift_trophy|trophy|кубок/, "gift_5168043875654172773.tgs"],
+      [/gift_ring|ring|кольцо/, "gift_5170690322832818290.json"],
+      [/gift_diamond|diamond|алмаз/, "gift_5170521118301225164.json"]
+    ];
+    for (const [pattern, file] of giftStickers) {
+      if (pattern.test(value)) return `/static/gifts/${file}`;
+    }
     const raw = String(product?.animation_path || product?.animation_url || "").trim();
-    return /^\/static\/gifts\/[A-Za-z0-9_.-]+\.(?:tgs|json)$/i.test(raw) ? raw : "";
+    return /^\\/static\\/gifts\\/[A-Za-z0-9_.-]+\\.(?:tgs|json)$/i.test(raw) ? raw : "";
   }
 
   function productDetailAnimationPath(product) {
+    const category = String(state.category || "").toLowerCase();
+    if (category === "stars") return "/static/AnimatedSticker.tgs";
+    if (category === "premium") {
+      const title = String(productTitle(product) || "");
+      const duration = title.match(/(?:^|\\D)(3|6|12)\\s*(?:месяц|month)/i)?.[1] || "3";
+      return ({ "3": "/static/premium.tgs", "6": "/static/premium2.tgs", "12": "/static/premium3.tgs" })[duration];
+    }
     return giftAnimationPath(product);
   }
 
@@ -1793,6 +1819,7 @@ if (languageButton) {
       const imageMarkup = /^https?:\/\//i.test(image)
         ? `<img src="${escapeHTML(image)}" alt="" loading="lazy" style="width:38px;height:38px;object-fit:contain">`
         : escapeHTML(visual);
+      const animationPath = giftAnimationPath(product);
       const popular = Boolean(product?.popular || product?.is_popular || product?.featured);
 
       if (state.category === "stars") {
@@ -1813,7 +1840,9 @@ if (languageButton) {
       }
 
       return `<button type="button" class="product-card gift-product-card" data-product-index="${index}">
-        <span class="gift-product-art" aria-hidden="true">${imageMarkup}</span>
+        ${animationPath
+          ? `<span class="gift-product-art tgs-sticker" data-gift-animation="${escapeAttr(animationPath)}" aria-label="${escapeAttr(title)}"></span>`
+          : `<span class="gift-product-art" aria-hidden="true">${imageMarkup}</span>`}
         <span class="gift-product-name">${escapeHTML(title)}</span>
         <span class="gift-product-price">${escapeHTML(price)}</span>
       </button>`;
@@ -2138,7 +2167,12 @@ function openProduct(product, initialCustomQuantity = "") {
       : resolveStarsPrice(quantity, catalogPrice))
     : catalogPrice;
 
-  const animationPath = productDetailAnimationPath(product);
+  let animationPath = productDetailAnimationPath(product);
+  if (!animationPath && isStars) animationPath = "/static/AnimatedSticker.tgs";
+  if (!animationPath && state.category === "premium") {
+    const duration = String(title).match(/(?:^|\\D)(3|6|12)\\s*(?:месяц|month)/i)?.[1];
+    animationPath = ({ "3": "/static/premium.tgs", "6": "/static/premium2.tgs", "12": "/static/premium3.tgs" })[duration] || "/static/premium.tgs";
+  }
   const visual = getProductVisual(product);
   const balance = getBalance(state.profile || {});
   const modalTitle = isStars
