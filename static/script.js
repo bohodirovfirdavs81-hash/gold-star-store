@@ -2003,7 +2003,6 @@ if (languageButton) {
         event.stopPropagation();
 
         const quantity = readCustomStarsQuantity();
-
         if (quantity === null) {
           toast(t("Укажите целое количество от 50 до 10 000 Stars."));
           input.focus();
@@ -2011,34 +2010,12 @@ if (languageButton) {
         }
 
         state.customStarsQty = quantity;
-
         const product = visibleProducts[0];
         if (!product) {
           toast("Не удалось найти товар Stars для оформления.");
           return;
         }
         openProduct(product, String(quantity));
-
-            return;
-          }
-          openModal("Заказ оформлен · демо", `
-            <div class="purchase-success">
-              <div class="purchase-success-visual">⭐</div>
-              <h4>Заказ оформлен</h4>
-              <div class="purchase-receipt">
-                <p>Номер заказа: <b>DEMO-${quantity}</b></p>
-                <p>Товар: <b>${quantity.toLocaleString("ru-RU")} Telegram Stars</b></p>
-                <p>Получатель: <b>@${escapeHTML(recipient)}</b></p>
-                <p>Стоимость: <b>${money(estimatedTotal)} сум</b></p>
-                <p>Статус: <b>Демонстрация</b></p>
-              </div>
-              <p class="purchase-note">Это демонстрационный результат интерфейса. Реальный заказ не создан, Stars не отправлены, баланс не списан.</p>
-              <button type="button" class="primary-button" id="customStarsDemoDone">Готово</button>
-            </div>
-          `);
-          $("#customStarsDemoDone")?.addEventListener("click", closeModal);
-        });
-        recipientField?.focus();
       });
 
       updateCustomStarsPreview();
