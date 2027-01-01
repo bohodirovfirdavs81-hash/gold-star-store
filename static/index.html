@@ -7227,6 +7227,50 @@ body { font-size: 13px; }
 </style>
 
 <style id="custom-stars-compact-and-selection-dialog">
+/* Slightly more compact custom Stars card without changing its layout or behavior. */
+#products #customStarsCatalog {
+  gap: 7px !important;
+  margin-top: 14px !important;
+  margin-bottom: 11px !important;
+  padding: 12px !important;
+  border-radius: 16px !important;
+}
+#products #customStarsCatalog .custom-stars-title {
+  font-size: 15px !important;
+  line-height: 1.25 !important;
+}
+#products #customStarsCatalog label {
+  font-size: 12px !important;
+}
+#products #customStarsCatalog #customStarsCatalogQuantity {
+  height: 46px !important;
+  min-height: 46px !important;
+  font-size: 15px !important;
+  padding: 0 12px !important;
+}
+#products #customStarsCatalog .custom-stars-hint {
+  font-size: 10px !important;
+}
+#products #customStarsCatalog .custom-stars-selected {
+  min-height: 16px !important;
+  margin: 5px 0 8px !important;
+  font-size: 11px !important;
+}
+#products #customStarsCatalogContinue {
+  min-height: 44px !important;
+  border-radius: 11px !important;
+}
+.custom-stars-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  background: rgba(5, 3, 10, .76);
+}
+
 /* Keep the existing card design while reducing its height by about 5%. */
 #products #customStarsCatalog {
   gap: 9.5px !important;
