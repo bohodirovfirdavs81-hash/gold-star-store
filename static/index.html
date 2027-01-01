@@ -5419,6 +5419,15 @@ body { font-size: 13px; }
       }
 
       function mountStickers(root = document) {
+        root.querySelectorAll("[data-gift-animation]").forEach(element => {
+          const path = element.dataset.giftAnimation;
+          if (!path) return;
+          if (element.dataset.stickerPath !== path) {
+            element.dataset.stickerPath = path;
+            loadTgs(element, path);
+          }
+        });
+
         root.querySelectorAll(".stars-product-icon").forEach(element => {
           if (element.dataset.stickerPath !== "/static/AnimatedSticker.tgs") {
             element.dataset.stickerPath = "/static/AnimatedSticker.tgs";
@@ -5441,9 +5450,9 @@ body { font-size: 13px; }
 
       const start = () => {
         mountStickers();
-        const products = document.getElementById("products");
-        if (products) {
-          new MutationObserver(() => mountStickers(products)).observe(products, {
+        const appRoot = document.body;
+        if (appRoot) {
+          new MutationObserver(() => mountStickers(document)).observe(appRoot, {
             childList: true,
             subtree: true
           });
