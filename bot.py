@@ -140,6 +140,13 @@ def _initialize_database() -> None:
     )
     """)
 
+    db.execute("""
+    CREATE TABLE IF NOT EXISTS admin_stars_transfer_sessions (
+        admin_id BIGINT PRIMARY KEY,
+        created_at TEXT NOT NULL
+    )
+    """)
+
 
     def _ensure_table_column(table: str, column: str, definition: str) -> None:
         rows = db.fetchall(f"PRAGMA table_info({table})")
@@ -301,8 +308,29 @@ def get_telegram_star_balance():
 
     return int(result.get("amount", 0))
 
-# Admins who have opened the Stars transfer flow and are expected to enter an amount.
-_telegram_stars_transfer_waiting = set()
+def _set_telegram_stars_transfer_waiting(admin_id):
+    db.execute(
+        """
+        INSERT INTO admin_stars_transfer_sessions (admin_id, created_at)
+        VALUES (?, CURRENT_TIMESTAMP)
+        ON CONFLICT(admin_id) DO UPDATE SET created_at = CURRENT_TIMESTAMP
+        """,
+        (int(admin_id),),
+    )
+
+
+def _is_telegram_stars_transfer_waiting(admin_id):
+    return db.fetchone(
+        "SELECT admin_id FROM admin_stars_transfer_sessions WHERE admin_id = ?",
+        (int(admin_id),),
+    ) is not None
+
+
+def _clear_telegram_stars_transfer_waiting(admin_id):
+    db.execute(
+        "DELETE FROM admin_stars_transfer_sessions WHERE admin_id = ?",
+        (int(admin_id),),
+    )
 
 
 def transfer_business_stars_from_admin(admin_id, amount):
@@ -3090,18 +3118,18 @@ def auto_admin_card_holder(message, card_type, number):
 
 @bot.message_handler(
     func=lambda message: bool(message.from_user)
-    and int(message.from_user.id) in _telegram_stars_transfer_waiting,
+    and _is_telegram_stars_transfer_waiting(message.from_user.id),
     content_types=["text"],
 )
 def admin_telegram_stars_transfer_amount(message):
     admin_id = int(message.from_user.id)
     if not is_admin(admin_id):
-        _telegram_stars_transfer_waiting.discard(admin_id)
+        _clear_telegram_stars_transfer_waiting(admin_id)
         return
 
     raw_amount = (message.text or "").strip()
     if raw_amount.lower() in ("/cancel", "отмена", "cancel"):
-        _telegram_stars_transfer_waiting.discard(admin_id)
+        _clear_telegram_stars_transfer_waiting(admin_id)
         bot.send_message(
             message.chat.id,
             "Перевод отменён.",
@@ -3124,7 +3152,7 @@ def admin_telegram_stars_transfer_amount(message):
         )
         return
 
-    _telegram_stars_transfer_waiting.discard(admin_id)
+    _clear_telegram_stars_transfer_waiting(admin_id)
     bot.send_message(
         message.chat.id,
         (
@@ -3210,7 +3238,7 @@ def admin_callback(call):
         parts = call.data.split(":")
         action = parts[1]
         if action != "telegramstars_transfer":
-            _telegram_stars_transfer_waiting.discard(admin_id)
+            _clear_telegram_stars_transfer_waiting(admin_id)
 
         if action == "topups":
             rows = admin.get_topups(
@@ -3479,7 +3507,7 @@ def admin_callback(call):
             )
 
         elif action == "telegramstars_transfer":
-            _telegram_stars_transfer_waiting.add(admin_id)
+            _set_telegram_stars_transfer_waiting(admin_id)
             show(
                 call,
                 (
@@ -3492,7 +3520,7 @@ def admin_callback(call):
             )
 
         elif action == "telegramstars_confirm":
-            _telegram_stars_transfer_waiting.discard(admin_id)
+            _clear_telegram_stars_transfer_waiting(admin_id)
             amount = int(parts[2]) if len(parts) > 2 else 0
             if not 1 <= amount <= 10000:
                 safe_answer(call.id, "Некорректная сумма", True)
