@@ -2230,6 +2230,29 @@ function openGiftRecipientNotFoundModal(onUseId) {
       idInput.focus();
       return true;
     };
+
+    const readTelegramClipboard = () => new Promise((resolve) => {
+      const webApp = window.Telegram?.WebApp;
+      if (typeof webApp?.readTextFromClipboard !== "function") {
+        resolve("");
+        return;
+      }
+      let finished = false;
+      const finish = (value) => {
+        if (finished) return;
+        finished = true;
+        resolve(String(value || ""));
+      };
+      try {
+        webApp.readTextFromClipboard((value) => finish(value));
+        // Some Telegram clients do not invoke the callback. Do not let that
+        // prevent the browser clipboard fallback from running.
+        setTimeout(() => finish(""), 900);
+      } catch {
+        finish("");
+      }
+    });
+
     const readBrowserClipboard = async () => {
       if (!navigator.clipboard?.readText) return false;
       try {
@@ -2239,24 +2262,14 @@ function openGiftRecipientNotFoundModal(onUseId) {
       }
     };
 
-    const webApp = window.Telegram?.WebApp;
-    if (typeof webApp?.readTextFromClipboard === "function") {
-      try {
-        webApp.readTextFromClipboard(async (value) => {
-          if (applyClipboardText(value)) return;
-          if (await readBrowserClipboard()) return;
-          idInput?.focus();
-          if (idError) idError.textContent = "Не удалось прочитать буфер. Скопируйте ID, затем нажмите и удерживайте поле и выберите «Вставить».";
-        });
-        return;
-      } catch {
-        // Continue with the browser clipboard fallback.
-      }
-    }
-
+    if (applyClipboardText(await readTelegramClipboard())) return;
     if (await readBrowserClipboard()) return;
+
     idInput?.focus();
-    if (idError) idError.textContent = "Не удалось прочитать буфер. Скопируйте ID, затем нажмите и удерживайте поле и выберите «Вставить».";
+    idInput?.select();
+    if (idError) {
+      idError.textContent = "Telegram не разрешил автоматически прочитать буфер. Нажмите и удерживайте поле, затем выберите «Вставить» в меню телефона.";
+    }
   });
   $("#useGiftRecipientId")?.addEventListener("click", () => {
     const telegramId = String(idInput?.value || "").trim();
