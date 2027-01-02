@@ -3685,6 +3685,51 @@ function openProduct(product, initialCustomQuantity = "") {
     else window.open(SUPPORT_URL, "_blank", "noopener");
   }
 
+  const SUPPORT_FAQ = [
+    {
+      question: "🛍 Как купить товар?",
+      answer: "1. Нажмите «Открыть магазин».<br>2. Выберите нужную категорию.<br>3. Откройте карточку товара и проверьте описание и цену.<br>4. Если товар требует данные для выполнения заказа, введите их внимательно.<br>5. Проверьте состав заказа и подтвердите покупку.<br><br>После оформления дождитесь обработки заказа. Если возникла проблема, обратитесь в поддержку."
+    },
+    {
+      question: "💳 Как пополнить баланс?",
+      answer: "1. Нажмите «Пополнить кошелёк».<br>2. Введите сумму в пределах указанных ограничений.<br>3. Получите реквизиты для перевода.<br>4. Выполните перевод и отправьте фотографию или файл чека.<br>5. Дождитесь проверки администратором.<br><br><b>Важно:</b> отправка чека сама по себе не пополняет баланс. Средства начисляются только после проверки фактического поступления платежа. Не отправляйте повторный платёж, пока предыдущая заявка проверяется."
+    },
+    {
+      question: "📦 Где посмотреть свой заказ?",
+      answer: "Откройте магазин через кнопку «Открыть магазин». Если в Mini App доступен раздел заказов или история покупок, откройте его, чтобы посмотреть заказы и их статусы.<br><br>Если заказ не отображается или статус долго не меняется, обратитесь в поддержку и укажите номер заказа."
+    },
+    {
+      question: "🎁 Как получить бонусы?",
+      answer: "Приглашайте друзей в Gold Star:<br><br>• <b>+250 сум</b> — когда приглашённый друг запустит бота и подтвердит подписку на @GoldStarUz_News.<br>• <b>+500 сум</b> — после первого успешного пополнения кошелька приглашённым другом.<br><br>Каждый бонус начисляется один раз за каждого приглашённого друга. Бонусный баланс можно посмотреть в профиле."
+    },
+    {
+      question: "⭐ Как работает Telegram Stars?",
+      answer: "Оплата Telegram Stars доступна только для товаров, которые администратор специально настроил для оплаты в категории «Другие товары».<br><br>1. Отправьте команду /stars боту.<br>2. Выберите доступный товар.<br>3. Проверьте счёт Telegram.<br>4. Подтвердите оплату средствами Telegram Stars.<br><br>Не оплачивайте счёт, если товар или сумма указаны неверно. Telegram Premium и Gifts оформляются отдельно."
+    },
+    {
+      question: "🌐 Как изменить язык?",
+      answer: "Нажмите кнопку выбора языка в верхней части Mini App рядом со значком поддержки и выберите нужный язык. Настройка сохраняется для вашего аккаунта."
+    }
+  ];
+
+  function openSupportFAQ() {
+    const items = SUPPORT_FAQ.map((item, index) => `
+      <details class="support-faq-item" ${index === 0 ? "" : ""}>
+        <summary><span>${item.question}</span><span class="support-faq-chevron" aria-hidden="true">⌄</span></summary>
+        <div class="support-faq-answer">${item.answer}</div>
+      </details>
+    `).join("");
+
+    openModal("❓ Часто задаваемые вопросы", `
+      <div class="support-sheet support-faq-sheet">
+        <p class="support-faq-hint">Выберите вопрос, чтобы посмотреть ответ.</p>
+        ${items}
+        <button class="support-secondary-button" id="supportFaqBack" type="button">← Назад к поддержке</button>
+      </div>
+    `);
+    $("#supportFaqBack")?.addEventListener("click", openMainSupport);
+  }
+
   function openMainSupport() {
     openModal("Связь с поддержкой", `
       <div class="support-sheet support-main-sheet">
@@ -3692,9 +3737,14 @@ function openProduct(product, initialCustomQuantity = "") {
           <span class="support-hero-icon">🎧</span>
           <div class="support-hero-copy">
             <b>Мы готовы помочь</b>
-            <span>Напишите нам, если возник вопрос по заказу или работе Gold Star.</span>
+            <span>Выберите готовый ответ или напишите нашей команде.</span>
           </div>
         </div>
+        <button class="support-option" id="mainSupportFAQ" type="button">
+          <span class="support-option-icon">❓</span>
+          <span class="support-option-copy"><b>Часто задаваемые вопросы</b><small>Ответы о покупках, балансе, заказах и бонусах</small></span>
+          <span class="support-option-arrow">›</span>
+        </button>
         <div class="support-contact-card">
           <span class="support-contact-avatar">G</span>
           <span class="support-contact-copy">
@@ -3707,6 +3757,7 @@ function openProduct(product, initialCustomQuantity = "") {
         <button class="support-secondary-button" id="mainSupportStay" type="button">Остаться в приложении</button>
       </div>
     `);
+    $("#mainSupportFAQ")?.addEventListener("click", openSupportFAQ);
     $("#mainSupportWrite")?.addEventListener("click", openSupportChat);
     $("#mainSupportStay")?.addEventListener("click", closeModal);
   }
