@@ -2324,13 +2324,16 @@ function openProduct(product, initialCustomQuantity = "", initialRecipientId = "
 
   const title = isCustom ? `${quantity} Telegram Stars` : productTitle(product);
   const catalogPrice = Number(productPrice(product));
-  const price = isStars
+  const originalPrice = isStars
     ? (isCustom
       ? (Number.isInteger(quantity) && quantity >= STARS_MIN_QUANTITY && quantity <= STARS_MAX_QUANTITY
           ? STARS_PRICE_TABLE[quantity]
           : quantity * STARS_PRICE_PER_UNIT)
       : resolveStarsPrice(quantity, catalogPrice))
     : catalogPrice;
+  const priorPurchases = Math.max(0, Number(state.profile?.stats?.successful_purchases ?? 0) || 0);
+  const discountPercent = priorPurchases < 3 ? [5, 3, 2][priorPurchases] : 0;
+  const price = discountPercent ? Math.max(1, originalPrice - Math.floor(originalPrice * discountPercent / 100)) : originalPrice;
 
   let animationPath = productDetailAnimationPath(product);
   if (!animationPath && isStars) animationPath = "/static/AnimatedSticker.tgs";
@@ -2374,6 +2377,10 @@ function openProduct(product, initialCustomQuantity = "", initialRecipientId = "
       <div class="purchase-summary-row">
         <span>Цена</span>
         <strong id="purchaseTotal">${price > 0 ? `${money(price)} сум` : "Цена уточняется"}</strong>
+      </div>
+      <div class="purchase-summary-row" id="purchaseDiscountRow" ${discountPercent ? "" : "hidden"}>
+        <span>Ваша скидка</span>
+        <strong id="purchaseDiscountValue">${discountPercent}%</strong>
       </div>
       <div class="purchase-summary-row purchase-balance-row">
         <span>Ваш баланс</span>
@@ -2457,6 +2464,11 @@ function openProduct(product, initialCustomQuantity = "", initialRecipientId = "
         if (Number.isSafeInteger(quotedPrice) && quotedPrice > 0) {
           const priceNode = $("#purchaseTotal");
           if (priceNode) priceNode.textContent = `${money(quotedPrice)} сум`;
+          const discountRow = $("#purchaseDiscountRow");
+          const discountValue = $("#purchaseDiscountValue");
+          const quoteDiscount = Math.max(0, Number(checked.discount_percent) || 0);
+          if (discountRow) discountRow.hidden = !quoteDiscount;
+          if (discountValue) discountValue.textContent = `${quoteDiscount}%`;
         }
         return;
       }
