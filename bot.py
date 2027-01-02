@@ -301,6 +301,84 @@ def get_telegram_star_balance():
 
     return int(result.get("amount", 0))
 
+# Admins who have opened the Stars transfer flow and are expected to enter an amount.
+_telegram_stars_transfer_waiting = set()
+
+
+def transfer_business_stars_from_admin(admin_id, amount):
+    """Transfer Stars from this admin's connected Telegram Business account to the bot."""
+    admin_id = int(admin_id)
+    amount = int(amount)
+    if not 1 <= amount <= 10000:
+        raise ValueError("Можно перевести от 1 до 10 000 Stars за один раз.")
+
+    connections = db.fetchall(
+        """
+        SELECT connection_id
+        FROM business_connections
+        WHERE owner_id = ? AND enabled = 1
+        ORDER BY updated_at DESC
+        """,
+        (admin_id,),
+    )
+    if not connections:
+        raise RuntimeError(
+            "Telegram Business ещё не подключён. Сначала подключите Gold Star "
+            "в настройках Telegram Business."
+        )
+
+    has_connection = False
+    has_permission = False
+    last_error = None
+
+    for row in connections:
+        connection_id = str(row["connection_id"])
+        try:
+            connection = bot.get_business_connection(connection_id)
+            if not getattr(connection, "is_enabled", False):
+                continue
+            if int(connection.user.id) != admin_id:
+                continue
+            has_connection = True
+
+            rights = getattr(connection, "rights", None)
+            can_transfer = (
+                rights.get("can_transfer_stars", False)
+                if isinstance(rights, dict)
+                else getattr(rights, "can_transfer_stars", False)
+            )
+            if not can_transfer:
+                continue
+            has_permission = True
+
+            transfer_method = getattr(bot, "transfer_business_account_stars", None)
+            if not callable(transfer_method):
+                raise RuntimeError(
+                    "Установленная версия pyTelegramBotAPI не поддерживает перевод Stars. "
+                    "Нужно обновить библиотеку."
+                )
+            if not transfer_method(connection_id, amount):
+                raise RuntimeError("Telegram не подтвердил перевод Stars.")
+            return True
+        except Exception as exc:
+            last_error = exc
+            logger.exception(
+                "Ошибка перевода Business Stars: admin=%s connection=%s",
+                admin_id,
+                connection_id,
+            )
+
+    if not has_connection:
+        raise RuntimeError("Активное Telegram Business-подключение не найдено.")
+    if not has_permission:
+        raise RuntimeError(
+            "У бота нет права can_transfer_stars. В настройках подключения "
+            "Telegram Business разрешите боту перевод Stars."
+        )
+    if last_error:
+        raise RuntimeError(str(last_error))
+    raise RuntimeError("Не удалось выполнить перевод Stars.")
+
 
 
 
@@ -3010,6 +3088,58 @@ def auto_admin_card_holder(message, card_type, number):
         bot.send_message(message.chat.id, h(exc), reply_markup=types.ReplyKeyboardRemove())
 
 
+@bot.message_handler(
+    func=lambda message: bool(message.from_user)
+    and int(message.from_user.id) in _telegram_stars_transfer_waiting,
+    content_types=["text"],
+)
+def admin_telegram_stars_transfer_amount(message):
+    admin_id = int(message.from_user.id)
+    if not is_admin(admin_id):
+        _telegram_stars_transfer_waiting.discard(admin_id)
+        return
+
+    raw_amount = (message.text or "").strip()
+    if raw_amount.lower() in ("/cancel", "отмена", "cancel"):
+        _telegram_stars_transfer_waiting.discard(admin_id)
+        bot.send_message(
+            message.chat.id,
+            "Перевод отменён.",
+            reply_markup=kb([[btn("⭐ Баланс Telegram Stars", "admin:telegramstars")]]),
+        )
+        return
+
+    if not raw_amount.isdigit():
+        bot.send_message(
+            message.chat.id,
+            "Введите только целое число от 1 до 10 000. Для отмены отправьте «Отмена».",
+        )
+        return
+
+    amount = int(raw_amount)
+    if not 1 <= amount <= 10000:
+        bot.send_message(
+            message.chat.id,
+            "Допустимая сумма: от 1 до 10 000 Stars. Попробуйте ещё раз.",
+        )
+        return
+
+    _telegram_stars_transfer_waiting.discard(admin_id)
+    bot.send_message(
+        message.chat.id,
+        (
+            "<b>Подтвердите перевод</b>\n\n"
+            f"С личного Telegram Business-аккаунта на баланс Gold Star будет "
+            f"переведено <b>{amount:,} ⭐</b>.\n"
+            "После подтверждения отменить перевод через бота нельзя."
+        ).replace(",", " "),
+        reply_markup=kb([
+            [btn(f"✅ Перевести {amount:,} ⭐".replace(",", " "), f"admin:telegramstars_confirm:{amount}")],
+            [btn("❌ Отмена", "admin:telegramstars")],
+        ]),
+    )
+
+
 @bot.message_handler(commands=["admin"])
 def admin_handler(message):
     admin_id = message.from_user.id
@@ -3340,10 +3470,61 @@ def admin_callback(call):
                 call,
                 "\n".join(lines),
                 kb([
+                    [btn("➕ Перевести Stars со своего аккаунта", "admin:telegramstars_transfer")],
                     [btn("↻ Обновить баланс", "admin:telegramstars")],
                     [btn("⬅️ Назад", "admin:home")],
                 ]),
             )
+
+        elif action == "telegramstars_transfer":
+            _telegram_stars_transfer_waiting.add(admin_id)
+            show(
+                call,
+                (
+                    "<b>➕ Перевод Stars на баланс бота</b>\n\n"
+                    "Отправьте количество Stars числом от <b>1 до 10 000</b>.\n"
+                    "Деньги будут переведены с подключённого Telegram Business-аккаунта "
+                    "на баланс Gold Star. Перед переводом бот попросит подтверждение."
+                ),
+                kb([[btn("Отмена", "admin:telegramstars")]]),
+            )
+
+        elif action == "telegramstars_confirm":
+            _telegram_stars_transfer_waiting.discard(admin_id)
+            amount = int(parts[2]) if len(parts) > 2 else 0
+            if not 1 <= amount <= 10000:
+                safe_answer(call.id, "Некорректная сумма", True)
+                return
+            try:
+                transfer_business_stars_from_admin(admin_id, amount)
+                try:
+                    new_balance = get_telegram_star_balance()
+                    balance_line = f"\nБаланс бота: <b>{new_balance:,} ⭐</b>".replace(",", " ")
+                except Exception:
+                    balance_line = ""
+                show(
+                    call,
+                    f"✅ Перевод выполнен: <b>{amount:,} ⭐</b>{balance_line}".replace(",", " "),
+                    kb([
+                        [btn("↻ Обновить баланс", "admin:telegramstars")],
+                        [btn("⬅️ В админ-панель", "admin:home")],
+                    ]),
+                )
+                safe_answer(call.id, "Stars переведены")
+            except Exception as exc:
+                logger.exception("Не удалось перевести Business Stars для admin=%s", admin_id)
+                show(
+                    call,
+                    (
+                        "<b>❌ Перевод не выполнен</b>\n\n"
+                        f"{h(str(exc))}"
+                    ),
+                    kb([
+                        [btn("Попробовать снова", "admin:telegramstars_transfer")],
+                        [btn("Назад", "admin:telegramstars")],
+                    ]),
+                )
+                safe_answer(call.id, "Не удалось перевести Stars", True)
 
         elif action == "paystars":
             # Read-only provider status and gift catalogue. No purchase,
