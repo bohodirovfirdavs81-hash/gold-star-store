@@ -3882,7 +3882,7 @@ font-size: 29px;
   flex-direction: column;
   gap: 9px;
 }
-.topup-faq-answer-sheet .topup-faq-step {
+.support-faq-answer-sheet .topup-faq-step {
   display: flex;
   align-items: flex-start;
   gap: 11px;
@@ -3891,7 +3891,7 @@ font-size: 29px;
   border-radius: 13px;
   background: rgba(255,255,255,.025);
 }
-.topup-faq-answer-sheet .topup-faq-step > span {
+.support-faq-answer-sheet .topup-faq-step > span {
   display: grid;
   place-items: center;
   flex: 0 0 27px;
@@ -3905,22 +3905,22 @@ font-size: 29px;
   font-weight: 800;
   letter-spacing: .2px;
 }
-.topup-faq-answer-sheet .topup-faq-step p {
+.support-faq-answer-sheet .topup-faq-step p {
   margin: 2px 0 0;
   color: #e3d9ed;
   font-size: 12px;
   line-height: 1.5;
 }
-.topup-faq-answer-sheet .topup-faq-step p b {
+.support-faq-answer-sheet .topup-faq-step p b {
   color: #ffe5a0;
 }
-.topup-faq-answer-sheet .topup-faq-warning {
+.support-faq-answer-sheet .topup-faq-warning {
   padding: 13px 14px;
   border: 1px solid rgba(244,198,94,.24);
   border-radius: 14px;
   background: linear-gradient(135deg,rgba(244,198,94,.09),rgba(155,85,255,.055));
 }
-.topup-faq-answer-sheet .topup-faq-warning > b {
+.support-faq-answer-sheet .topup-faq-warning > b {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3929,7 +3929,7 @@ font-size: 29px;
   font-size: 12px;
   font-weight: 800;
 }
-.topup-faq-answer-sheet .topup-faq-warning > b span {
+.support-faq-answer-sheet .topup-faq-warning > b span {
   display: grid;
   place-items: center;
   width: 20px;
@@ -3939,16 +3939,16 @@ font-size: 29px;
   background: #f4c65e;
   font-size: 12px;
 }
-.topup-faq-answer-sheet .topup-faq-warning p {
+.support-faq-answer-sheet .topup-faq-warning p {
   margin: 0;
   color: #c9bdd8;
   font-size: 11px;
   line-height: 1.55;
 }
-.topup-faq-answer-sheet .topup-faq-warning p + p {
+.support-faq-answer-sheet .topup-faq-warning p + p {
   margin-top: 7px;
 }
-.topup-faq-answer-sheet #supportFaqAnswerBack {
+.support-faq-answer-sheet #supportFaqAnswerBack {
   min-height: 44px;
   margin-top: 1px;
   border-radius: 13px;
