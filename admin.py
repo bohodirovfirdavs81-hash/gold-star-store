@@ -306,6 +306,44 @@ def reject_topup(
     }
 
 
+def send_purchase_failure_to_admins(
+    user_id: int,
+    reason: str,
+    product_title: str = "",
+    amount_uzs: int = 0,
+    balance_uzs: int | None = None,
+    recipient: str = "",
+) -> None:
+    """Уведомляет администраторов о неудачной попытке покупки."""
+    uid = int(user_id)
+    user = db.get_user(uid) or {}
+    username = str(user.get("username") or "").strip().lstrip("@")
+    full_name = " ".join(
+        str(user.get(key) or "").strip()
+        for key in ("first_name", "last_name")
+        if str(user.get(key) or "").strip()
+    )
+    user_label = f"@{h(username)}" if username else h(full_name or "не указано")
+    balance_label = (
+        f"{uzs(max(0, int(balance_uzs)))}"
+        if balance_uzs is not None else "не удалось определить"
+    )
+    text = (
+        "⚠️ <b>Неудачная попытка покупки</b>\\n"
+        "━━━━━━━━━━━━━━━━━━\\n"
+        f"<b>Пользователь:</b> {user_label}\\n"
+        f"<b>Telegram ID:</b> <code>{uid}</code>\\n"
+        f"<b>Товар:</b> {h(product_title or 'не определён')}\\n"
+        f"<b>Получатель:</b> {h(recipient or 'не указан')}\\n"
+        f"<b>Стоимость:</b> {h(uzs(max(0, int(amount_uzs)))) if amount_uzs else 'не определена'}\\n"
+        f"<b>Баланс:</b> {balance_label}\\n"
+        f"<b>Причина:</b> {h(str(reason or 'Неизвестная ошибка')[:700])}\\n"
+        "━━━━━━━━━━━━━━━━━━\\n"
+        "Покупка не подтверждена."
+    )
+    _send_admin_message(text)
+
+
 def send_topup_to_admins(topup_id: int) -> None:
     """
     Уведомляет администраторов о новой заявке.
