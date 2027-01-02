@@ -1686,6 +1686,17 @@ if (languageButton) {
     return product?.price_uzs ?? product?.price ?? product?.price_sum ?? null;
   }
 
+  function nextPurchaseDiscountPercent() {
+    const count = Math.max(0, Number(state.profile?.stats?.successful_purchases ?? 0) || 0);
+    return count < 3 ? [5, 3, 2][count] : 0;
+  }
+
+  function applyPurchaseDiscount(price, percent = nextPurchaseDiscountPercent()) {
+    const amount = Number(price);
+    if (!Number.isFinite(amount) || amount <= 0 || percent <= 0) return Math.round(amount);
+    return Math.max(1, amount - Math.floor(amount * percent / 100));
+  }
+
   function productQuantity(product) {
     const supplied = product?.quantity ??
       product?.amount ??
@@ -1866,7 +1877,12 @@ if (languageButton) {
     const cards = visibleProducts.map((product, index) => {
       const title = String(productTitle(product) || t("Товар"));
       const rawPrice = Number(productPrice(product));
-      const price = state.category === "stars" ? renderCatalogPrice(rawPrice, product?.original_price_uzs) : renderCatalogPrice(rawPrice);
+      const discountPercent = nextPurchaseDiscountPercent();
+      const discountedPrice = applyPurchaseDiscount(rawPrice, discountPercent);
+      const originalPrice = state.category === "stars"
+        ? Number(product?.original_price_uzs)
+        : rawPrice;
+      const price = renderCatalogPrice(discountedPrice, discountPercent > 0 ? originalPrice : (state.category === "stars" ? originalPrice : null));
       const quantity = productQuantity(product);
       const visual = getProductVisual(product);
       const image = String(product?.image_url || product?.image || product?.photo_url || product?.sticker_url || "").trim();
@@ -2343,7 +2359,8 @@ function openProduct(product, initialCustomQuantity = "", initialRecipientId = "
           : Math.round(quantity * STARS_PRICE_PER_UNIT))
       : resolveStarsPrice(quantity, catalogPrice))
     : catalogPrice;
-  const price = originalPrice;
+  const discountPercent = nextPurchaseDiscountPercent();
+  const price = applyPurchaseDiscount(originalPrice, discountPercent);
 
   let animationPath = productDetailAnimationPath(product);
   if (!animationPath && isStars) animationPath = "/static/AnimatedSticker.tgs";
@@ -2387,6 +2404,10 @@ function openProduct(product, initialCustomQuantity = "", initialRecipientId = "
       <div class="purchase-summary-row">
         <span>Цена</span>
         <strong id="purchaseTotal">${price > 0 ? `${money(price)} сум` : "Цена уточняется"}</strong>
+      </div>
+      <div class="purchase-summary-row" id="purchaseDiscountRow" ${discountPercent ? "" : "hidden"}>
+        <span>Ваша скидка</span>
+        <strong id="purchaseDiscountValue">${discountPercent}%</strong>
       </div>
       <div class="purchase-summary-row purchase-balance-row">
         <span>Ваш баланс</span>
@@ -2470,6 +2491,11 @@ function openProduct(product, initialCustomQuantity = "", initialRecipientId = "
         if (Number.isSafeInteger(quotedPrice) && quotedPrice > 0) {
           const priceNode = $("#purchaseTotal");
           if (priceNode) priceNode.textContent = `${money(quotedPrice)} сум`;
+          const discountRow = $("#purchaseDiscountRow");
+          const discountValue = $("#purchaseDiscountValue");
+          const quoteDiscount = Math.max(0, Number(checked.discount_percent) || 0);
+          if (discountRow) discountRow.hidden = !quoteDiscount;
+          if (discountValue) discountValue.textContent = `${quoteDiscount}%`;
         }
         return;
       }
