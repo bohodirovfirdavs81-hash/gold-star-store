@@ -2156,8 +2156,9 @@ function renderConfirmedRecipientCard({ name, username, photoUrl }) {
 
 
   function openGiftRecipientNotFoundModal(onUseId) {
-    openModal("Упс, не нашли пользователя", `
+  openModal("Упс, не нашли пользователя", \`
       <div style="text-align:left">
+        <div style="text-align:center;font-size:42px;line-height:1.2;margin:0 0 10px" aria-hidden="true">🔎</div>
         <p style="margin:0 0 16px;line-height:1.55;opacity:.86">Попросите друга открыть бота Gold Star, нажать «Запустить» или отправить команду /start. После этого попробуйте найти его по username ещё раз.</p>
         <div style="padding:14px;margin:12px 0 16px;border-radius:15px;background:rgba(244,198,94,.08);border:1px solid rgba(244,198,94,.2)">
           <b>Знаете Telegram ID друга?</b>
@@ -2172,76 +2173,40 @@ function renderConfirmedRecipientCard({ name, username, photoUrl }) {
         </div>
         <button type="button" class="secondary-button" id="recipientHelpClose" style="width:100%">Закрыть</button>
       </div>
-    `);
-    $("#recipientHelpClose")?.addEventListener("click", closeModal);
-    const idInput = $("#giftRecipientTelegramId");
-    const idError = $("#giftRecipientIdError");
-    $("#pasteGiftRecipientId")?.addEventListener("click", async () => {
-      try {
-        if (!navigator.clipboard?.readText) throw new Error("clipboard_unavailable");
-        const clipboardText = await navigator.clipboard.readText();
-        const pastedId = String(clipboardText || "").trim();
-        if (!pastedId) {
-          if (idError) idError.textContent = "Буфер обмена пуст. Скопируйте Telegram ID и попробуйте снова.";
-          return;
-        }
-        idInput.value = pastedId;
-        if (idError) idError.textContent = "";
-        idInput.focus();
-      } catch {
-        if (idError) idError.textContent = "Не удалось вставить автоматически. Нажмите на поле и выберите «Вставить».";
-      }
-    });
-    $("#useGiftRecipientId")?.addEventListener("click", () => {
-      const telegramId = String(idInput?.value || "").trim();
-      if (!/^\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
-        if (idError) idError.textContent = "Введите корректный числовой Telegram ID.";
-        idInput?.focus();
+    \`);
+  $("#recipientHelpClose")?.addEventListener("click", closeModal);
+  const idInput = $("#giftRecipientTelegramId");
+  const idError = $("#giftRecipientIdError");
+  $("#pasteGiftRecipientId")?.addEventListener("click", async () => {
+    try {
+      if (!navigator.clipboard?.readText) throw new Error("clipboard_unavailable");
+      const clipboardText = await navigator.clipboard.readText();
+      const pastedId = String(clipboardText || "").trim();
+      if (!pastedId) {
+        if (idError) idError.textContent = "Буфер обмена пуст. Скопируйте Telegram ID и попробуйте снова.";
         return;
       }
-      verifiedRecipient = { username: telegramId, name: `ID ${telegramId}`, isTelegramId: true };
-      recipientInput.value = telegramId;
-      activeLookup = telegramId;
-      setHint("Получатель указан по Telegram ID.", "found");
-      syncBuyState();
-      closeModal();
-    });
-    idInput?.addEventListener("input", () => {
+      idInput.value = pastedId;
       if (idError) idError.textContent = "";
-    });
-    $("#recipientHelpClose")?.addEventListener("click", closeModal);
-    const idInput = $("#giftRecipientTelegramId");
-    const idError = $("#giftRecipientIdError");
-    $("#pasteGiftRecipientId")?.addEventListener("click", async () => {
-      try {
-        if (!navigator.clipboard?.readText) throw new Error("clipboard_unavailable");
-        const clipboardText = await navigator.clipboard.readText();
-        const pastedId = String(clipboardText || "").trim();
-        if (!pastedId) {
-          if (idError) idError.textContent = "Буфер обмена пуст. Скопируйте Telegram ID и попробуйте снова.";
-          return;
-        }
-        idInput.value = pastedId;
-        if (idError) idError.textContent = "";
-        idInput.focus();
-      } catch {
-        if (idError) idError.textContent = "Не удалось вставить автоматически. Нажмите на поле и выберите «Вставить».";
-      }
-    });
-    $("#useGiftRecipientId")?.addEventListener("click", () => {
-      const telegramId = String(idInput?.value || "").trim();
-      if (!/^\\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
-        if (idError) idError.textContent = "Введите корректный числовой Telegram ID.";
-        idInput?.focus();
-        return;
-      }
-      onUseId(telegramId);
-      closeModal();
-    });
-    idInput?.addEventListener("input", () => {
-      if (idError) idError.textContent = "";
-    });
-  }
+      idInput.focus();
+    } catch {
+      if (idError) idError.textContent = "Не удалось вставить автоматически. Нажмите на поле и выберите «Вставить».";
+    }
+  });
+  $("#useGiftRecipientId")?.addEventListener("click", () => {
+    const telegramId = String(idInput?.value || "").trim();
+    if (!/^\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
+      if (idError) idError.textContent = "Введите корректный числовой Telegram ID.";
+      idInput?.focus();
+      return;
+    }
+    onUseId(telegramId);
+    closeModal();
+  });
+  idInput?.addEventListener("input", () => {
+    if (idError) idError.textContent = "";
+  });
+}
 
 function openProduct(product, initialCustomQuantity = "") {
   const isStars = state.category === "stars";
@@ -2397,16 +2362,15 @@ function openProduct(product, initialCustomQuantity = "") {
       }
       const handle = String(result.username || raw).replace(/^@/, "");
       const name = [result.profile.first_name, result.profile.last_name].filter(Boolean).join(" ") || "Пользователь";
-      recipientInput.value = `@${handle}`;
+      recipientInput.value = \`@\${handle}\`;
       verifiedRecipient = { username: handle, name };
-      setHint(renderCon    setHint("Получатель указан по Telegram ID.", "found");
+      setHint(renderConfirmedRecipientCard(verifiedRecipient), "found");
+    } catch {
+      setHint("Не удалось проверить получателя. Проверьте username и попробуйте ещё раз.", "error");
+    } finally {
       syncBuyState();
-      closeModal();
-    });
-    idInput?.addEventListener("input", () => {
-      if (idError) idError.textContent = "";
-    });
-  });
+    }
+  }
 
   $("#searchRecipient")?.addEventListener("click", lookupRecipient);
   recipientInput.addEventListener("keydown", (e) => {
