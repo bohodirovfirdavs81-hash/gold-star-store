@@ -3245,21 +3245,49 @@ def admin_callback(call):
                 )
 
         elif action == "users":
-            rows = admin.get_users(admin_id, limit=15)
-            text = "<b>Последние пользователи</b>\n\n"
+            offset = max(0, int(parts[2])) if len(parts) > 2 else 0
+            rows = admin.get_users(admin_id, limit=10, offset=offset)
+            total = admin.get_stats(admin_id)["users"]
+            text = (
+                "<b>👥 Пользователи Gold Star</b>\n"
+                f"Всего пользователей: <b>{total}</b>\n"
+                f"Показаны: {offset + 1}–{min(offset + len(rows), total)}\n"
+                "━━━━━━━━━━━━━━━━━━\n\n"
+            )
 
             for row in rows:
+                full_name = " ".join(
+                    value for value in (
+                        str(row["first_name"] or "").strip(),
+                        str(row["last_name"] or "").strip(),
+                    ) if value
+                ) or "Не указано"
+                username = str(row["username"] or "").strip()
+                username_text = f"@{h(username)}" if username else "не указан"
+                joined = h(str(row["created_at"] or "Неизвестно"))
+                last_seen = h(str(row["last_seen_at"] or "Нет данных"))
                 text += (
-                    f"ID: <code>{row['telegram_id']}</code>\n"
-                    f"Имя: {h(row['first_name'] or '—')}\n"
-                    f"Баланс: {uzs(row['balance_uzs'])}\n\n"
+                    f"<b>{h(full_name)}</b>\n"
+                    f"Username: {username_text}\n"
+                    f"Telegram ID: <code>{int(row['telegram_id'])}</code>\n"
+                    f"Последний заход: {last_seen}\n"
+                    f"Присоединился: {joined}\n\n"
                 )
 
-            show(
-                call,
-                text,
-                kb([[btn("Назад", "admin:home")]]),
-            )
+            if not rows:
+                text += "Пользователей пока нет.\n"
+
+            buttons = []
+            navigation = []
+            if offset > 0:
+                navigation.append(btn("⬅️ Назад", f"admin:users:{max(0, offset - 10)}"))
+            if offset + len(rows) < total:
+                navigation.append(btn("Далее ➡️", f"admin:users:{offset + 10}"))
+            if navigation:
+                buttons.append(navigation)
+            buttons.append([btn("↻ Обновить", f"admin:users:{offset}")])
+            buttons.append([btn("🏠 В админ-панель", "admin:home")])
+            show(call, text, kb(buttons))
 
         elif action == "paystars":
             # Read-only provider status and gift catalogue. No purchase,
