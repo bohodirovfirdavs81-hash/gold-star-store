@@ -1408,7 +1408,7 @@ if (languageButton) {
         }).join("");
       }
       const preview = $("#ratingPosition");
-      if (preview) preview.textContent = result?.my_rank ? t("Ваш рейтинг") + ": #" + Number(result.my_rank) : t("Ваш рейтинг: —");
+      if (preview) preview.textContent = result?.my_rank ? t("Ваш рейтинг: —").replace("—", "#" + Number(result.my_rank)) : t("Ваш рейтинг: —");
       const me = $("#ratingMe");
       if (me) me.remove();
       if (result?.my_rank) {
