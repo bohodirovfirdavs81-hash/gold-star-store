@@ -1295,7 +1295,7 @@ def rating():
         FROM wallet_orders AS orders
         LEFT JOIN users ON users.telegram_id = orders.user_id
         WHERE orders.status = 'delivered'
-          AND orders.created_at >= ?
+          AND orders.updated_at >= ?
         GROUP BY orders.user_id, users.first_name, users.username
         ORDER BY total_uzs DESC, completed_orders DESC, orders.user_id ASC
         """,
