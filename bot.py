@@ -1719,7 +1719,6 @@ def send_support_menu(chat_id):
         ),
         parse_mode="HTML",
         reply_markup=kb([
-            [btn("❓ Часто задаваемые вопросы", "help:questions")],
             [btn("Да, написать", "support:begin")],
             [btn("Нет, остаться", "menu:home")],
         ]),
