@@ -1973,25 +1973,27 @@ body {
 
 .catalog-price-stack {
   display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
   width: 100%;
-  min-width: 136px;
+  min-width: 0;
   box-sizing: border-box;
   white-space: nowrap;
   line-height: 1.1;
 }
 .catalog-price-current {
-  order: 1;
-  margin-right: auto;
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: #39d6a0;
   font-size: 11px;
   font-weight: 800;
 }
 .catalog-discount-badge {
-  order: 2;
+  order: 3;
   display: inline-flex;
   align-items: center;
   padding: 2px 4px;
@@ -2003,8 +2005,7 @@ body {
   font-weight: 800;
 }
 .catalog-price-old {
-  order: 3;
-  margin-left: auto;
+  order: 1;
   color: #aa9dbd;
   font-size: 8px;
   font-weight: 600;

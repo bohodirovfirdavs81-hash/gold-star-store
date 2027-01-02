@@ -13,7 +13,7 @@ PRODUCTS = {
     "stars": [
         ("stars_050", "50 Telegram Stars", 10490, "Покупка Telegram Stars"),
         ("stars_075", "75 Telegram Stars", 15790, "Покупка Telegram Stars"),
-        ("stars_100", "100 Telegram Stars", 21090, "Покупка Telegram Stars"),
+        ("stars_100", "100 Telegram Stars", 20661, "Покупка Telegram Stars"),
         ("stars_150", "150 Telegram Stars", 31590, "Покупка Telegram Stars"),
         ("stars_200", "200 Telegram Stars", 42190, "Покупка Telegram Stars"),
         ("stars_250", "250 Telegram Stars", 52690, "Покупка Telegram Stars"),
@@ -95,7 +95,13 @@ def seed_catalog():
                     ).fetchone()
 
                 if existing:
-                    # Не изменяем существующий товар ни при каких условиях.
+                    # Поддерживаем согласованную базовую цену пакета 100 Stars.
+                    if sku == "stars_100":
+                        conn.execute(
+                            "UPDATE products SET price_uzs = ?, updated_at = ? WHERE id = ?",
+                            (price, timestamp, existing["id"]),
+                        )
+                        updated_products += 1
                     continue
 
                 conn.execute(
