@@ -1169,12 +1169,13 @@ def categories():
 
 
 def _with_stars_original_price(product):
-    # Показываем цену до 15% наценки как зачёркнутую справочную цену.
+    # Зачёркнутая цена — полная цена каталога до персональной скидки.
+    # Текущая цена в интерфейсе может быть ниже из-за скидки 5%, 3% или 2%.
     data = dict(product)
     try:
         current_price = int(data.get("price_uzs") or data.get("price") or 0)
         if current_price > 0:
-            data["original_price_uzs"] = round(current_price / 1.15)
+            data["original_price_uzs"] = current_price
     except (TypeError, ValueError):
         pass
     return data
