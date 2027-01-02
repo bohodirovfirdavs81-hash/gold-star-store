@@ -2262,20 +2262,28 @@ function openProduct(product, initialCustomQuantity = "") {
     setHint("Проверяем username…");
 
     try {
-      const result = await api(`/recipients/${encodeURIComponent(raw)}`);
       const current = String(recipientInput.value || "").trim().replace(/^@/, "").toLowerCase();
       if (current !== activeLookup) return;
 
+      // PayStars verifies Stars/Premium recipients during the server-side quote step.
+      // A recipient does not need to be registered in Gold Star.
+      if (state.category === "stars" || state.category === "premium") {
+        const handle = current;
+        recipientInput.value = `@${handle}`;
+        verifiedRecipient = { username: handle, name: handle };
+        setHint("Username указан. PayStars проверит получателя перед покупкой.", "found");
+        return;
+      }
+
+      // Gifts use the local manual-fulfilment order flow.
+      const result = await api(`/recipients/${encodeURIComponent(raw)}`);
+      if (String(recipientInput.value || "").trim().replace(/^@/, "").toLowerCase() !== activeLookup) return;
       if (!result?.registered || !result?.profile) {
         setHint("Пользователь не найден в Gold Star.", "error");
         return;
       }
-
       const handle = String(result.username || raw).replace(/^@/, "");
-      const name = [result.profile.first_name, result.profile.last_name]
-        .filter(Boolean)
-        .join(" ") || "Пользователь";
-
+      const name = [result.profile.first_name, result.profile.last_name].filter(Boolean).join(" ") || "Пользователь";
       recipientInput.value = `@${handle}`;
       verifiedRecipient = { username: handle, name };
       setHint(renderConfirmedRecipientCard(verifiedRecipient), "found");
@@ -2308,37 +2316,43 @@ function openProduct(product, initialCustomQuantity = "") {
   buyButton.addEventListener("click", async () => {
     if (!verifiedRecipient || isSubmitting) return;
 
+    // Stars and Premium use PayStars' verify -> confirm flow.
+    // /paystars/confirm requires verification_id, not username/quantity.
+    if (state.category === "stars" || state.category === "premium") {
+      await beginPayStarsPurchase(
+        product,
+        verifiedRecipient.username,
+        buyButton,
+        isCustom ? String(quantity) : undefined
+      );
+      return;
+    }
+
+    // Gifts are configured for manual fulfilment and use the generic /orders route.
     isSubmitting = true;
     syncBuyState();
     buyButton.textContent = "Отправляем…";
     if (statusNote) statusNote.textContent = "Заявка отправляется…";
-
     try {
       const idempotencyKey = globalThis.crypto?.randomUUID
         ? globalThis.crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-      // Отправка без клиентской цены: расчёт и проверка баланса выполняются на сервере
-      const orderRes = await api("/paystars/confirm", {
+      const orderRes = await api("/orders", {
         method: "POST",
         body: JSON.stringify({
-          username: verifiedRecipient.username,
-          quantity,
+          product_id: productId(product),
+          recipient: verifiedRecipient.username,
           idempotency_key: idempotencyKey,
         }),
       });
-
-      const orderId = orderRes?.order_id ? ` №${escapeHTML(orderRes.order_id)}` : "";
-      if (statusNote) {
-        statusNote.textContent = `Заявка успешно отправлена${orderId}.`;
-      }
+      await loadProfile().catch(() => {});
+      const orderId = orderRes?.id ? ` №${escapeHTML(orderRes.id)}` : "";
+      if (statusNote) statusNote.textContent = `Заявка на подарок принята${orderId}. Ожидает обработки.`;
       buyButton.textContent = "Заявка отправлена";
     } catch (err) {
       isSubmitting = false;
       buyButton.textContent = "Купить";
-      if (statusNote) {
-        statusNote.textContent = err?.message || "Не удалось отправить заявку.";
-      }
+      if (statusNote) statusNote.textContent = err?.message || "Не удалось отправить заявку.";
       syncBuyState();
     }
   });
