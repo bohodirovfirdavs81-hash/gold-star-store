@@ -568,8 +568,14 @@ def paystars_verify():
              str(quote_usd), str(fx_rate), fx_date, price_uzs, idempotency_key,
              expires_at, db.now()),
         )
-        discount_percent = 0
-        discounted_price_uzs = price_uzs
+        prior_purchases = db.q_one(
+            """SELECT COUNT(*) AS total FROM wallet_orders
+               WHERE user_id = ? AND status IN ('paid', 'processing', 'delivered')""",
+            (user_id,),
+        )
+        purchase_count = int((prior_purchases or {}).get("total") or 0)
+        discount_percent = (5, 3, 2)[purchase_count] if purchase_count < 3 else 0
+        discounted_price_uzs = max(1, price_uzs - (price_uzs * discount_percent // 100))
 
         return success({
             "verification_id": verification_id,
