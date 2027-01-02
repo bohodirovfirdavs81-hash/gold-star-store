@@ -2296,7 +2296,7 @@ function openProduct(product, initialCustomQuantity = "") {
       const result = await api(`/recipients/${encodeURIComponent(raw)}`);
       if (String(recipientInput.value || "").trim().replace(/^@/, "").toLowerCase() !== activeLookup) return;
       if (!result?.registered || !result?.profile) {
-        setHint(`Пользователь не найден в Gold Star. <button type="button" class="recipient-help-trigger" aria-label="Почему пользователь не найден?" title="Подробнее">?</button>`, "error");
+        setHint(`Пользователь не найден в Gold Star. <button type="button" class="recipient-help-trigger" aria-label="Добавить получателя по Telegram ID" title="Подробнее">?</button>`, "error");
         return;
       }
       const handle = String(result.username || raw).replace(/^@/, "");
@@ -2313,26 +2313,40 @@ function openProduct(product, initialCustomQuantity = "") {
 
   recipientHint.addEventListener("click", (event) => {
     if (!event.target.closest(".recipient-help-trigger")) return;
-    openModal("Как добавить получателя?", `
+    openModal("Упс, не нашли пользователя", `
       <div style="text-align:left">
-        <div style="width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(155,85,255,.18);border:1px solid rgba(180,130,255,.35);color:#d8b8ff;font-size:23px;font-weight:800;margin:4px 0 14px">?</div>
-        <p style="margin:0 0 16px;line-height:1.55">Получатель ещё не зарегистрирован в Gold Star.</p>
-        <div style="padding:13px 14px;margin:10px 0;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)">
-          <b>1. Попросите друга открыть бота</b>
-          <p style="margin:6px 0 0"><a href="https://t.me/GoldStar_uz_bot" target="_blank" rel="noopener noreferrer" style="color:#d6b1ff;font-weight:700">@GoldStar_uz_bot</a></p>
+        <p style="margin:0 0 16px;line-height:1.55;opacity:.86">Попросите друга открыть бота Gold Star, нажать «Запустить» или отправить команду /start. После этого попробуйте найти его по username ещё раз.</p>
+        <div style="padding:14px;margin:12px 0 16px;border-radius:15px;background:rgba(244,198,94,.08);border:1px solid rgba(244,198,94,.2)">
+          <b>Знаете Telegram ID друга?</b>
+          <p style="margin:6px 0 12px;opacity:.8;line-height:1.5">Введите его числовой ID в поле ниже, чтобы указать получателя подарка.</p>
+          <label for="giftRecipientTelegramId" style="display:block;margin:0 0 7px;font-size:13px;font-weight:700">Telegram ID</label>
+          <input id="giftRecipientTelegramId" inputmode="numeric" autocomplete="off" placeholder="Например, 123456789" style="width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(10,7,19,.72);color:inherit;font:inherit;outline:none">
+          <div id="giftRecipientIdError" style="min-height:18px;margin-top:6px;color:#ff9a9a;font-size:12px"></div>
+          <button type="button" class="primary-button" id="useGiftRecipientId" style="width:100%;margin-top:8px">Использовать ID</button>
         </div>
-        <div style="padding:13px 14px;margin:10px 0;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)">
-          <b>2. Нажать «Запустить» или отправить /start</b>
-          <p style="margin:6px 0 0;opacity:.78;line-height:1.5">После этого его профиль появится в Gold Star, и вы сможете выбрать его для отправки подарка.</p>
-        </div>
-        <div style="padding:13px 14px;margin:10px 0 18px;border-radius:14px;background:rgba(244,198,94,.08);border:1px solid rgba(244,198,94,.2)">
-          <b>Если знаете Telegram ID</b>
-          <p style="margin:6px 0 0;opacity:.82;line-height:1.5">Отправьте ID друга в поддержку Gold Star. Мы поможем проверить получателя.</p>
-        </div>
-        <button type="button" class="primary-button" id="recipientHelpClose" style="width:100%">Понятно</button>
+        <button type="button" class="secondary-button" id="recipientHelpClose" style="width:100%">Закрыть</button>
       </div>
     `);
     $("#recipientHelpClose")?.addEventListener("click", closeModal);
+    const idInput = $("#giftRecipientTelegramId");
+    const idError = $("#giftRecipientIdError");
+    $("#useGiftRecipientId")?.addEventListener("click", () => {
+      const telegramId = String(idInput?.value || "").trim();
+      if (!/^\\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
+        if (idError) idError.textContent = "Введите корректный числовой Telegram ID.";
+        idInput?.focus();
+        return;
+      }
+      verifiedRecipient = { username: telegramId, name: `ID ${telegramId}`, isTelegramId: true };
+      recipientInput.value = telegramId;
+      activeLookup = telegramId;
+      setHint("Получатель указан по Telegram ID.", "found");
+      syncBuyState();
+      closeModal();
+    });
+    idInput?.addEventListener("input", () => {
+      if (idError) idError.textContent = "";
+    });
   });
 
   $("#searchRecipient")?.addEventListener("click", lookupRecipient);
