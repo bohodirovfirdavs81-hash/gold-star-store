@@ -2307,8 +2307,8 @@ function openGiftRecipientNotFoundModal(onUseId) {
       idInput?.focus();
       return;
     }
-    onUseId(telegramId);
     closeModal();
+    onUseId(telegramId);
   });
   idInput?.addEventListener("input", () => {
     if (idError) idError.textContent = "";
@@ -2459,11 +2459,18 @@ function openProduct(product, initialCustomQuantity = "") {
       if (!result?.registered || !result?.profile) {
         setHint("Пользователь не найден в Gold Star.", "error");
         openGiftRecipientNotFoundModal((telegramId) => {
-          verifiedRecipient = { username: telegramId, name: `ID ${telegramId}`, isTelegramId: true };
-          recipientInput.value = telegramId;
-          activeLookup = telegramId;
-          setHint("Получатель указан по Telegram ID.", "found");
-          syncBuyState();
+          // Rebuild the purchase form after closing the ID-help modal.
+          // openModal replaces the previous modal content, so the old input
+          // reference is detached and must not be reused.
+          openProduct(product, initialCustomQuantity);
+          const restoredInput = $("#orderRecipient");
+          const restoredHint = $("#recipientUsernameHint");
+          const restoredBuyButton = $("#confirmOrder");
+          if (!restoredInput || !restoredHint || !restoredBuyButton) return;
+          restoredInput.value = telegramId;
+          restoredHint.innerHTML = '<span class="recipient-id-confirmed">Получатель указан по Telegram ID.</span>';
+          restoredHint.classList.add("is-found");
+          restoredBuyButton.disabled = false;
         });
         return;
       }
