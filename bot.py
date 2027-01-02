@@ -3338,7 +3338,7 @@ def admin_callback(call):
 
             show(
                 call,
-                "\\n".join(lines),
+                "\n".join(lines),
                 kb([
                     [btn("↻ Обновить баланс", "admin:telegramstars")],
                     [btn("⬅️ Назад", "admin:home")],
