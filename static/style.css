@@ -3860,3 +3860,14 @@ font-size: 29px;
   white-space: normal;
   text-align: left;
 }
+
+/* FAQ inside the Mini App support sheet */
+.support-faq-sheet{gap:10px}
+.support-faq-hint{margin:0 0 2px;color:#b9abc9;font-size:12px;line-height:1.45}
+.support-faq-item{overflow:hidden;border:1px solid rgba(193,138,255,.17);border-radius:14px;background:rgba(255,255,255,.035)}
+.support-faq-item summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:13px 14px;color:#f8f3ff;font-size:13px;font-weight:800;line-height:1.35;list-style:none;cursor:pointer}
+.support-faq-item summary::-webkit-details-marker{display:none}
+.support-faq-chevron{flex:0 0 auto;color:#c18aff;font-size:20px;transition:transform .18s ease}
+.support-faq-item[open] .support-faq-chevron{transform:rotate(180deg)}
+.support-faq-answer{padding:0 14px 15px;color:#c9bdd8;font-size:12px;line-height:1.65}
+.support-faq-answer b{color:#f4c65e}
