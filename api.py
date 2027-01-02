@@ -22,6 +22,7 @@ import admin
 import autopay
 import tolovapi_service
 import paystars
+from seed_catalog import stars_price_breakdown
 from utils import bot as telegram_bot, h, uzs
 
 
@@ -1161,6 +1162,18 @@ def categories():
     ])
 
 
+def _with_stars_original_price(product):
+    data = dict(product)
+    if str(data.get('category_slug') or '').lower() == 'stars':
+        try:
+            quantity = int(str(data.get('sku') or '').split('_')[-1])
+        except (TypeError, ValueError):
+            quantity = 0
+        if quantity > 0:
+            regular_price, _ = stars_price_breakdown(quantity)
+            data['original_price_uzs'] = regular_price
+    return data
+
 @api.get("/products")
 @require_telegram_user
 def products():
@@ -1189,9 +1202,7 @@ def products():
             offset=offset,
         )
 
-        return success([
-            dict(row) for row in rows
-        ])
+        return success([_with_stars_original_price(row) for row in rows])
 
     except ValueError as exc:
         return error(str(exc))
@@ -1208,7 +1219,7 @@ def product_details(product_id):
             404,
         )
 
-    product_data = dict(product)
+    product_data = _with_stars_original_price(product)
 
     if not product_data.get("active"):
         return error(

@@ -1,7 +1,22 @@
 # -*- coding: utf-8 -*-
 """Безопасное заполнение каталога Gold Star без очистки базы данных."""
 from datetime import datetime, timezone
+from decimal import Decimal, ROUND_HALF_UP
 import database as db
+
+# Закупочная цена: $1.55 за 100 Stars; курс ЦБ зафиксирован для расчёта каталога.
+STAR_COST_USD_PER_100 = Decimal('1.55')
+STAR_USD_UZS_RATE = Decimal('12303.85')
+STAR_MARKUP_PERCENT = Decimal('15')
+STAR_DISCOUNT_PERCENT = Decimal('5')
+
+
+def stars_price_breakdown(quantity):
+    qty = Decimal(str(int(quantity)))
+    cost = STAR_COST_USD_PER_100 * STAR_USD_UZS_RATE * qty / Decimal('100')
+    regular = (cost * (Decimal('1') + STAR_MARKUP_PERCENT / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+    sale = (cost * (Decimal('1') + STAR_MARKUP_PERCENT / Decimal('100')) * (Decimal('1') - STAR_DISCOUNT_PERCENT / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+    return int(regular), int(sale)
 
 CATEGORIES = [
     ("stars", "Telegram Stars", "Пополнение Telegram Stars", 1),
@@ -44,9 +59,8 @@ PRODUCTS = {
 
 def seed_catalog():
     """
-    Добавляет только отсутствующие категории и товары.
-    Существующие записи каталога не обновляются: это сохраняет
-    цены, статусы, сортировку и настройки, изменённые администратором.
+    Добавляет отсутствующие записи и синхронизирует цены пакетов Stars.
+    Настройки и цены Gifts/Premium не меняются.
     """
     timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     added_categories = 0
@@ -80,6 +94,13 @@ def seed_catalog():
             category_id = category_ids[slug]
 
             for order, (sku, title, price, description) in enumerate(items, 1):
+                if slug == 'stars':
+                    try:
+                        quantity = int(str(sku).split('_')[-1])
+                    except (TypeError, ValueError):
+                        quantity = 0
+                    if quantity > 0:
+                        _, price = stars_price_breakdown(quantity)
                 existing = conn.execute(
                     "SELECT id FROM products WHERE sku = ? LIMIT 1",
                     (sku,),
@@ -95,8 +116,8 @@ def seed_catalog():
                     ).fetchone()
 
                 if existing:
-                    # Поддерживаем согласованную базовую цену пакета 100 Stars.
-                    if sku == "stars_100":
+                    # Синхронизируем цены всех пакетов Stars с новой формулой.
+                    if slug == 'stars':
                         conn.execute(
                             "UPDATE products SET price_uzs = ?, updated_at = ? WHERE id = ?",
                             (price, timestamp, existing["id"]),
