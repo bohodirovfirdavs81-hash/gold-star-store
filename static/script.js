@@ -2156,7 +2156,7 @@ function renderConfirmedRecipientCard({ name, username, photoUrl }) {
 
 
 function openGiftRecipientNotFoundModal(onUseId) {
-  openModal("Упс, не нашли пользователя", \`
+  openModal("Упс, не нашли пользователя", `
     <div class="gift-recipient-help">
       <div class="gift-recipient-help__icon" aria-hidden="true">🔎</div>
       <p class="gift-recipient-help__intro">Попросите друга открыть бота Gold Star и нажать «Запустить» или отправить команду <code>/start</code>. Затем попробуйте найти его по username ещё раз.</p>
@@ -2190,7 +2190,7 @@ function openGiftRecipientNotFoundModal(onUseId) {
       .gift-recipient-help__close{width:100%;min-height:42px;margin-top:12px;border-radius:12px}
       @media(max-width:380px){.gift-recipient-help__panel{padding:13px}.gift-recipient-help__input-row{gap:6px}.gift-recipient-help__paste{min-width:78px;padding:0 9px}}
     </style>
-  \`);
+  `);
   $("#recipientHelpClose")?.addEventListener("click", closeModal);
   const idInput = $("#giftRecipientTelegramId");
   const idError = $("#giftRecipientIdError");
@@ -2227,7 +2227,7 @@ function openGiftRecipientNotFoundModal(onUseId) {
   });
   $("#useGiftRecipientId")?.addEventListener("click", () => {
     const telegramId = String(idInput?.value || "").trim();
-    if (!/^\\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
+    if (!/^\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
       if (idError) idError.textContent = "Введите корректный числовой Telegram ID.";
       idInput?.focus();
       return;
