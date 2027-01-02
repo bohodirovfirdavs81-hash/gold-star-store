@@ -7,15 +7,15 @@ import database as db
 # Закупочная цена: $1.55 за 100 Stars; курс ЦБ зафиксирован для расчёта каталога.
 STAR_COST_USD_PER_100 = Decimal('1.55')
 STAR_USD_UZS_RATE = Decimal('12303.85')
-STAR_MARKUP_PERCENT = Decimal('20')
-STAR_DISCOUNT_PERCENT = Decimal('5')
+STAR_MARKUP_PERCENT = Decimal('15')
+STAR_DISCOUNT_PERCENT = Decimal('0')
 
 
 def stars_price_breakdown(quantity):
     qty = Decimal(str(int(quantity)))
     cost = STAR_COST_USD_PER_100 * STAR_USD_UZS_RATE * qty / Decimal('100')
     regular = (cost * (Decimal('1') + STAR_MARKUP_PERCENT / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
-    sale = (cost * (Decimal('1') + STAR_MARKUP_PERCENT / Decimal('100')) * (Decimal('1') - STAR_DISCOUNT_PERCENT / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+    sale = regular
     return int(regular), int(sale)
 
 CATEGORIES = [
@@ -60,7 +60,7 @@ PRODUCTS = {
 def seed_catalog():
     """
     Добавляет отсутствующие записи и синхронизирует цены пакетов Stars.
-    Настройки и цены Gifts/Premium не меняются.
+    Применяет наценку 15% ко всем товарам без общей скидки 5%.
     """
     timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     added_categories = 0
@@ -101,6 +101,8 @@ def seed_catalog():
                         quantity = 0
                     if quantity > 0:
                         _, price = stars_price_breakdown(quantity)
+                else:
+                    price = int((Decimal(str(price)) * Decimal('1.15')).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
                 existing = conn.execute(
                     "SELECT id FROM products WHERE sku = ? LIMIT 1",
                     (sku,),
@@ -116,13 +118,12 @@ def seed_catalog():
                     ).fetchone()
 
                 if existing:
-                    # Синхронизируем цены всех пакетов Stars с новой формулой.
-                    if slug == 'stars':
-                        conn.execute(
-                            "UPDATE products SET price_uzs = ?, updated_at = ? WHERE id = ?",
-                            (price, timestamp, existing["id"]),
-                        )
-                        updated_products += 1
+                    # Синхронизируем цены всего каталога с базовыми ценами и наценкой 15%.
+                    conn.execute(
+                        "UPDATE products SET price_uzs = ?, updated_at = ? WHERE id = ?",
+                        (price, timestamp, existing["id"]),
+                    )
+                    updated_products += 1
                     continue
 
                 conn.execute(
