@@ -7,7 +7,7 @@ import database as db
 # Закупочная цена: $1.55 за 100 Stars; курс ЦБ зафиксирован для расчёта каталога.
 STAR_COST_USD_PER_100 = Decimal('1.55')
 STAR_USD_UZS_RATE = Decimal('12303.85')
-STAR_MARKUP_PERCENT = Decimal('15')
+STAR_MARKUP_PERCENT = Decimal('20')
 STAR_DISCOUNT_PERCENT = Decimal('5')
 
 
