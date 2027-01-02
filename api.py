@@ -1306,12 +1306,13 @@ def rating():
     my_rank = None
     my_total = 0
     for rank, row in enumerate(rows, start=1):
+        row_data = dict(row)
         item = {
             "rank": rank,
-            "name": str(row.get("display_name") or "Пользователь")[:48],
-            "total_uzs": int(row.get("total_uzs") or 0),
-            "completed_orders": int(row.get("completed_orders") or 0),
-            "is_me": int(row.get("user_id") or 0) == user_id,
+            "name": str(row_data.get("display_name") or "Пользователь")[:48],
+            "total_uzs": int(row_data.get("total_uzs") or 0),
+            "completed_orders": int(row_data.get("completed_orders") or 0),
+            "is_me": int(row_data.get("user_id") or 0) == user_id,
         }
         if item["is_me"]:
             my_rank = rank
