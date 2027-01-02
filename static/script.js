@@ -2159,7 +2159,12 @@ function openGiftRecipientNotFoundModal(onUseId) {
   openModal("Упс, не нашли пользователя", `
     <div class="gift-recipient-help">
       <div class="gift-recipient-help__icon" aria-hidden="true">🔎</div>
-      <p class="gift-recipient-help__intro">Попросите друга открыть бота Gold Star, нажать «Запустить» или отправить команду <code>/start</code>. После этого его профиль появится в Gold Star. Если вы не знаете Telegram ID друга, попросите его отправить вам свой ID.</p>
+      <p class="gift-recipient-help__intro">Попросите друга открыть бота Gold Star и нажать «Запустить» или отправить команду <code>/start</code>. После этого его профиль появится в Gold Star.</p>
+      <section class="gift-recipient-help__panel gift-recipient-help__guide">
+        <div class="gift-recipient-help__panel-title">Не знаете Telegram ID?</div>
+        <p class="gift-recipient-help__panel-copy">1. Откройте @userinfobot. 2. Нажмите Start. 3. В разделе User Info выберите нужного пользователя и скопируйте его ID. 4. Вернитесь сюда и вставьте ID в поле ниже.</p>
+        <a class="gift-recipient-help__userinfobot" href="https://t.me/userinfobot" target="_blank" rel="noopener noreferrer">Открыть @userinfobot ↗</a>
+      </section>
       <section class="gift-recipient-help__panel">
         <div class="gift-recipient-help__panel-title">Знаете Telegram ID друга?</div>
         <p class="gift-recipient-help__panel-copy">Введите числовой ID, чтобы указать получателя подарка.</p>
@@ -2179,7 +2184,9 @@ function openGiftRecipientNotFoundModal(onUseId) {
       .gift-recipient-help__intro{margin:0 0 18px;color:var(--muted,#b9b0c7);font-size:16px;line-height:1.6}
       .gift-recipient-help__panel{padding:16px;border:1px solid rgba(244,198,94,.2);border-radius:18px;background:linear-gradient(145deg,rgba(244,198,94,.075),rgba(155,85,255,.07))}
       .gift-recipient-help__panel-title{font-size:16px;font-weight:800;line-height:1.35}
-      .gift-recipient-help__panel-copy{margin:6px 0 16px;color:var(--muted,#b9b0c7);font-size:13px;line-height:1.45}
+      .gift-recipient-help__panel-copy{margin:6px 0 12px;color:var(--muted,#b9b0c7);font-size:13px;line-height:1.5}
+      .gift-recipient-help__guide{margin-bottom:12px}
+      .gift-recipient-help__userinfobot{display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 12px;border:1px solid rgba(244,198,94,.32);border-radius:12px;background:rgba(244,198,94,.12);color:inherit;text-decoration:none;font-size:13px;font-weight:800}
       .gift-recipient-help__label{display:block;margin:0 0 7px;font-size:12px;font-weight:700}
       .gift-recipient-help__input-row{display:flex;gap:8px;align-items:stretch}
       .gift-recipient-help__input-row input{flex:1;min-width:0;width:0;box-sizing:border-box;padding:13px 12px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(10,7,19,.72);color:inherit;font:inherit;font-size:14px}
