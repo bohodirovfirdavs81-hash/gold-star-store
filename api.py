@@ -5,6 +5,7 @@ import json
 import logging
 import re
 import time
+from datetime import datetime, timedelta, timezone
 import urllib.parse
 import urllib.request
 
@@ -1269,6 +1270,60 @@ def history():
         "transactions": [
             dict(row) for row in transactions
         ],
+    })
+
+
+@api.get("/rating")
+@require_telegram_user
+def rating():
+    """Weekly leaderboard based only on successfully delivered wallet orders."""
+    user_id = _user_id()
+    local_tz = timezone(timedelta(hours=5))
+    now_local = datetime.now(local_tz)
+    week_start_local = (now_local - timedelta(days=now_local.weekday())).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    week_start_utc = week_start_local.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+    rows = db.q_all(
+        """
+        SELECT
+            orders.user_id,
+            COALESCE(NULLIF(TRIM(users.first_name), ''), NULLIF(TRIM(users.username), ''), 'Пользователь') AS display_name,
+            SUM(orders.total_price_uzs) AS total_uzs,
+            COUNT(*) AS completed_orders
+        FROM wallet_orders AS orders
+        LEFT JOIN users ON users.telegram_id = orders.user_id
+        WHERE orders.status = 'delivered'
+          AND orders.created_at >= ?
+        GROUP BY orders.user_id, users.first_name, users.username
+        ORDER BY total_uzs DESC, completed_orders DESC, orders.user_id ASC
+        """,
+        (week_start_utc,),
+    )
+
+    leaderboard = []
+    my_rank = None
+    my_total = 0
+    for rank, row in enumerate(rows, start=1):
+        item = {
+            "rank": rank,
+            "name": str(row.get("display_name") or "Пользователь")[:48],
+            "total_uzs": int(row.get("total_uzs") or 0),
+            "completed_orders": int(row.get("completed_orders") or 0),
+            "is_me": int(row.get("user_id") or 0) == user_id,
+        }
+        if item["is_me"]:
+            my_rank = rank
+            my_total = item["total_uzs"]
+        if rank <= 50:
+            leaderboard.append(item)
+
+    return success({
+        "items": leaderboard,
+        "my_rank": my_rank,
+        "my_total_uzs": my_total,
+        "week_start": week_start_local.date().isoformat(),
     })
 
 
