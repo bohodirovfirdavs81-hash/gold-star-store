@@ -2315,7 +2315,7 @@ function openGiftRecipientNotFoundModal(onUseId) {
   });
 }
 
-function openProduct(product, initialCustomQuantity = "") {
+function openProduct(product, initialCustomQuantity = "", initialRecipientId = "") {
   const isStars = state.category === "stars";
   const isCustom = isStars && Number(initialCustomQuantity) > 0;
   const quantity = isCustom
@@ -2393,7 +2393,9 @@ function openProduct(product, initialCustomQuantity = "") {
   const statusNote = $("#purchaseStatusNote");
   if (!recipientInput || !recipientHint || !buyButton) return;
 
-  let verifiedRecipient = null;
+  let verifiedRecipient = initialRecipientId
+    ? { username: String(initialRecipientId), name: `ID ${initialRecipientId}`, isTelegramId: true }
+    : null;
   let activeLookup = "";
   let isSubmitting = false;
 
@@ -2413,6 +2415,12 @@ function openProduct(product, initialCustomQuantity = "") {
     if (clearMessage) setHint("");
     syncBuyState();
   };
+
+  if (initialRecipientId) {
+    recipientInput.value = String(initialRecipientId);
+    setHint('<span class="recipient-id-confirmed">Получатель указан по Telegram ID.</span>', "found");
+    syncBuyState();
+  }
 
   async function lookupRecipient() {
     const raw = String(recipientInput.value || "").trim().replace(/^@/, "");
@@ -2462,15 +2470,7 @@ function openProduct(product, initialCustomQuantity = "") {
           // Rebuild the purchase form after closing the ID-help modal.
           // openModal replaces the previous modal content, so the old input
           // reference is detached and must not be reused.
-          openProduct(product, initialCustomQuantity);
-          const restoredInput = $("#orderRecipient");
-          const restoredHint = $("#recipientUsernameHint");
-          const restoredBuyButton = $("#confirmOrder");
-          if (!restoredInput || !restoredHint || !restoredBuyButton) return;
-          restoredInput.value = telegramId;
-          restoredHint.innerHTML = '<span class="recipient-id-confirmed">Получатель указан по Telegram ID.</span>';
-          restoredHint.classList.add("is-found");
-          restoredBuyButton.disabled = false;
+          openProduct(product, initialCustomQuantity, telegramId);
         });
         return;
       }
