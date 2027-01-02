@@ -424,6 +424,28 @@ def _topup_bot_url(topup_id: int) -> str:
     )
 
 
+def _notify_admins_about_purchase_failure(
+    user_id: int,
+    reason: str,
+    product_id: int | None = None,
+    amount_uzs: int = 0,
+    recipient: str = "",
+):
+    try:
+        product = shop.get_product(int(product_id)) if product_id else None
+        wallet = db.get_wallet(int(user_id))
+        admin.send_purchase_failure_to_admins(
+            user_id=int(user_id),
+            reason=str(reason),
+            product_title=str((product or {}).get("title") or ""),
+            amount_uzs=int(amount_uzs or (product or {}).get("price_uzs") or 0),
+            balance_uzs=int(wallet.get("balance_uzs") or 0) if wallet else None,
+            recipient=str(recipient or ""),
+        )
+    except Exception:
+        logger.exception("Не удалось уведомить администраторов о неудачной покупке пользователя %s", user_id)
+
+
 def _notify_admins_about_topup(topup_id: int):
     sender = getattr(
         admin,
@@ -658,6 +680,13 @@ def paystars_confirm():
                 fx_date=str(verification["fx_date"]),
             )
         except shop.ShopError as exc:
+            _notify_admins_about_purchase_failure(
+                user_id=user_id,
+                reason=str(exc),
+                product_id=int(verification.get("product_id") or 0),
+                amount_uzs=int(verification.get("price_uzs") or 0),
+                recipient=str(verification.get("username") or ""),
+            )
             return error(str(exc), 400)
 
 
@@ -1408,13 +1437,24 @@ def create_order():
         return error(str(exc))
 
     except shop.ShopError as exc:
+        _notify_admins_about_purchase_failure(
+            user_id=_user_id(),
+            reason=str(exc),
+            product_id=product_id if "product_id" in locals() else None,
+            recipient=recipient if "recipient" in locals() else "",
+        )
         return error(str(exc))
 
     except Exception:
         logger.exception(
             "Ошибка создания заказа"
         )
-
+        _notify_admins_about_purchase_failure(
+            user_id=_user_id(),
+            reason="Внутренняя ошибка при оформлении заказа",
+            product_id=product_id if "product_id" in locals() else None,
+            recipient=recipient if "recipient" in locals() else "",
+        )
         return error(
             "Не удалось оформить заказ",
             500,
