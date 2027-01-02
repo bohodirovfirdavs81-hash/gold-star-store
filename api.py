@@ -734,6 +734,13 @@ def paystars_confirm():
                     ("failed", db.now(), int(order["id"])),
                 )
                 final_order = shop.get_wallet_order(int(order["id"])) or refunded
+                _notify_admins_about_purchase_failure(
+                    user_id=user_id,
+                    reason=f"PayStars: {exc}",
+                    product_id=int(order.get("product_id") or verification.get("product_id") or 0),
+                    amount_uzs=int(order.get("total_price_uzs") or verification.get("price_uzs") or 0),
+                    recipient=str(order.get("recipient") or verification.get("username") or ""),
+                )
                 return success({
                     "order_id": int(order["id"]),
                     "status": "refunded",
