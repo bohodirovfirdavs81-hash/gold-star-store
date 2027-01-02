@@ -1889,7 +1889,7 @@ if (languageButton) {
         return `<button type="button" class="product-card stars-product-row" data-product-index="${index}">
           <span class="stars-product-icon" aria-hidden="true">${imageMarkup}</span>
           <span class="stars-product-info"><span class="stars-product-quantity">${escapeHTML(String(quantity || title))}${popular ? `<span class="product-popular-label">${escapeHTML(t("Популярное"))}</span>` : ""}</span></span>
-          <span class="stars-product-price">${escapeHTML(price)}</span>
+          <span class="stars-product-price">${price}</span>
         </button>`;
       }
 
@@ -1898,7 +1898,7 @@ if (languageButton) {
         return `<button type="button" class="product-card premium-product-row" data-product-index="${index}">
           <span class="premium-product-icon" aria-hidden="true">${escapeHTML(visual)}</span>
           <span class="premium-product-info"><span class="premium-product-name">${escapeHTML(title)}${popular ? `<span class="premium-best-label">${escapeHTML(t("Выгодно"))}</span>` : ""}</span><span class="premium-product-duration">${escapeHTML(duration)}</span></span>
-          <span class="premium-product-price">${escapeHTML(price)}</span>
+          <span class="premium-product-price">${price}</span>
         </button>`;
       }
 
@@ -1907,7 +1907,7 @@ if (languageButton) {
           ? `<span class="gift-product-art tgs-sticker" data-gift-animation="${escapeAttr(animationPath)}" aria-label="${escapeAttr(title)}"></span>`
           : `<span class="gift-product-art" aria-hidden="true">${imageMarkup}</span>`}
         <span class="gift-product-name">${escapeHTML(title)}</span>
-        <span class="gift-product-price">${escapeHTML(price)}</span>
+        <span class="gift-product-price">${price}</span>
       </button>`;
     }).join("");
 
