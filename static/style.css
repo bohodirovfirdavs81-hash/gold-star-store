@@ -1851,7 +1851,34 @@ body {
 
 #products .stars-product-price-current {
   order: 1;
-  color: #fff;
+  color: #39d98a;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+/* Same crossed-out regular price + green personalized price in every category. */
+#products .gift-product-price,
+#products .premium-product-price {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+#products .gift-product-price .stars-product-price-old,
+#products .premium-product-price .stars-product-price-old {
+  order: 0;
+  color: rgba(255,255,255,.58);
+  font-size: 9px;
+  line-height: 1.1;
+  font-weight: 600;
+  text-decoration: line-through;
+}
+#products .gift-product-price .stars-product-price-current,
+#products .premium-product-price .stars-product-price-current {
+  order: 1;
+  color: #39d98a;
   font-size: 11px;
   line-height: 1.2;
   font-weight: 800;
