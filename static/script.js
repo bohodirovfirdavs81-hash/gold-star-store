@@ -2081,7 +2081,7 @@ confirmButton.textContent = "Отправляем заказ...";
             } catch (refreshError) {
               refreshButton.disabled = false;
               refreshButton.textContent = "Повторить проверку";
-              toast(refreshError.message || "Не удалось обновить статус.");
+              toast("Не удалось обновить статус заказа. Попробуйте позже.");
             }
           });
           $("#paystarsDone")?.addEventListener("click", closeModal);
@@ -2221,7 +2221,7 @@ function openProduct(product, initialCustomQuantity = "") {
 
       <button class="primary-button purchase-buy-button" id="confirmOrder" type="button" disabled>Купить</button>
       <p class="purchase-note" id="purchaseStatusNote">
-        Нажмите «Купить» — заявка отправится сразу без дополнительного подтверждения.
+        Проверьте получателя и стоимость, затем подтвердите покупку.
       </p>
     </div>
   `);
