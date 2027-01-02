@@ -15,7 +15,7 @@ def stars_price_breakdown(quantity):
     qty = Decimal(str(int(quantity)))
     cost = STAR_COST_USD_PER_100 * STAR_USD_UZS_RATE * qty / Decimal('100')
     regular = (cost * (Decimal('1') + STAR_MARKUP_PERCENT / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
-    sale = (regular * (Decimal('1') - STAR_DISCOUNT_PERCENT / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+    sale = (cost * (Decimal('1') + STAR_MARKUP_PERCENT / Decimal('100')) * (Decimal('1') - STAR_DISCOUNT_PERCENT / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
     return int(regular), int(sale)
 
 CATEGORIES = [
@@ -59,9 +59,8 @@ PRODUCTS = {
 
 def seed_catalog():
     """
-    Добавляет только отсутствующие категории и товары.
-    Существующие записи каталога не обновляются: это сохраняет
-    цены, статусы, сортировку и настройки, изменённые администратором.
+    Добавляет отсутствующие записи и синхронизирует цены пакетов Stars.
+    Настройки и цены Gifts/Premium не меняются.
     """
     timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     added_categories = 0
