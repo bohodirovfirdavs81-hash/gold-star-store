@@ -527,6 +527,24 @@ def cart_clear(user_id: int):
 # ПОКУПКА ЗА БАЛАНС
 # --------------------------------------------------
 
+def _purchase_discount_percent(conn, user_id: int) -> int:
+    """Discount for the next UZS wallet purchase, based on prior non-refunded orders."""
+    row = conn.execute(
+        """SELECT COUNT(*) AS total
+           FROM wallet_orders
+           WHERE user_id = ?
+             AND status IN ('paid', 'processing', 'delivered')""",
+        (int(user_id),),
+    ).fetchone()
+    completed = int(row["total"] or 0) if row else 0
+    return (5, 3, 2)[completed] if completed < 3 else 0
+
+
+def _discounted_purchase_price(price_uzs: int, percent: int) -> int:
+    price = int(price_uzs)
+    return max(1, price - (price * int(percent) // 100))
+
+
 def create_wallet_order(
     user_id: int,
     product_id: int,
@@ -593,10 +611,13 @@ def create_wallet_order(
         if unit_price <= 0:
             raise ShopError("Некорректная цена товара")
 
-        total = unit_price * quantity
+        original_total = unit_price * quantity
 
-        if total <= 0:
+        if original_total <= 0:
             raise ShopError("Некорректная сумма заказа")
+
+        discount_percent = _purchase_discount_percent(conn, uid)
+        total = _discounted_purchase_price(original_total, discount_percent)
 
         stock = product["stock"]
 
@@ -713,7 +734,7 @@ def create_wallet_order(
                 "balance_used_uzs": balance_used,
                 "status": status,
                 "idempotency_key": order_key,
-                "admin_comment": "",
+                "admin_comment": (f"Акция: скидка {discount_percent}%" if discount_percent else ""),
                 "created_at": timestamp,
                 "updated_at": timestamp,
             },
@@ -825,6 +846,9 @@ def create_paystars_wallet_order(
         if balance < 0 or bonus < 0:
             raise ShopError("Обнаружен некорректный баланс")
 
+        original_price = int(verification["price_uzs"] or price)
+        discount_percent = _purchase_discount_percent(conn, uid)
+        price = _discounted_purchase_price(original_price, discount_percent)
         bonus_used = min(bonus, price // 2) if bool(product["bonus_eligible"]) else 0
         balance_used = price - bonus_used
         if balance < balance_used:
@@ -856,7 +880,7 @@ def create_paystars_wallet_order(
             "balance_used_uzs": balance_used,
             "status": "processing",
             "idempotency_key": idempotency_key,
-            "admin_comment": "PayStars: ожидает подтверждения поставщика",
+            "admin_comment": (f"PayStars: ожидает подтверждения поставщика; скидка {discount_percent}%" if discount_percent else "PayStars: ожидает подтверждения поставщика"),
             "created_at": timestamp,
             "updated_at": timestamp,
             "paystars_kind": kind,

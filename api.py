@@ -567,6 +567,15 @@ def paystars_verify():
              str(quote_usd), str(fx_rate), fx_date, price_uzs, idempotency_key,
              expires_at, db.now()),
         )
+        prior_purchases = db.q_one(
+            """SELECT COUNT(*) AS total FROM wallet_orders
+               WHERE user_id = ? AND status IN ('paid', 'processing', 'delivered')""",
+            (user_id,),
+        )
+        purchase_count = int((prior_purchases or {}).get("total") or 0)
+        discount_percent = (5, 3, 2)[purchase_count] if purchase_count < 3 else 0
+        discounted_price_uzs = max(1, price_uzs - (price_uzs * discount_percent // 100))
+
         return success({
             "verification_id": verification_id,
             "kind": kind,
@@ -576,7 +585,9 @@ def paystars_verify():
             "premium_active": bool(checked.get("premium_active")),
             "quantity": quantity,
             "months": months,
-            "price_uzs": price_uzs,
+            "original_price_uzs": price_uzs,
+            "price_uzs": discounted_price_uzs,
+            "discount_percent": discount_percent,
             "fx_rate": str(fx_rate),
             "fx_date": fx_date,
             "usd_quote": str(quote_usd),
@@ -908,7 +919,13 @@ def me():
                     WHEN status = 'delivered' THEN 1
                     ELSE 0
                 END
-            ) AS completed_orders
+            ) AS completed_orders,
+            SUM(
+                CASE
+                    WHEN status IN ('paid', 'processing', 'delivered') THEN 1
+                    ELSE 0
+                END
+            ) AS successful_purchases
         FROM wallet_orders
         WHERE user_id = ?
         """,
@@ -918,6 +935,7 @@ def me():
     stats = {
         "total_orders": 0,
         "completed_orders": 0,
+        "successful_purchases": 0,
     }
 
     if order_stats:
@@ -927,6 +945,9 @@ def me():
 
         stats["completed_orders"] = int(
             order_stats["completed_orders"] or 0
+        )
+        stats["successful_purchases"] = int(
+            order_stats["successful_purchases"] or 0
         )
 
     topup_stats = db.q_one(
