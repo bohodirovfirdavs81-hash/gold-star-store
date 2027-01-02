@@ -5372,7 +5372,7 @@ body { font-size: 13px; }
       }, 30000);
     })();
   </script>
-  <script src="/static/script.js?v=80"></script>
+  <script src="/static/script.js?v=81"></script>
   <script>
     (() => {
       "use strict";
@@ -7399,6 +7399,84 @@ body { font-size: 13px; }
 .rating-me-card strong { color:#ffe5a0; }
 .rating-footnote { margin:11px 2px 0; color:#9f92ae; font-size:10px; line-height:1.5; }
 .rating-empty { padding:22px 14px; border:1px dashed rgba(190,139,255,.2); border-radius:14px; text-align:center; color:#b4a5c6; font-size:12px; line-height:1.6; }
+
+/* Wallet top-up FAQ answer: visual refinement */
+.support-faq-answer-sheet {
+  gap: 14px;
+}
+.support-faq-answer-sheet .topup-faq-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.support-faq-answer-sheet .topup-faq-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 10px 11px;
+  border: 1px solid rgba(193,138,255,.13);
+  border-radius: 13px;
+  background: rgba(255,255,255,.025);
+}
+.support-faq-answer-sheet .topup-faq-step > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  border: 1px solid rgba(244,198,94,.28);
+  border-radius: 9px;
+  color: #f4c65e;
+  background: rgba(244,198,94,.08);
+  font-size: 10px;
+  font-weight: 800;
+}
+.support-faq-answer-sheet .topup-faq-step p {
+  margin: 2px 0 0;
+  color: #e3d9ed;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.support-faq-answer-sheet .topup-faq-step p b { color: #ffe5a0; }
+.support-faq-answer-sheet .topup-faq-warning {
+  padding: 13px 14px;
+  border: 1px solid rgba(244,198,94,.24);
+  border-radius: 14px;
+  background: linear-gradient(135deg,rgba(244,198,94,.09),rgba(155,85,255,.055));
+}
+.support-faq-answer-sheet .topup-faq-warning > b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  color: #ffe5a0;
+  font-size: 12px;
+  font-weight: 800;
+}
+.support-faq-answer-sheet .topup-faq-warning > b span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  color: #25172b;
+  background: #f4c65e;
+  font-size: 12px;
+}
+.support-faq-answer-sheet .topup-faq-warning p {
+  margin: 0;
+  color: #c9bdd8;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.support-faq-answer-sheet .topup-faq-warning p + p { margin-top: 7px; }
+.support-faq-answer-sheet #supportFaqAnswerBack {
+  min-height: 44px;
+  margin-top: 1px;
+  border-radius: 13px;
+  font-size: 12px;
+}
+
 </style>
 
 </body>
