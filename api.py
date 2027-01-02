@@ -1194,7 +1194,11 @@ def products():
         for row in rows:
             product_data = dict(row)
             if str(product_data.get('category_slug') or '').lower() == 'stars':
-                match = re.search(r'(\\d+)
+                quantity = int(str(product_data.get('sku') or '').rsplit('_', 1)[-1])
+                if quantity > 0:
+                    regular_price, _ = stars_price_breakdown(quantity)
+                    product_data['original_price_uzs'] = regular_price
+            products_data.append(product_data)
 
     except ValueError as exc:
         return error(str(exc))
@@ -1214,7 +1218,10 @@ def product_details(product_id):
     product_data = dict(product)
 
     if str(product_data.get('category_slug') or '').lower() == 'stars':
-        match = re.search(r'(\\d+)
+        quantity = int(str(product_data.get('sku') or '').rsplit('_', 1)[-1])
+        if quantity > 0:
+            regular_price, _ = stars_price_breakdown(quantity)
+            product_data['original_price_uzs'] = regular_price
         return error(
             "Товар недоступен",
             404,
