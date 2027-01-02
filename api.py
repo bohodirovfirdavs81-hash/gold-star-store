@@ -1276,15 +1276,8 @@ def history():
 @api.get("/rating")
 @require_telegram_user
 def rating():
-    """Weekly leaderboard based on successfully credited wallet top-ups."""
+    """All-time leaderboard based on successfully credited wallet top-ups."""
     user_id = _user_id()
-    local_tz = timezone(timedelta(hours=5))
-    now_local = datetime.now(local_tz)
-    week_start_local = (now_local - timedelta(days=now_local.weekday())).replace(
-        hour=0, minute=0, second=0, microsecond=0
-    )
-    week_start_utc = week_start_local.astimezone(timezone.utc).isoformat(timespec="seconds")
-
     rows = db.q_all(
         """
         SELECT
@@ -1296,11 +1289,9 @@ def rating():
         LEFT JOIN users ON users.telegram_id = transactions.user_id
         WHERE transactions.transaction_type = 'topup'
           AND transactions.balance_delta > 0
-          AND transactions.created_at >= ?
         GROUP BY transactions.user_id, users.first_name, users.username
         ORDER BY total_uzs DESC, completed_topups DESC, transactions.user_id ASC
         """,
-        (week_start_utc,),
     )
 
     leaderboard = []
@@ -1325,7 +1316,7 @@ def rating():
         "items": leaderboard,
         "my_rank": my_rank,
         "my_total_uzs": my_total,
-        "week_start": week_start_local.date().isoformat(),
+        "period": "all_time",
     })
 
 
