@@ -2154,6 +2154,95 @@ function renderConfirmedRecipientCard({ name, username, photoUrl }) {
   `;
 }
 
+
+  function openGiftRecipientNotFoundModal(onUseId) {
+    openModal("Упс, не нашли пользователя", `
+      <div style="text-align:left">
+        <p style="margin:0 0 16px;line-height:1.55;opacity:.86">Попросите друга открыть бота Gold Star, нажать «Запустить» или отправить команду /start. После этого попробуйте найти его по username ещё раз.</p>
+        <div style="padding:14px;margin:12px 0 16px;border-radius:15px;background:rgba(244,198,94,.08);border:1px solid rgba(244,198,94,.2)">
+          <b>Знаете Telegram ID друга?</b>
+          <p style="margin:6px 0 12px;opacity:.8;line-height:1.5">Введите его числовой ID в поле ниже, чтобы указать получателя подарка.</p>
+          <label for="giftRecipientTelegramId" style="display:block;margin:0 0 7px;font-size:13px;font-weight:700">Telegram ID</label>
+          <div style="display:flex;gap:8px;align-items:stretch">
+            <input id="giftRecipientTelegramId" inputmode="numeric" autocomplete="off" placeholder="Например, 123456789" style="flex:1;min-width:0;box-sizing:border-box;padding:13px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(10,7,19,.72);color:inherit;font:inherit;outline:none">
+            <button type="button" id="pasteGiftRecipientId" class="secondary-button" style="flex:0 0 auto;padding:0 15px;border-radius:12px;white-space:nowrap">Вставить</button>
+          </div>
+          <div id="giftRecipientIdError" style="min-height:18px;margin-top:6px;color:#ff9a9a;font-size:12px"></div>
+          <button type="button" class="primary-button" id="useGiftRecipientId" style="width:100%;margin-top:8px">Использовать ID</button>
+        </div>
+        <button type="button" class="secondary-button" id="recipientHelpClose" style="width:100%">Закрыть</button>
+      </div>
+    `);
+    $("#recipientHelpClose")?.addEventListener("click", closeModal);
+    const idInput = $("#giftRecipientTelegramId");
+    const idError = $("#giftRecipientIdError");
+    $("#pasteGiftRecipientId")?.addEventListener("click", async () => {
+      try {
+        if (!navigator.clipboard?.readText) throw new Error("clipboard_unavailable");
+        const clipboardText = await navigator.clipboard.readText();
+        const pastedId = String(clipboardText || "").trim();
+        if (!pastedId) {
+          if (idError) idError.textContent = "Буфер обмена пуст. Скопируйте Telegram ID и попробуйте снова.";
+          return;
+        }
+        idInput.value = pastedId;
+        if (idError) idError.textContent = "";
+        idInput.focus();
+      } catch {
+        if (idError) idError.textContent = "Не удалось вставить автоматически. Нажмите на поле и выберите «Вставить».";
+      }
+    });
+    $("#useGiftRecipientId")?.addEventListener("click", () => {
+      const telegramId = String(idInput?.value || "").trim();
+      if (!/^\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
+        if (idError) idError.textContent = "Введите корректный числовой Telegram ID.";
+        idInput?.focus();
+        return;
+      }
+      verifiedRecipient = { username: telegramId, name: `ID ${telegramId}`, isTelegramId: true };
+      recipientInput.value = telegramId;
+      activeLookup = telegramId;
+      setHint("Получатель указан по Telegram ID.", "found");
+      syncBuyState();
+      closeModal();
+    });
+    idInput?.addEventListener("input", () => {
+      if (idError) idError.textContent = "";
+    });
+    $("#recipientHelpClose")?.addEventListener("click", closeModal);
+    const idInput = $("#giftRecipientTelegramId");
+    const idError = $("#giftRecipientIdError");
+    $("#pasteGiftRecipientId")?.addEventListener("click", async () => {
+      try {
+        if (!navigator.clipboard?.readText) throw new Error("clipboard_unavailable");
+        const clipboardText = await navigator.clipboard.readText();
+        const pastedId = String(clipboardText || "").trim();
+        if (!pastedId) {
+          if (idError) idError.textContent = "Буфер обмена пуст. Скопируйте Telegram ID и попробуйте снова.";
+          return;
+        }
+        idInput.value = pastedId;
+        if (idError) idError.textContent = "";
+        idInput.focus();
+      } catch {
+        if (idError) idError.textContent = "Не удалось вставить автоматически. Нажмите на поле и выберите «Вставить».";
+      }
+    });
+    $("#useGiftRecipientId")?.addEventListener("click", () => {
+      const telegramId = String(idInput?.value || "").trim();
+      if (!/^\\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
+        if (idError) idError.textContent = "Введите корректный числовой Telegram ID.";
+        idInput?.focus();
+        return;
+      }
+      onUseId(telegramId);
+      closeModal();
+    });
+    idInput?.addEventListener("input", () => {
+      if (idError) idError.textContent = "";
+    });
+  }
+
 function openProduct(product, initialCustomQuantity = "") {
   const isStars = state.category === "stars";
   const isCustom = isStars && Number(initialCustomQuantity) > 0;
@@ -2296,70 +2385,21 @@ function openProduct(product, initialCustomQuantity = "") {
       const result = await api(`/recipients/${encodeURIComponent(raw)}`);
       if (String(recipientInput.value || "").trim().replace(/^@/, "").toLowerCase() !== activeLookup) return;
       if (!result?.registered || !result?.profile) {
-        setHint(`Пользователь не найден в Gold Star. <button type="button" class="recipient-help-trigger" aria-label="Добавить получателя по Telegram ID" title="Подробнее">?</button>`, "error");
+        setHint("Пользователь не найден в Gold Star.", "error");
+        openGiftRecipientNotFoundModal((telegramId) => {
+          verifiedRecipient = { username: telegramId, name: `ID ${telegramId}`, isTelegramId: true };
+          recipientInput.value = telegramId;
+          activeLookup = telegramId;
+          setHint("Получатель указан по Telegram ID.", "found");
+          syncBuyState();
+        });
         return;
       }
       const handle = String(result.username || raw).replace(/^@/, "");
       const name = [result.profile.first_name, result.profile.last_name].filter(Boolean).join(" ") || "Пользователь";
       recipientInput.value = `@${handle}`;
       verifiedRecipient = { username: handle, name };
-      setHint(renderConfirmedRecipientCard(verifiedRecipient), "found");
-    } catch {
-      setHint("Не удалось проверить получателя. Проверьте username и попробуйте ещё раз.", "error");
-    } finally {
-      syncBuyState();
-    }
-  }
-
-  recipientHint.addEventListener("click", (event) => {
-    if (!event.target.closest(".recipient-help-trigger")) return;
-    openModal("Упс, не нашли пользователя", `
-      <div style="text-align:left">
-        <p style="margin:0 0 16px;line-height:1.55;opacity:.86">Попросите друга открыть бота Gold Star, нажать «Запустить» или отправить команду /start. После этого попробуйте найти его по username ещё раз.</p>
-        <div style="padding:14px;margin:12px 0 16px;border-radius:15px;background:rgba(244,198,94,.08);border:1px solid rgba(244,198,94,.2)">
-          <b>Знаете Telegram ID друга?</b>
-          <p style="margin:6px 0 12px;opacity:.8;line-height:1.5">Введите его числовой ID в поле ниже, чтобы указать получателя подарка.</p>
-          <label for="giftRecipientTelegramId" style="display:block;margin:0 0 7px;font-size:13px;font-weight:700">Telegram ID</label>
-          <div style="display:flex;gap:8px;align-items:stretch">
-            <input id="giftRecipientTelegramId" inputmode="numeric" autocomplete="off" placeholder="Например, 123456789" style="flex:1;min-width:0;box-sizing:border-box;padding:13px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(10,7,19,.72);color:inherit;font:inherit;outline:none">
-            <button type="button" id="pasteGiftRecipientId" class="secondary-button" style="flex:0 0 auto;padding:0 15px;border-radius:12px;white-space:nowrap">Вставить</button>
-          </div>
-          <div id="giftRecipientIdError" style="min-height:18px;margin-top:6px;color:#ff9a9a;font-size:12px"></div>
-          <button type="button" class="primary-button" id="useGiftRecipientId" style="width:100%;margin-top:8px">Использовать ID</button>
-        </div>
-        <button type="button" class="secondary-button" id="recipientHelpClose" style="width:100%">Закрыть</button>
-      </div>
-    `);
-    $("#recipientHelpClose")?.addEventListener("click", closeModal);
-    const idInput = $("#giftRecipientTelegramId");
-    const idError = $("#giftRecipientIdError");
-    $("#pasteGiftRecipientId")?.addEventListener("click", async () => {
-      try {
-        if (!navigator.clipboard?.readText) throw new Error("clipboard_unavailable");
-        const clipboardText = await navigator.clipboard.readText();
-        const pastedId = String(clipboardText || "").trim();
-        if (!pastedId) {
-          if (idError) idError.textContent = "Буфер обмена пуст. Скопируйте Telegram ID и попробуйте снова.";
-          return;
-        }
-        idInput.value = pastedId;
-        if (idError) idError.textContent = "";
-        idInput.focus();
-      } catch {
-        if (idError) idError.textContent = "Не удалось вставить автоматически. Нажмите на поле и выберите «Вставить».";
-      }
-    });
-    $("#useGiftRecipientId")?.addEventListener("click", () => {
-      const telegramId = String(idInput?.value || "").trim();
-      if (!/^\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
-        if (idError) idError.textContent = "Введите корректный числовой Telegram ID.";
-        idInput?.focus();
-        return;
-      }
-      verifiedRecipient = { username: telegramId, name: `ID ${telegramId}`, isTelegramId: true };
-      recipientInput.value = telegramId;
-      activeLookup = telegramId;
-      setHint("Получатель указан по Telegram ID.", "found");
+      setHint(renderCon    setHint("Получатель указан по Telegram ID.", "found");
       syncBuyState();
       closeModal();
     });
