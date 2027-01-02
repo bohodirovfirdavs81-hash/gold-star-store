@@ -3209,6 +3209,8 @@ def admin_callback(call):
     try:
         parts = call.data.split(":")
         action = parts[1]
+        if action != "telegramstars_transfer":
+            _telegram_stars_transfer_waiting.discard(admin_id)
 
         if action == "topups":
             rows = admin.get_topups(
