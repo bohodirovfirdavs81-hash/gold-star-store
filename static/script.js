@@ -1879,10 +1879,8 @@ if (languageButton) {
       const rawPrice = Number(productPrice(product));
       const discountPercent = nextPurchaseDiscountPercent();
       const discountedPrice = applyPurchaseDiscount(rawPrice, discountPercent);
-      const originalPrice = state.category === "stars"
-        ? Number(product?.original_price_uzs)
-        : rawPrice;
-      const price = renderCatalogPrice(discountedPrice, discountPercent > 0 ? originalPrice : (state.category === "stars" ? originalPrice : null));
+      const originalPrice = Number(product?.original_price_uzs);
+      const price = renderCatalogPrice(discountedPrice, originalPrice);
       const quantity = productQuantity(product);
       const visual = getProductVisual(product);
       const image = String(product?.image_url || product?.image || product?.photo_url || product?.sticker_url || "").trim();
