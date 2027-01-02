@@ -275,6 +275,34 @@ def get_user_info(user):
 def is_admin(user_id):
     return admin.is_admin(user_id)
 
+def get_telegram_star_balance():
+    """Return the bot's live Telegram Stars balance using the official Bot API."""
+    token = str(getattr(config, "BOT_TOKEN", "") or "").strip()
+    if not token:
+        raise RuntimeError("BOT_TOKEN не настроен")
+
+    url = f"https://api.telegram.org/bot{token}/getMyStarBalance"
+    request = urllib.request.Request(
+        url,
+        data=b"",
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+
+    if not isinstance(payload, dict) or not payload.get("ok"):
+        description = payload.get("description", "Telegram API error") if isinstance(payload, dict) else "Invalid Telegram API response"
+        raise RuntimeError(str(description))
+
+    result = payload.get("result")
+    if not isinstance(result, dict):
+        raise RuntimeError("Telegram не вернул баланс Stars")
+
+    return int(result.get("amount", 0))
+
+
+
 
 def safe_int(value, default=0):
     try:
@@ -3019,6 +3047,7 @@ def admin_handler(message):
             [btn("Последние заказы", "admin:orders")],
             [btn("Последние пользователи", "admin:users")],
             [btn("⭐ PayStars — баланс и каталог", "admin:paystars")],
+            [btn("⭐ Telegram Stars бота", "admin:telegramstars")],
         ])
 
         bot.send_message(
@@ -3289,6 +3318,33 @@ def admin_callback(call):
             buttons.append([btn("🏠 В админ-панель", "admin:home")])
             show(call, text, kb(buttons))
 
+        elif action == "telegramstars":
+            lines = ["<b>⭐ Баланс Telegram Stars бота</b>"]
+            try:
+                balance = get_telegram_star_balance()
+                lines.extend([
+                    "",
+                    f"Текущий баланс: <b>{balance:,} ⭐</b>".replace(",", " "),
+                    "",
+                    "Баланс получен напрямую из Telegram.",
+                ])
+            except Exception as exc:
+                logger.exception("Не удалось получить баланс Telegram Stars")
+                lines.extend([
+                    "",
+                    "Не удалось получить баланс из Telegram.",
+                    f"Причина: {h(str(exc))}",
+                ])
+
+            show(
+                call,
+                "\\n".join(lines),
+                kb([
+                    [btn("↻ Обновить баланс", "admin:telegramstars")],
+                    [btn("⬅️ Назад", "admin:home")],
+                ]),
+            )
+
         elif action == "paystars":
             # Read-only provider status and gift catalogue. No purchase,
             # transfer, deposit, or order-creation endpoint is called.
@@ -3367,6 +3423,7 @@ def admin_callback(call):
                     [btn("Заказы", "admin:orders")],
                     [btn("Пользователи", "admin:users")],
                     [btn("⭐ PayStars — баланс и каталог", "admin:paystars")],
+                    [btn("⭐ Telegram Stars бота", "admin:telegramstars")],
                 ]),
             )
 
