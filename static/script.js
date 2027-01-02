@@ -2173,8 +2173,8 @@ confirmButton.textContent = "Отправляем заказ...";
       }
     }
   }
-  // Таблица цен для Stars с учётом наценки 20% и скидки 5%.
-const STARS_PRICE_PER_UNIT = 217.4090295;
+  // Резервная таблица цен Stars: закупка $1.55 за 100, наценка 15%; персональная скидка применяется отдельно.
+const STARS_PRICE_PER_UNIT = 219.31612625;
 const STARS_MIN_QUANTITY = 50;
 const STARS_MAX_QUANTITY = 10000;
 const STARS_CUSTOM_PRICES = {};
