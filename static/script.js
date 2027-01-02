@@ -2197,33 +2197,39 @@ function openGiftRecipientNotFoundModal(onUseId) {
   $("#pasteGiftRecipientId")?.addEventListener("click", async () => {
     const applyClipboardText = (value) => {
       const pastedId = String(value || "").trim();
-      if (!pastedId) {
-        if (idError) idError.textContent = "Буфер обмена пуст. Скопируйте ID и попробуйте снова.";
-        return false;
-      }
+      if (!pastedId) return false;
       idInput.value = pastedId;
       if (idError) idError.textContent = "";
       idInput.focus();
       return true;
     };
-    try {
-      const webApp = window.Telegram?.WebApp;
-      if (typeof webApp?.readTextFromClipboard === "function") {
-        webApp.readTextFromClipboard((value) => {
-          if (!applyClipboardText(value)) idInput?.focus();
+    const readBrowserClipboard = async () => {
+      if (!navigator.clipboard?.readText) return false;
+      try {
+        return applyClipboardText(await navigator.clipboard.readText());
+      } catch {
+        return false;
+      }
+    };
+
+    const webApp = window.Telegram?.WebApp;
+    if (typeof webApp?.readTextFromClipboard === "function") {
+      try {
+        webApp.readTextFromClipboard(async (value) => {
+          if (applyClipboardText(value)) return;
+          if (await readBrowserClipboard()) return;
+          idInput?.focus();
+          if (idError) idError.textContent = "Не удалось прочитать буфер. Скопируйте ID, затем нажмите и удерживайте поле и выберите «Вставить».";
         });
         return;
+      } catch {
+        // Continue with the browser clipboard fallback.
       }
-      if (navigator.clipboard?.readText) {
-        applyClipboardText(await navigator.clipboard.readText());
-        return;
-      }
-      throw new Error("clipboard_unavailable");
-    } catch {
-      idInput?.focus();
-      idInput?.select();
-      if (idError) idError.textContent = "Нажмите и удерживайте поле, затем выберите «Вставить» в меню телефона.";
     }
+
+    if (await readBrowserClipboard()) return;
+    idInput?.focus();
+    if (idError) idError.textContent = "Не удалось прочитать буфер. Скопируйте ID, затем нажмите и удерживайте поле и выберите «Вставить».";
   });
   $("#useGiftRecipientId")?.addEventListener("click", () => {
     const telegramId = String(idInput?.value || "").trim();
