@@ -5156,7 +5156,10 @@ body { font-size: 13px; }
           </div>
         </div>
 
-        <div class="empty-state">Рейтинг пока недоступен.</div>
+        <div class="rating-board" id="ratingBoard" aria-live="polite">
+          <div class="empty-state">Загрузка рейтинга...</div>
+        </div>
+        <p class="rating-footnote">Учитываются только успешно выполненные заказы текущей недели.</p>
       </section>
 
 
@@ -7367,6 +7370,35 @@ body { font-size: 13px; }
   min-height: 44px !important;
   border-radius: 11px !important;
 }
+
+
+/* Bonuses and live weekly ranking layout */
+#bonusesSection { display: flex; flex-direction: column; gap: 14px; }
+#bonusesSection .bonus-hero,
+#bonusesSection #cashbackPanel { height: auto !important; min-height: 0 !important; max-height: none !important; flex: none !important; }
+#bonusesSection .bonus-hero { padding: 18px; border-radius: 18px; }
+#bonusesSection .bonus-hero-art { margin-bottom: 5px; font-size: 34px; }
+#bonusesSection .bonus-hero h3 { margin: 6px 0; font-size: 19px; }
+#bonusesSection .bonus-hero p { margin: 0; max-width: 440px; line-height: 1.55; }
+#bonusesSection .referral-link-card { margin-top: 12px; }
+#bonusesSection .bonus-hero .primary-button { margin-top: 10px; }
+#bonusesSection #cashbackPanel { padding: 16px; border-radius: 18px; }
+#bonusesSection .cashback-levels { overflow-x: auto; padding-bottom: 3px; }
+#bonusesSection .cashback-level { min-width: 68px; }
+#bonusesSection .info-card { margin-top: 0; }
+.rating-board { display: grid; gap: 8px; margin-top: 13px; }
+.rating-row { display:flex; align-items:center; gap:11px; min-width:0; padding:12px 13px; border:1px solid rgba(190,139,255,.16); border-radius:14px; background:linear-gradient(145deg,#21182f,#15101f); }
+.rating-row.is-me { border-color:rgba(244,198,94,.48); background:linear-gradient(120deg,rgba(244,198,94,.12),rgba(33,24,47,.96)); }
+.rating-row.is-podium { border-color:rgba(244,198,94,.28); }
+.rating-rank { width:29px; flex:none; text-align:center; font-weight:800; color:#ffe5a0; }
+.rating-person { flex:1; min-width:0; }
+.rating-person strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.rating-person small { display:block; margin-top:3px; color:#a99bb9; font-size:10px; }
+.rating-total { flex:none; color:#ffe5a0; font-size:11px; font-weight:800; text-align:right; }
+.rating-me-card { padding:13px 14px; margin-top:12px; border:1px solid rgba(244,198,94,.22); border-radius:14px; background:rgba(244,198,94,.07); }
+.rating-me-card strong { color:#ffe5a0; }
+.rating-footnote { margin:11px 2px 0; color:#9f92ae; font-size:10px; line-height:1.5; }
+.rating-empty { padding:22px 14px; border:1px dashed rgba(190,139,255,.2); border-radius:14px; text-align:center; color:#b4a5c6; font-size:12px; line-height:1.6; }
 </style>
 
 </body>
