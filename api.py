@@ -1276,7 +1276,7 @@ def history():
 @api.get("/rating")
 @require_telegram_user
 def rating():
-    """Weekly leaderboard based only on successfully delivered wallet orders."""
+    """Weekly leaderboard based on successfully credited wallet top-ups."""
     user_id = _user_id()
     local_tz = timezone(timedelta(hours=5))
     now_local = datetime.now(local_tz)
@@ -1288,16 +1288,17 @@ def rating():
     rows = db.q_all(
         """
         SELECT
-            orders.user_id,
+            transactions.user_id,
             COALESCE(NULLIF(TRIM(users.first_name), ''), NULLIF(TRIM(users.username), ''), 'Пользователь') AS display_name,
-            SUM(orders.total_price_uzs) AS total_uzs,
-            COUNT(*) AS completed_orders
-        FROM wallet_orders AS orders
-        LEFT JOIN users ON users.telegram_id = orders.user_id
-        WHERE orders.status = 'delivered'
-          AND orders.updated_at >= ?
-        GROUP BY orders.user_id, users.first_name, users.username
-        ORDER BY total_uzs DESC, completed_orders DESC, orders.user_id ASC
+            SUM(transactions.balance_delta) AS total_uzs,
+            COUNT(*) AS completed_topups
+        FROM wallet_transactions AS transactions
+        LEFT JOIN users ON users.telegram_id = transactions.user_id
+        WHERE transactions.transaction_type = 'topup'
+          AND transactions.balance_delta > 0
+          AND transactions.created_at >= ?
+        GROUP BY transactions.user_id, users.first_name, users.username
+        ORDER BY total_uzs DESC, completed_topups DESC, transactions.user_id ASC
         """,
         (week_start_utc,),
     )
@@ -1311,7 +1312,7 @@ def rating():
             "rank": rank,
             "name": str(row_data.get("display_name") or "Пользователь")[:48],
             "total_uzs": int(row_data.get("total_uzs") or 0),
-            "completed_orders": int(row_data.get("completed_orders") or 0),
+            "completed_topups": int(row_data.get("completed_topups") or 0),
             "is_me": int(row_data.get("user_id") or 0) == user_id,
         }
         if item["is_me"]:
