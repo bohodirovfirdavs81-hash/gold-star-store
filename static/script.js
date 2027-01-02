@@ -2260,7 +2260,7 @@ function openGiftRecipientNotFoundModal(onUseId) {
   });
   $("#useGiftRecipientId")?.addEventListener("click", () => {
     const telegramId = String(idInput?.value || "").trim();
-    if (!/^\\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
+    if (!/^\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
       if (idError) idError.textContent = "Введите корректный числовой Telegram ID.";
       idInput?.focus();
       return;
