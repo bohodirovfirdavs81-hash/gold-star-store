@@ -1846,8 +1846,8 @@ if (languageButton) {
     }
     const current = `<span class="stars-product-price-current">${escapeHTML(money(price))} сум</span>`;
     const original = Number(originalPrice);
-    if (!Number.isFinite(original) || original <= price) return current;
-    return `${current}<span class="stars-product-price-old">${escapeHTML(money(original))} сум</span>`;
+    if (!Number.isFinite(original) || original <= 0) return current;
+    return `<span class="stars-product-price-old">${escapeHTML(money(original))} сум</span><span class="stars-product-price-current">${escapeHTML(money(price))} сум</span>`;
   }
 
   function renderProducts() {
