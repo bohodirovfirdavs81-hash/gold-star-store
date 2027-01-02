@@ -2156,7 +2156,7 @@ function renderConfirmedRecipientCard({ name, username, photoUrl }) {
 
 
   function openGiftRecipientNotFoundModal(onUseId) {
-  openModal("Упс, не нашли пользователя", \`
+  openModal("Упс, не нашли пользователя", `
       <div style="text-align:left">
         <div style="text-align:center;font-size:42px;line-height:1.2;margin:0 0 10px" aria-hidden="true">🔎</div>
         <p style="margin:0 0 16px;line-height:1.55;opacity:.86">Попросите друга открыть бота Gold Star, нажать «Запустить» или отправить команду /start. После этого попробуйте найти его по username ещё раз.</p>
@@ -2173,7 +2173,7 @@ function renderConfirmedRecipientCard({ name, username, photoUrl }) {
         </div>
         <button type="button" class="secondary-button" id="recipientHelpClose" style="width:100%">Закрыть</button>
       </div>
-    \`);
+    `);
   $("#recipientHelpClose")?.addEventListener("click", closeModal);
   const idInput = $("#giftRecipientTelegramId");
   const idError = $("#giftRecipientIdError");
@@ -2362,7 +2362,7 @@ function openProduct(product, initialCustomQuantity = "") {
       }
       const handle = String(result.username || raw).replace(/^@/, "");
       const name = [result.profile.first_name, result.profile.last_name].filter(Boolean).join(" ") || "Пользователь";
-      recipientInput.value = \`@\${handle}\`;
+      recipientInput.value = `@${handle}`;
       verifiedRecipient = { username: handle, name };
       setHint(renderConfirmedRecipientCard(verifiedRecipient), "found");
     } catch {
