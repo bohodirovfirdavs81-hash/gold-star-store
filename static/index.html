@@ -711,6 +711,17 @@ button {
   filter: drop-shadow(0 0 9px rgba(255,211,116,.18));
 }
 
+.category-art.home-category-sticker {
+  overflow: visible;
+  font-size: 0;
+}
+
+.category-art.home-category-sticker svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .category-gifts .category-art {
   font-size: 39px;
 }
@@ -5034,21 +5045,21 @@ body { font-size: 13px; }
 
         <div class="category-showcase">
           <button class="category-card category-stars" data-category="stars" type="button">
-            <span class="category-art">⭐</span>
+            <span class="category-art tgs-sticker home-category-sticker" data-home-sticker="/static/AnimatedSticker.tgs" aria-label="Telegram Stars"></span>
             <span class="category-card-title">Звёзды</span>
             <span class="category-card-description">Звёзды Telegram</span>
             <span class="category-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
           </button>
 
           <button class="category-card category-gifts" data-category="gifts" type="button">
-  <span class="category-art">🧸</span>
+  <span class="category-art tgs-sticker home-category-sticker" data-home-sticker="/static/gifts/gift_5170233102089322756.json" aria-label="Telegram Gifts"></span>
   <span class="category-card-title">Подарки</span>
   <span class="category-card-description">Подарки Telegram</span>
   <span class="category-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
           </button>
 
           <button class="category-card category-premium" data-category="premium" type="button">
-            <span class="category-art">💎</span>
+            <span class="category-art tgs-sticker home-category-sticker" data-home-sticker="/static/premium.tgs" aria-label="Telegram Premium"></span>
             <span class="category-card-title">Премиум</span>
             <span class="category-card-description">Подписка Telegram Premium</span>
             <span class="category-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
@@ -5419,6 +5430,15 @@ body { font-size: 13px; }
       }
 
       function mountStickers(root = document) {
+        root.querySelectorAll("[data-home-sticker]").forEach(element => {
+          const path = element.dataset.homeSticker;
+          if (!path) return;
+          if (element.dataset.stickerPath !== path) {
+            element.dataset.stickerPath = path;
+            loadTgs(element, path);
+          }
+        });
+
         root.querySelectorAll("[data-gift-animation]").forEach(element => {
           const path = element.dataset.giftAnimation;
           if (!path) return;
