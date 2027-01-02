@@ -1855,7 +1855,6 @@ if (languageButton) {
     return `<span class="catalog-price-stack">
       <span class="catalog-price-old">${escapeHTML(money(original))} сум</span>
       <span class="catalog-price-current">${escapeHTML(money(discounted))} сум</span>
-      <span class="catalog-discount-badge">−${discount}%</span>
     </span>`;
   }
 
@@ -1911,7 +1910,7 @@ if (languageButton) {
       </button>`;
     }).join("");
 
-    container.innerHTML = cards;
+    container.innerHTML = `<div class="catalog-promo-banner"><span class="catalog-promo-label">АКЦИЯ</span><span class="catalog-promo-copy">Скидка до 5% на покупки</span></div>` + cards;
     if (state.category === "stars") renderCustomStarsCatalog(container);
     $$(".product-card", container).forEach(button => {
       button.addEventListener("click", () => {
