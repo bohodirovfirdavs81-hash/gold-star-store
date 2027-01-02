@@ -1839,15 +1839,12 @@ if (languageButton) {
     syncState();
   }
 
-  function renderCatalogPrice(rawPrice, originalPrice) {
+  function renderCatalogPrice(rawPrice) {
     const price = Number(rawPrice);
     if (!Number.isFinite(price) || price <= 0) {
       return escapeHTML(t("Цена уточняется"));
     }
-    const current = `<span class="stars-product-price-current">${escapeHTML(money(price))} сум</span>`;
-    const original = Number(originalPrice);
-    if (!Number.isFinite(original) || original <= price) return current;
-    return `${current}<span class="stars-product-price-old">${escapeHTML(money(original))} сум</span>`;
+    return escapeHTML(`${money(price)} сум`);
   }
 
   function renderProducts() {
@@ -1866,7 +1863,7 @@ if (languageButton) {
     const cards = visibleProducts.map((product, index) => {
       const title = String(productTitle(product) || t("Товар"));
       const rawPrice = Number(productPrice(product));
-      const price = state.category === "stars" ? renderCatalogPrice(rawPrice, product?.original_price_uzs) : renderCatalogPrice(rawPrice);
+      const price = renderCatalogPrice(rawPrice);
       const quantity = productQuantity(product);
       const visual = getProductVisual(product);
       const image = String(product?.image_url || product?.image || product?.photo_url || product?.sticker_url || "").trim();
@@ -2159,8 +2156,8 @@ confirmButton.textContent = "Отправляем заказ...";
       }
     }
   }
-  // Таблица цен для Stars с учётом наценки 15% и скидки 5%.
-const STARS_PRICE_PER_UNIT = 208.35;
+  // Таблица цен для Stars (1..10000) с базовым тарифом 229 сум/шт. и возможными спецценами
+const STARS_PRICE_PER_UNIT = 229;
 const STARS_MIN_QUANTITY = 50;
 const STARS_MAX_QUANTITY = 10000;
 const STARS_CUSTOM_PRICES = {};
@@ -2169,7 +2166,7 @@ const STARS_PRICE_TABLE = Object.freeze(
   Object.fromEntries(
     Array.from({ length: STARS_MAX_QUANTITY - STARS_MIN_QUANTITY + 1 }, (_, i) => {
       const qty = STARS_MIN_QUANTITY + i;
-      return [qty, STARS_CUSTOM_PRICES[qty] ?? Math.round(qty * STARS_PRICE_PER_UNIT)];
+      return [qty, STARS_CUSTOM_PRICES[qty] ?? qty * STARS_PRICE_PER_UNIT];
     })
   )
 );
