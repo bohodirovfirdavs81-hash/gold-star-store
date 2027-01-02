@@ -1958,12 +1958,12 @@ function getTelegramRecipient() {
     return username ? "@" + String(username).replace(/^@/, "") : "";
   }
 
-  async function beginPayStarsPurchase(product, recipient, button, customQuantity) {
+  async function beginPayStarsPurchase(product, recipient, button, customQuantity, preverified = null) {
     const productIdValue = productId(product);
     button.disabled = true;
     button.textContent = "Проверяем получателя...";
     try {
-      const checked = await api("/paystars/verify", {
+      const checked = preverified || await api("/paystars/verify", {
         method: "POST",
         body: JSON.stringify({ product_id: productIdValue, recipient, ...(customQuantity ? { custom_quantity: customQuantity } : {}) })
       });
@@ -2093,7 +2093,7 @@ confirmButton.textContent = "Отправляем заказ...";
         }
       });
     } catch (error) {
-      toast(error.message);
+      toast(error.subscription ? "Требуется подписка на канал Gold Star." : "Не удалось проверить получателя или оформить заказ. Попробуйте позже.");
       if (error.subscription) showSubscriptionNotice();
     } finally {
       if (button && button.isConnected) {
@@ -2133,14 +2133,15 @@ function escapeAttr(value) {
   return escapeHTML(String(value ?? ""));
 }
 
-function renderConfirmedRecipientCard({ name, username }) {
+function renderConfirmedRecipientCard({ name, username, photoUrl }) {
   const cleanUser = String(username || "").replace(/^@/, "").toLowerCase();
   const initial = (name || cleanUser || "U").trim().charAt(0).toUpperCase();
-
-  // Компактная карточка в тёмно-фиолетовом стиле бота с бейджем подтверждения
+  const avatar = /^https:\/\//i.test(String(photoUrl || ""))
+    ? `<img src="${escapeAttr(photoUrl)}" alt="" class="recipient-avatar" style="object-fit:cover">`
+    : `<div class="recipient-avatar" aria-hidden="true">${escapeHTML(initial)}</div>`;
   return `
     <div class="recipient-confirmed-card" role="status" aria-live="polite">
-      <div class="recipient-avatar" aria-hidden="true">${escapeHTML(initial)}</div>
+      ${avatar}
       <div class="recipient-meta">
         <div class="recipient-name">${escapeHTML(name || "Пользователь")}</div>
         <div class="recipient-handle">@${escapeHTML(cleanUser)}</div>
@@ -2265,13 +2266,26 @@ function openProduct(product, initialCustomQuantity = "") {
       const current = String(recipientInput.value || "").trim().replace(/^@/, "").toLowerCase();
       if (current !== activeLookup) return;
 
-      // PayStars verifies Stars/Premium recipients during the server-side quote step.
-      // A recipient does not need to be registered in Gold Star.
       if (state.category === "stars" || state.category === "premium") {
-        const handle = current;
+        const checked = await api("/paystars/verify", {
+          method: "POST",
+          body: JSON.stringify({
+            product_id: productId(product),
+            recipient: current,
+            ...(isCustom ? { custom_quantity: String(quantity) } : {})
+          })
+        });
+        if (String(recipientInput.value || "").trim().replace(/^@/, "").toLowerCase() !== activeLookup) return;
+        const handle = String(checked.username || current).replace(/^@/, "");
+        const name = String(checked.nickname || handle);
+        verifiedRecipient = { username: handle, name, checked };
         recipientInput.value = `@${handle}`;
-        verifiedRecipient = { username: handle, name: handle };
-        setHint("Username указан. PayStars проверит получателя перед покупкой.", "found");
+        setHint(renderConfirmedRecipientCard({ name, username: handle, photoUrl: checked.photo_url }), "found");
+        const quotedPrice = Number(checked.price_uzs);
+        if (Number.isSafeInteger(quotedPrice) && quotedPrice > 0) {
+          const priceNode = $("#purchaseTotal");
+          if (priceNode) priceNode.textContent = `${money(quotedPrice)} сум`;
+        }
         return;
       }
 
@@ -2288,7 +2302,7 @@ function openProduct(product, initialCustomQuantity = "") {
       verifiedRecipient = { username: handle, name };
       setHint(renderConfirmedRecipientCard(verifiedRecipient), "found");
     } catch {
-      setHint("Не удалось проверить username. Попробуйте ещё раз.", "error");
+      setHint("Не удалось проверить получателя. Проверьте username и попробуйте ещё раз.", "error");
     } finally {
       syncBuyState();
     }
@@ -2323,7 +2337,8 @@ function openProduct(product, initialCustomQuantity = "") {
         product,
         verifiedRecipient.username,
         buyButton,
-        isCustom ? String(quantity) : undefined
+        isCustom ? String(quantity) : undefined,
+        verifiedRecipient.checked || null
       );
       return;
     }
