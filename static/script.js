@@ -2296,7 +2296,7 @@ function openProduct(product, initialCustomQuantity = "") {
       const result = await api(`/recipients/${encodeURIComponent(raw)}`);
       if (String(recipientInput.value || "").trim().replace(/^@/, "").toLowerCase() !== activeLookup) return;
       if (!result?.registered || !result?.profile) {
-        setHint("Пользователь не найден в Gold Star.", "error");
+        setHint(`Пользователь не найден в Gold Star. <button type="button" class="recipient-help-trigger" aria-label="Почему пользователь не найден?" title="Подробнее">?</button>`, "error");
         return;
       }
       const handle = String(result.username || raw).replace(/^@/, "");
@@ -2310,6 +2310,30 @@ function openProduct(product, initialCustomQuantity = "") {
       syncBuyState();
     }
   }
+
+  recipientHint.addEventListener("click", (event) => {
+    if (!event.target.closest(".recipient-help-trigger")) return;
+    openModal("Как добавить получателя?", `
+      <div style="text-align:left">
+        <div style="width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(155,85,255,.18);border:1px solid rgba(180,130,255,.35);color:#d8b8ff;font-size:23px;font-weight:800;margin:4px 0 14px">?</div>
+        <p style="margin:0 0 16px;line-height:1.55">Получатель ещё не зарегистрирован в Gold Star.</p>
+        <div style="padding:13px 14px;margin:10px 0;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)">
+          <b>1. Попросите друга открыть бота</b>
+          <p style="margin:6px 0 0"><a href="https://t.me/GoldStar_uz_bot" target="_blank" rel="noopener noreferrer" style="color:#d6b1ff;font-weight:700">@GoldStar_uz_bot</a></p>
+        </div>
+        <div style="padding:13px 14px;margin:10px 0;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)">
+          <b>2. Нажать «Запустить» или отправить /start</b>
+          <p style="margin:6px 0 0;opacity:.78;line-height:1.5">После этого его профиль появится в Gold Star, и вы сможете выбрать его для отправки подарка.</p>
+        </div>
+        <div style="padding:13px 14px;margin:10px 0 18px;border-radius:14px;background:rgba(244,198,94,.08);border:1px solid rgba(244,198,94,.2)">
+          <b>Если знаете Telegram ID</b>
+          <p style="margin:6px 0 0;opacity:.82;line-height:1.5">Отправьте ID друга в поддержку Gold Star. Мы поможем проверить получателя.</p>
+        </div>
+        <button type="button" class="primary-button" id="recipientHelpClose" style="width:100%">Понятно</button>
+      </div>
+    `);
+    $("#recipientHelpClose")?.addEventListener("click", closeModal);
+  });
 
   $("#searchRecipient")?.addEventListener("click", lookupRecipient);
   recipientInput.addEventListener("keydown", (e) => {
