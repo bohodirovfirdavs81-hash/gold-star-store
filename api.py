@@ -1169,8 +1169,15 @@ def categories():
 
 
 def _with_stars_original_price(product):
-    # Общая скидка каталога отменена: не передаём зачёркнутую старую цену.
-    return dict(product)
+    # Показываем цену до 15% наценки как зачёркнутую справочную цену.
+    data = dict(product)
+    try:
+        current_price = int(data.get("price_uzs") or data.get("price") or 0)
+        if current_price > 0:
+            data["original_price_uzs"] = round(current_price / 1.15)
+    except (TypeError, ValueError):
+        pass
+    return data
 
 @api.get("/products")
 @require_telegram_user
