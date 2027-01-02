@@ -3714,10 +3714,10 @@ function openProduct(product, initialCustomQuantity = "") {
 
   function openSupportFAQ() {
     const items = SUPPORT_FAQ.map((item, index) => `
-      <details class="support-faq-item" ${index === 0 ? "" : ""}>
-        <summary><span>${item.question}</span><span class="support-faq-chevron" aria-hidden="true">⌄</span></summary>
-        <div class="support-faq-answer">${item.answer}</div>
-      </details>
+      <button class="support-option support-faq-question" type="button" data-support-faq-index="${index}">
+        <span class="support-option-copy"><b>${item.question}</b></span>
+        <span class="support-option-arrow">›</span>
+      </button>
     `).join("");
 
     openModal("❓ Часто задаваемые вопросы", `
@@ -3727,7 +3727,23 @@ function openProduct(product, initialCustomQuantity = "") {
         <button class="support-secondary-button" id="supportFaqBack" type="button">← Назад к поддержке</button>
       </div>
     `);
+    document.querySelectorAll("[data-support-faq-index]").forEach(button => {
+      button.addEventListener("click", () => openSupportFAQAnswer(Number(button.dataset.supportFaqIndex)));
+    });
     $("#supportFaqBack")?.addEventListener("click", openMainSupport);
+  }
+
+  function openSupportFAQAnswer(index) {
+    const item = SUPPORT_FAQ[index];
+    if (!item) return;
+
+    openModal(item.question, `
+      <div class="support-sheet support-faq-answer-sheet">
+        <div class="support-faq-answer">${item.answer}</div>
+        <button class="support-secondary-button" id="supportFaqAnswerBack" type="button">← Назад к вопросам</button>
+      </div>
+    `);
+    $("#supportFaqAnswerBack")?.addEventListener("click", openSupportFAQ);
   }
 
   function openMainSupport() {
