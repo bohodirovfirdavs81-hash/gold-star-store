@@ -1171,7 +1171,9 @@ def _with_stars_original_price(product):
             quantity = 0
         if quantity > 0:
             regular_price, _ = stars_price_breakdown(quantity)
-            data['original_price_uzs'] = regular_price
+            current_price = int(data.get('price_uzs') or 0)
+            minimum_original = int(round(current_price / 0.95)) if current_price > 0 else regular_price
+            data['original_price_uzs'] = max(regular_price, minimum_original)
     return data
 
 @api.get("/products")
