@@ -2159,7 +2159,7 @@ function openGiftRecipientNotFoundModal(onUseId) {
   openModal("Упс, не нашли пользователя", `
     <div class="gift-recipient-help">
       <div class="gift-recipient-help__icon" aria-hidden="true">🔎</div>
-      <p class="gift-recipient-help__intro">Попросите друга открыть бота Gold Star и нажать «Запустить» или отправить команду <code>/start</code>. Затем попробуйте найти его по username ещё раз.</p>
+      <p class="gift-recipient-help__intro">Попросите друга открыть бота Gold Star, нажать «Запустить» или отправить команду <code>/start</code>. После этого его профиль появится в Gold Star. Если вы не знаете Telegram ID друга, попросите его отправить вам свой ID.</p>
       <section class="gift-recipient-help__panel">
         <div class="gift-recipient-help__panel-title">Знаете Telegram ID друга?</div>
         <p class="gift-recipient-help__panel-copy">Введите числовой ID, чтобы указать получателя подарка.</p>
@@ -2176,19 +2176,19 @@ function openGiftRecipientNotFoundModal(onUseId) {
     <style>
       .gift-recipient-help{width:100%;max-width:100%;box-sizing:border-box;text-align:left}
       .gift-recipient-help__icon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 14px;border-radius:18px;background:rgba(155,85,255,.13);font-size:31px}
-      .gift-recipient-help__intro{margin:0 0 18px;color:var(--muted,#b9b0c7);font-size:14px;line-height:1.55}
+      .gift-recipient-help__intro{margin:0 0 18px;color:var(--muted,#b9b0c7);font-size:16px;line-height:1.6}
       .gift-recipient-help__panel{padding:16px;border:1px solid rgba(244,198,94,.2);border-radius:18px;background:linear-gradient(145deg,rgba(244,198,94,.075),rgba(155,85,255,.07))}
       .gift-recipient-help__panel-title{font-size:16px;font-weight:800;line-height:1.35}
       .gift-recipient-help__panel-copy{margin:6px 0 16px;color:var(--muted,#b9b0c7);font-size:13px;line-height:1.45}
-      .gift-recipient-help__label{display:block;margin:0 0 7px;font-size:13px;font-weight:700}
+      .gift-recipient-help__label{display:block;margin:0 0 7px;font-size:12px;font-weight:700}
       .gift-recipient-help__input-row{display:flex;gap:8px;align-items:stretch}
       .gift-recipient-help__input-row input{flex:1;min-width:0;width:0;box-sizing:border-box;padding:13px 12px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(10,7,19,.72);color:inherit;font:inherit;font-size:14px}
       .gift-recipient-help__input-row input:focus{outline:2px solid rgba(244,198,94,.55);outline-offset:1px}
-      .gift-recipient-help__paste{flex:0 0 auto;min-width:88px;padding:0 13px;border:1px solid rgba(244,198,94,.3);border-radius:12px;background:rgba(244,198,94,.12);color:inherit;font:inherit;font-size:13px;font-weight:700}
+      .gift-recipient-help__paste{flex:0 0 auto;min-width:72px;padding:0 9px;border:1px solid rgba(244,198,94,.3);border-radius:12px;background:rgba(244,198,94,.12);color:inherit;font:inherit;font-size:13px;font-weight:700}
       .gift-recipient-help__error{min-height:17px;margin-top:7px;color:#ff9a9a;font-size:12px;line-height:1.4}
       .gift-recipient-help__submit{width:100%;min-height:48px;margin-top:8px;border-radius:13px;font-weight:800}
       .gift-recipient-help__close{width:100%;min-height:42px;margin-top:12px;border-radius:12px}
-      @media(max-width:380px){.gift-recipient-help__panel{padding:13px}.gift-recipient-help__input-row{gap:6px}.gift-recipient-help__paste{min-width:78px;padding:0 9px}}
+      @media(max-width:380px){.gift-recipient-help__panel{padding:13px}.gift-recipient-help__input-row{gap:6px}.gift-recipient-help__paste{min-width:66px;padding:0 7px}}
     </style>
   `);
   $("#recipientHelpClose")?.addEventListener("click", closeModal);
