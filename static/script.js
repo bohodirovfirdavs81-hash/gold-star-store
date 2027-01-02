@@ -2086,7 +2086,10 @@ confirmButton.textContent = "Отправляем заказ...";
           });
           $("#paystarsDone")?.addEventListener("click", closeModal);
         } catch (error) {
-          toast(error.message);
+          const message = String(error?.message || "");
+          toast(/недостаточно средств/i.test(message)
+            ? "Недостаточно средств на балансе Gold Star."
+            : "Не удалось оформить заказ. Попробуйте позже.");
           confirmButton.disabled = false;
           confirmButton.textContent = "Подтвердить и купить";
           if (error.subscription) showSubscriptionNotice();
