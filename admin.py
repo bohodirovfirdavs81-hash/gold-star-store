@@ -592,6 +592,7 @@ def get_users(
             u.first_name,
             u.last_name,
             u.created_at,
+            u.updated_at AS last_seen_at,
             COALESCE(w.balance_uzs, 0) AS balance_uzs,
             COALESCE(w.bonus_uzs, 0) AS bonus_uzs
         FROM users AS u
