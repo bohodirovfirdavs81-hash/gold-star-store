@@ -105,11 +105,11 @@
       "Цена уточняется": "Narx aniqlashtirilmoqda",
       "Рейтинг покупателей": "Xaridorlar reytingi",
       "Загрузка рейтинга...": "Reyting yuklanmoqda...",
-      "Пока нет завершённых покупок на этой неделе. Стань первым в рейтинге!": "Bu haftada yakunlangan xaridlar yo‘q. Reytingda birinchi bo‘ling!",
+      "Пока нет успешных пополнений на этой неделе. Стань первым в рейтинге!": "Bu haftada muvaffaqiyatli balans to‘ldirishlari yo‘q. Reytingda birinchi bo‘ling!",
       "Вы": "Siz",
       "завершённых заказов": "yakunlangan buyurtma",
       "Ваше место": "Sizning o‘rningiz",
-      "Вы пока не попали в рейтинг. Совершите успешную покупку на этой неделе.": "Siz hali reytingga kirmadingiz. Bu hafta muvaffaqiyatli xarid qiling.",
+      "Вы пока не попали в рейтинг. Пополните баланс на этой неделе.": "Siz hali reytingga kirmadingiz. Bu hafta balansingizni to‘ldiring.",
       "Не удалось загрузить рейтинг. Попробуйте позже.": "Reytingni yuklab bo‘lmadi. Keyinroq urinib ko‘ring.",
       "Топ-3 покупателя недели получают бонусы.": "Haftaning TOP-3 xaridori bonus oladi.",
       "Рейтинг пока недоступен.": "Reyting hozircha mavjud emas.",
@@ -1400,10 +1400,10 @@ if (languageButton) {
           const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : String(rank);
           const name = escapeHTML(item.is_me ? t("Вы") : (item.name || t("Пользователь")));
           const total = money(Number(item.total_uzs) || 0) + " " + t("сум");
-          const count = Number(item.completed_orders) || 0;
+          const count = Number(item.completed_topups) || 0;
           return '<div class="rating-row' + (item.is_me ? ' is-me' : '') + (rank <= 3 ? ' is-podium' : '') + '">' +
             '<span class="rating-rank">' + medal + '</span>' +
-            '<span class="rating-person"><strong>' + name + '</strong><small>' + count + ' ' + escapeHTML(t("завершённых заказов")) + '</small></span>' +
+            '<span class="rating-person"><strong>' + name + '</strong><small>' + count + ' ' + escapeHTML(t("успешных пополнений")) + '</small></span>' +
             '<span class="rating-total">' + escapeHTML(total) + '</span></div>';
         }).join("");
       }
