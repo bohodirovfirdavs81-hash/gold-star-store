@@ -1222,6 +1222,8 @@ def product_details(product_id):
         if quantity > 0:
             regular_price, _ = stars_price_breakdown(quantity)
             product_data['original_price_uzs'] = regular_price
+
+    if not product_data.get("active"):
         return error(
             "Товар недоступен",
             404,
