@@ -2296,7 +2296,7 @@ function openProduct(product, initialCustomQuantity = "") {
       const result = await api(`/recipients/${encodeURIComponent(raw)}`);
       if (String(recipientInput.value || "").trim().replace(/^@/, "").toLowerCase() !== activeLookup) return;
       if (!result?.registered || !result?.profile) {
-        setHint("Пользователь не найден в Gold Star.", "error");
+        setHint(`Пользователь не найден в Gold Star. <button type="button" class="recipient-help-trigger" aria-label="Почему пользователь не найден?" title="Подробнее">?</button>`, "error");
         return;
       }
       const handle = String(result.username || raw).replace(/^@/, "");
@@ -2310,6 +2310,30 @@ function openProduct(product, initialCustomQuantity = "") {
       syncBuyState();
     }
   }
+
+  recipientHint.addEventListener("click", (event) => {
+    if (!event.target.closest(".recipient-help-trigger")) return;
+    openModal("Как добавить получателя?", `
+      <div class="recipient-help-modal">
+        <div class="recipient-help-icon" aria-hidden="true">?</div>
+        <p>Получатель ещё не зарегистрирован в Gold Star.</p>
+        <div class="recipient-help-step">
+          <b>1. Попросите друга открыть бота</b>
+          <span><a href="https://t.me/GoldStar_uz_bot" target="_blank" rel="noopener noreferrer">@GoldStar_uz_bot</a></span>
+        </div>
+        <div class="recipient-help-step">
+          <b>2. Нажать «Запустить» или отправить /start</b>
+          <span>После этого его профиль появится в Gold Star.</span>
+        </div>
+        <div class="recipient-help-step">
+          <b>Не получается найти по username?</b>
+          <span>Если знаете Telegram ID друга, отправьте его в поддержку Gold Star, чтобы мы помогли проверить получателя.</span>
+        </div>
+        <button type="button" class="primary-button" id="recipientHelpClose">Понятно</button>
+      </div>
+    `);
+    $("#recipientHelpClose")?.addEventListener("click", closeModal);
+  });
 
   $("#searchRecipient")?.addEventListener("click", lookupRecipient);
   recipientInput.addEventListener("keydown", (e) => {
