@@ -2314,22 +2314,22 @@ function openProduct(product, initialCustomQuantity = "") {
   recipientHint.addEventListener("click", (event) => {
     if (!event.target.closest(".recipient-help-trigger")) return;
     openModal("Как добавить получателя?", `
-      <div class="recipient-help-modal">
-        <div class="recipient-help-icon" aria-hidden="true">?</div>
-        <p>Получатель ещё не зарегистрирован в Gold Star.</p>
-        <div class="recipient-help-step">
+      <div style="text-align:left">
+        <div style="width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(155,85,255,.18);border:1px solid rgba(180,130,255,.35);color:#d8b8ff;font-size:23px;font-weight:800;margin:4px 0 14px">?</div>
+        <p style="margin:0 0 16px;line-height:1.55">Получатель ещё не зарегистрирован в Gold Star.</p>
+        <div style="padding:13px 14px;margin:10px 0;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)">
           <b>1. Попросите друга открыть бота</b>
-          <span><a href="https://t.me/GoldStar_uz_bot" target="_blank" rel="noopener noreferrer">@GoldStar_uz_bot</a></span>
+          <p style="margin:6px 0 0"><a href="https://t.me/GoldStar_uz_bot" target="_blank" rel="noopener noreferrer" style="color:#d6b1ff;font-weight:700">@GoldStar_uz_bot</a></p>
         </div>
-        <div class="recipient-help-step">
+        <div style="padding:13px 14px;margin:10px 0;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)">
           <b>2. Нажать «Запустить» или отправить /start</b>
-          <span>После этого его профиль появится в Gold Star.</span>
+          <p style="margin:6px 0 0;opacity:.78;line-height:1.5">После этого его профиль появится в Gold Star, и вы сможете выбрать его для отправки подарка.</p>
         </div>
-        <div class="recipient-help-step">
-          <b>Не получается найти по username?</b>
-          <span>Если знаете Telegram ID друга, отправьте его в поддержку Gold Star, чтобы мы помогли проверить получателя.</span>
+        <div style="padding:13px 14px;margin:10px 0 18px;border-radius:14px;background:rgba(244,198,94,.08);border:1px solid rgba(244,198,94,.2)">
+          <b>Если знаете Telegram ID</b>
+          <p style="margin:6px 0 0;opacity:.82;line-height:1.5">Отправьте ID друга в поддержку Gold Star. Мы поможем проверить получателя.</p>
         </div>
-        <button type="button" class="primary-button" id="recipientHelpClose">Понятно</button>
+        <button type="button" class="primary-button" id="recipientHelpClose" style="width:100%">Понятно</button>
       </div>
     `);
     $("#recipientHelpClose")?.addEventListener("click", closeModal);
