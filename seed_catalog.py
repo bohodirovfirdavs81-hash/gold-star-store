@@ -1,23 +1,7 @@
 # -*- coding: utf-8 -*-
 """Безопасное заполнение каталога Gold Star без очистки базы данных."""
 from datetime import datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
-import re
 import database as db
-
-# Закупочная цена: $1.55 за 100 Stars. Курс фиксируется для стабильности каталога.
-STAR_COST_USD_PER_100 = Decimal('1.55')
-STAR_USD_UZS_RATE = Decimal('12303.85')
-STAR_MARKUP_PERCENT = Decimal('15')
-STAR_DISCOUNT_PERCENT = Decimal('5')
-
-
-def stars_price_breakdown(quantity):
-    qty = Decimal(str(int(quantity)))
-    cost = STAR_COST_USD_PER_100 * STAR_USD_UZS_RATE * qty / Decimal('100')
-    regular = (cost * (Decimal('1') + STAR_MARKUP_PERCENT / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
-    sale = (regular * (Decimal('1') - STAR_DISCOUNT_PERCENT / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
-    return int(regular), int(sale)
 
 CATEGORIES = [
     ("stars", "Telegram Stars", "Пополнение Telegram Stars", 1),
@@ -96,62 +80,6 @@ def seed_catalog():
             category_id = category_ids[slug]
 
             for order, (sku, title, price, description) in enumerate(items, 1):
-                if slug == 'stars':
-                    quantity = int(str(sku).rsplit('_', 1)[-1])
-                    if quantity > 0:
-                        _, price = stars_price_breakdown(quantity)
-                existing = conn.execute(
-                    "SELECT id FROM products WHERE sku = ? LIMIT 1",
-                    (sku,),
-                ).fetchone()
-
-                if not existing:
-                    # Старые каталоги могли использовать другое SKU.
-                    existing = conn.execute(
-                        """SELECT id FROM products
-                           WHERE category_id = ? AND lower(title) = lower(?)
-                           ORDER BY id LIMIT 1""",
-                        (category_id, title),
-                    ).fetchone()
-
-                if existing:
-                    # Синхронизируем все цены Stars с текущей закупочной формулой.
-                    if slug == 'stars':
-                        conn.execute(
-                            "UPDATE products SET price_uzs = ?, updated_at = ? WHERE id = ?",
-                            (price, timestamp, existing["id"]),
-                        )
-                        updated_products += 1
-                    continue
-
-                conn.execute(
-                    """INSERT INTO products (
-                       category_id, sku, title, description, price_uzs,
-                       price_xtr, fulfillment_mode, active, bonus_eligible,
-                       stock, image_url, sort_order, created_at, updated_at
-                       ) VALUES (?, ?, ?, ?, ?, 0, 'manual', 1, 1, NULL, NULL, ?, ?, ?)""",
-                    (
-                        category_id,
-                        sku,
-                        title,
-                        description,
-                        price,
-                        order,
-                        timestamp,
-                        timestamp,
-                    ),
-                )
-                added_products += 1
-
-    return added_categories, added_products, updated_products
-
-
-if __name__ == "__main__":
-    db.init_db()
-    cats, added, updated = seed_catalog()
-    print(f"Каталог проверен: категорий добавлено {cats}; товаров добавлено {added}; товаров обновлено {updated}."), str(sku)) or re.search(r'\b(\d+)\b', str(title))
-                    if quantity_match:
-                        _, price = stars_price_breakdown(int(quantity_match.group(1)))
                 existing = conn.execute(
                     "SELECT id FROM products WHERE sku = ? LIMIT 1",
                     (sku,),
