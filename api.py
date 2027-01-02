@@ -1289,6 +1289,7 @@ def rating():
         LEFT JOIN users ON users.telegram_id = transactions.user_id
         WHERE transactions.transaction_type = 'topup'
           AND transactions.balance_delta > 0
+          AND transactions.user_id <> 8592565194
         GROUP BY transactions.user_id, users.first_name, users.username
         ORDER BY total_uzs DESC, completed_topups DESC, transactions.user_id ASC
         """,
