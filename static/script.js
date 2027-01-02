@@ -2155,47 +2155,79 @@ function renderConfirmedRecipientCard({ name, username, photoUrl }) {
 }
 
 
-  function openGiftRecipientNotFoundModal(onUseId) {
-  openModal("Упс, не нашли пользователя", `
-      <div style="text-align:left">
-        <div style="text-align:center;font-size:42px;line-height:1.2;margin:0 0 10px" aria-hidden="true">🔎</div>
-        <p style="margin:0 0 16px;line-height:1.55;opacity:.86">Попросите друга открыть бота Gold Star, нажать «Запустить» или отправить команду /start. После этого попробуйте найти его по username ещё раз.</p>
-        <div style="padding:14px;margin:12px 0 16px;border-radius:15px;background:rgba(244,198,94,.08);border:1px solid rgba(244,198,94,.2)">
-          <b>Знаете Telegram ID друга?</b>
-          <p style="margin:6px 0 12px;opacity:.8;line-height:1.5">Введите его числовой ID в поле ниже, чтобы указать получателя подарка.</p>
-          <label for="giftRecipientTelegramId" style="display:block;margin:0 0 7px;font-size:13px;font-weight:700">Telegram ID</label>
-          <div style="display:flex;gap:8px;align-items:stretch">
-            <input id="giftRecipientTelegramId" inputmode="numeric" autocomplete="off" placeholder="Например, 123456789" style="flex:1;min-width:0;box-sizing:border-box;padding:13px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(10,7,19,.72);color:inherit;font:inherit;outline:none">
-            <button type="button" id="pasteGiftRecipientId" class="secondary-button" style="flex:0 0 auto;padding:0 15px;border-radius:12px;white-space:nowrap">Вставить</button>
-          </div>
-          <div id="giftRecipientIdError" style="min-height:18px;margin-top:6px;color:#ff9a9a;font-size:12px"></div>
-          <button type="button" class="primary-button" id="useGiftRecipientId" style="width:100%;margin-top:8px">Использовать ID</button>
+function openGiftRecipientNotFoundModal(onUseId) {
+  openModal("Упс, не нашли пользователя", \`
+    <div class="gift-recipient-help">
+      <div class="gift-recipient-help__icon" aria-hidden="true">🔎</div>
+      <p class="gift-recipient-help__intro">Попросите друга открыть бота Gold Star и нажать «Запустить» или отправить команду <code>/start</code>. Затем попробуйте найти его по username ещё раз.</p>
+      <section class="gift-recipient-help__panel">
+        <div class="gift-recipient-help__panel-title">Знаете Telegram ID друга?</div>
+        <p class="gift-recipient-help__panel-copy">Введите числовой ID, чтобы указать получателя подарка.</p>
+        <label class="gift-recipient-help__label" for="giftRecipientTelegramId">Telegram ID</label>
+        <div class="gift-recipient-help__input-row">
+          <input id="giftRecipientTelegramId" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Например, 123456789">
+          <button type="button" id="pasteGiftRecipientId" class="gift-recipient-help__paste">Вставить</button>
         </div>
-        <button type="button" class="secondary-button" id="recipientHelpClose" style="width:100%">Закрыть</button>
-      </div>
-    `);
+        <div id="giftRecipientIdError" class="gift-recipient-help__error" aria-live="polite"></div>
+        <button type="button" class="primary-button gift-recipient-help__submit" id="useGiftRecipientId">Использовать ID</button>
+      </section>
+      <button type="button" class="secondary-button gift-recipient-help__close" id="recipientHelpClose">Закрыть</button>
+    </div>
+    <style>
+      .gift-recipient-help{width:100%;max-width:100%;box-sizing:border-box;text-align:left}
+      .gift-recipient-help__icon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 14px;border-radius:18px;background:rgba(155,85,255,.13);font-size:31px}
+      .gift-recipient-help__intro{margin:0 0 18px;color:var(--muted,#b9b0c7);font-size:14px;line-height:1.55}
+      .gift-recipient-help__panel{padding:16px;border:1px solid rgba(244,198,94,.2);border-radius:18px;background:linear-gradient(145deg,rgba(244,198,94,.075),rgba(155,85,255,.07))}
+      .gift-recipient-help__panel-title{font-size:16px;font-weight:800;line-height:1.35}
+      .gift-recipient-help__panel-copy{margin:6px 0 16px;color:var(--muted,#b9b0c7);font-size:13px;line-height:1.45}
+      .gift-recipient-help__label{display:block;margin:0 0 7px;font-size:13px;font-weight:700}
+      .gift-recipient-help__input-row{display:flex;gap:8px;align-items:stretch}
+      .gift-recipient-help__input-row input{flex:1;min-width:0;width:0;box-sizing:border-box;padding:13px 12px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(10,7,19,.72);color:inherit;font:inherit;font-size:14px}
+      .gift-recipient-help__input-row input:focus{outline:2px solid rgba(244,198,94,.55);outline-offset:1px}
+      .gift-recipient-help__paste{flex:0 0 auto;min-width:88px;padding:0 13px;border:1px solid rgba(244,198,94,.3);border-radius:12px;background:rgba(244,198,94,.12);color:inherit;font:inherit;font-size:13px;font-weight:700}
+      .gift-recipient-help__error{min-height:17px;margin-top:7px;color:#ff9a9a;font-size:12px;line-height:1.4}
+      .gift-recipient-help__submit{width:100%;min-height:48px;margin-top:8px;border-radius:13px;font-weight:800}
+      .gift-recipient-help__close{width:100%;min-height:42px;margin-top:12px;border-radius:12px}
+      @media(max-width:380px){.gift-recipient-help__panel{padding:13px}.gift-recipient-help__input-row{gap:6px}.gift-recipient-help__paste{min-width:78px;padding:0 9px}}
+    </style>
+  \`);
   $("#recipientHelpClose")?.addEventListener("click", closeModal);
   const idInput = $("#giftRecipientTelegramId");
   const idError = $("#giftRecipientIdError");
   $("#pasteGiftRecipientId")?.addEventListener("click", async () => {
-    try {
-      if (!navigator.clipboard?.readText) throw new Error("clipboard_unavailable");
-      const clipboardText = await navigator.clipboard.readText();
-      const pastedId = String(clipboardText || "").trim();
+    const applyClipboardText = (value) => {
+      const pastedId = String(value || "").trim();
       if (!pastedId) {
-        if (idError) idError.textContent = "Буфер обмена пуст. Скопируйте Telegram ID и попробуйте снова.";
-        return;
+        if (idError) idError.textContent = "Буфер обмена пуст. Скопируйте ID и попробуйте снова.";
+        return false;
       }
       idInput.value = pastedId;
       if (idError) idError.textContent = "";
       idInput.focus();
+      return true;
+    };
+    try {
+      const webApp = window.Telegram?.WebApp;
+      if (typeof webApp?.readTextFromClipboard === "function") {
+        webApp.readTextFromClipboard((value) => {
+          if (!applyClipboardText(value)) idInput?.focus();
+        });
+        return;
+      }
+      if (navigator.clipboard?.readText) {
+        applyClipboardText(await navigator.clipboard.readText());
+        return;
+      }
+      throw new Error("clipboard_unavailable");
     } catch {
-      if (idError) idError.textContent = "Не удалось вставить автоматически. Нажмите на поле и выберите «Вставить».";
+      idInput?.focus();
+      idInput?.select();
+      if (idError) idError.textContent = "Нажмите и удерживайте поле, затем выберите «Вставить» в меню телефона.";
     }
   });
   $("#useGiftRecipientId")?.addEventListener("click", () => {
     const telegramId = String(idInput?.value || "").trim();
-    if (!/^\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
+    if (!/^\\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
       if (idError) idError.textContent = "Введите корректный числовой Telegram ID.";
       idInput?.focus();
       return;
@@ -2207,6 +2239,7 @@ function renderConfirmedRecipientCard({ name, username, photoUrl }) {
     if (idError) idError.textContent = "";
   });
 }
+
 
 function openProduct(product, initialCustomQuantity = "") {
   const isStars = state.category === "stars";
