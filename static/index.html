@@ -1983,33 +1983,49 @@ body {
   white-space: nowrap;
   line-height: 1.1;
 }
-.catalog-price-current {
-  order: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: #39d6a0;
-  font-size: 11px;
-  font-weight: 800;
-}
-.catalog-discount-badge {
-  order: 3;
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 4px;
-  border-radius: 5px;
-  color: #171020;
-  background: #f4c65e;
-  font-size: 8px;
-  line-height: 1;
-  font-weight: 800;
-}
 .catalog-price-old {
   order: 1;
   color: #aa9dbd;
   font-size: 8px;
   font-weight: 600;
   text-decoration: line-through;
+}
+.catalog-price-current {
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  color: #39d6a0;
+  font-size: 11px;
+  font-weight: 800;
+}
+.catalog-promo-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(244,198,94,.28);
+  border-radius: 12px;
+  background: linear-gradient(110deg,rgba(244,198,94,.13),rgba(155,85,255,.09));
+}
+.catalog-promo-label {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border-radius: 7px;
+  color: #21162a;
+  background: #f4c65e;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+.catalog-promo-copy {
+  color: #ffe5a0;
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 750;
 }
 
 @keyframes goldStarGiftFloat {
