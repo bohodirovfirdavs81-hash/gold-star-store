@@ -97,7 +97,9 @@ def seed_catalog():
 
             for order, (sku, title, price, description) in enumerate(items, 1):
                 if slug == 'stars':
-                    quantity_match = re.search(r'(\\d+)
+                    quantity = int(str(sku).rsplit('_', 1)[-1])
+                    if quantity > 0:
+                        _, price = stars_price_breakdown(quantity)
                 existing = conn.execute(
                     "SELECT id FROM products WHERE sku = ? LIMIT 1",
                     (sku,),
