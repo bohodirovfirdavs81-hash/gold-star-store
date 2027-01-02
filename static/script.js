@@ -2159,7 +2159,7 @@ confirmButton.textContent = "Отправляем заказ...";
       }
     }
   }
-  // Таблица цен для Stars (1..10000) с базовым тарифом 229 сум/шт. и возможными спецценами
+  // Таблица цен для Stars с учётом наценки 15% и скидки 5%.
 const STARS_PRICE_PER_UNIT = 208.35;
 const STARS_MIN_QUANTITY = 50;
 const STARS_MAX_QUANTITY = 10000;
