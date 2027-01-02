@@ -104,6 +104,13 @@
       "В этой категории пока нет товаров.": "Bu kategoriyada hozircha mahsulot yo‘q.",
       "Цена уточняется": "Narx aniqlashtirilmoqda",
       "Рейтинг покупателей": "Xaridorlar reytingi",
+      "Загрузка рейтинга...": "Reyting yuklanmoqda...",
+      "Пока нет завершённых покупок на этой неделе. Стань первым в рейтинге!": "Bu haftada yakunlangan xaridlar yo‘q. Reytingda birinchi bo‘ling!",
+      "Вы": "Siz",
+      "завершённых заказов": "yakunlangan buyurtma",
+      "Ваше место": "Sizning o‘rningiz",
+      "Вы пока не попали в рейтинг. Совершите успешную покупку на этой неделе.": "Siz hali reytingga kirmadingiz. Bu hafta muvaffaqiyatli xarid qiling.",
+      "Не удалось загрузить рейтинг. Попробуйте позже.": "Reytingni yuklab bo‘lmadi. Keyinroq urinib ko‘ring.",
       "Топ-3 покупателя недели получают бонусы.": "Haftaning TOP-3 xaridori bonus oladi.",
       "Рейтинг пока недоступен.": "Reyting hozircha mavjud emas.",
       "Бонусы": "Bonuslar",
@@ -1376,6 +1383,52 @@ if (languageButton) {
       String(seconds).padStart(2, "0");
   }
 
+  async function loadRating() {
+    const board = $("#ratingBoard");
+    if (!board) return;
+    board.innerHTML = '<div class="empty-state">' + escapeHTML(t("Загрузка рейтинга...")) + '</div>';
+    try {
+      const result = await api("/rating", { cache: "no-store" });
+      const items = Array.isArray(result?.items) ? result.items : [];
+      if (!items.length) {
+        board.innerHTML = '<div class="rating-empty">' +
+          escapeHTML(t("Пока нет завершённых покупок на этой неделе. Стань первым в рейтинге!")) +
+          '</div>';
+      } else {
+        board.innerHTML = items.map(item => {
+          const rank = Number(item.rank) || 0;
+          const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : String(rank);
+          const name = escapeHTML(item.is_me ? t("Вы") : (item.name || t("Пользователь")));
+          const total = money(Number(item.total_uzs) || 0) + " " + t("сум");
+          const count = Number(item.completed_orders) || 0;
+          return '<div class="rating-row' + (item.is_me ? ' is-me' : '') + (rank <= 3 ? ' is-podium' : '') + '">' +
+            '<span class="rating-rank">' + medal + '</span>' +
+            '<span class="rating-person"><strong>' + name + '</strong><small>' + count + ' ' + escapeHTML(t("завершённых заказов")) + '</small></span>' +
+            '<span class="rating-total">' + escapeHTML(total) + '</span></div>';
+        }).join("");
+      }
+      const me = $("#ratingMe");
+      if (me) me.remove();
+      if (result?.my_rank) {
+        board.insertAdjacentHTML("beforeend",
+          '<div class="rating-me-card" id="ratingMe">' +
+          escapeHTML(t("Ваше место")) + ': <strong>#' + Number(result.my_rank) + '</strong> · ' +
+          escapeHTML(money(Number(result.my_total_uzs) || 0) + " " + t("сум")) +
+          '</div>');
+      } else {
+        board.insertAdjacentHTML("beforeend",
+          '<div class="rating-me-card" id="ratingMe">' +
+          escapeHTML(t("Вы пока не попали в рейтинг. Совершите успешную покупку на этой неделе.")) +
+          '</div>');
+      }
+    } catch (error) {
+      board.innerHTML = '<div class="rating-empty">' +
+        escapeHTML(error.message || t("Не удалось загрузить рейтинг. Попробуйте позже.")) +
+        '</div>';
+      if (error.subscription) showSubscriptionNotice();
+    }
+  }
+
   function syncTopCardHeights() {
     const balanceCard = $("#mainBalanceCard");
     if (!balanceCard || balanceCard.getClientRects().length === 0) return;
@@ -1410,20 +1463,6 @@ if (languageButton) {
       loadTelegramProfileAvatar();
     }
 
-    if (pageId === "bonusesSection") {
-      const measuredHeight = getComputedStyle(document.documentElement)
-        .getPropertyValue("--goldstar-top-card-height").trim() || "176px";
-      ["#bonusesSection .bonus-hero", "#bonusesSection #cashbackPanel"].forEach(selector => {
-        const card = document.querySelector(selector);
-        if (card) {
-          card.style.setProperty("height", measuredHeight, "important");
-          card.style.setProperty("min-height", measuredHeight, "important");
-          card.style.setProperty("max-height", measuredHeight, "important");
-          card.style.setProperty("flex", "0 0 " + measuredHeight, "important");
-        }
-      });
-    }
-
     $$(".nav-item").forEach(button => {
       const target = button.dataset.page;
       const active = pageId === "historySection"
@@ -1442,6 +1481,7 @@ if (languageButton) {
     if (pageId === "bonusesSection") updateReferralLinkField();
     if (pageId === "ratingSection") {
       updateWeekCountdown();
+      loadRating();
       if (!weekCountdownInterval) weekCountdownInterval = setInterval(updateWeekCountdown, 1000);
     }
   }
