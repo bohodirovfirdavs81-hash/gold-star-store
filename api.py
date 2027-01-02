@@ -2114,7 +2114,7 @@ def internal_error(exc):
         "Внутренняя ошибка сервера",
         500,
             )
-, str(product_data.get('sku') or '')) or re.search(r'\\b(\\d+)\\b', str(product_data.get('title') or ''))
+, str(product_data.get('sku') or '')) or re.search(r'\b(\d+)\b', str(product_data.get('title') or ''))
                 if match:
                     regular_price, _ = stars_price_breakdown(int(match.group(1)))
                     product_data['original_price_uzs'] = regular_price
@@ -3039,7 +3039,7 @@ def internal_error(exc):
         "Внутренняя ошибка сервера",
         500,
             )
-, str(product_data.get('sku') or '')) or re.search(r'\\b(\\d+)\\b', str(product_data.get('title') or ''))
+, str(product_data.get('sku') or '')) or re.search(r'\b(\d+)\b', str(product_data.get('title') or ''))
         if match:
             regular_price, _ = stars_price_breakdown(int(match.group(1)))
             product_data['original_price_uzs'] = regular_price
@@ -3944,7 +3944,7 @@ def internal_error(exc):
         "Внутренняя ошибка сервера",
         500,
             )
-, str(product_data.get('sku') or '')) or re.search(r'\\b(\\d+)\\b', str(product_data.get('title') or ''))
+, str(product_data.get('sku') or '')) or re.search(r'\b(\d+)\b', str(product_data.get('title') or ''))
                 if match:
                     regular_price, _ = stars_price_breakdown(int(match.group(1)))
                     product_data['original_price_uzs'] = regular_price
