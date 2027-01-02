@@ -81,7 +81,7 @@ PAYSTARS_API_KEY = (os.getenv("PAYSTARS_API_KEY", "") or "").strip()
 PAYSTARS_API_BASE = (
     os.getenv("PAYSTARS_API_BASE", "https://paystars.uz/api/v1") or ""
 ).strip().rstrip("/")
-PAYSTARS_MARKUP_PERCENT = min(100, _safe_int("PAYSTARS_MARKUP_PERCENT", 20, 0))
+PAYSTARS_MARKUP_PERCENT = 15
 # Live purchases are opt-in and remain disabled by default. Enable only after the owner
 # has verified the provider account, API key, USD balance, and deployment settings.
 PAYSTARS_PURCHASES_ENABLED = True
