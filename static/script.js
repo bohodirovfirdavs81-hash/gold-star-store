@@ -2320,7 +2320,10 @@ function openProduct(product, initialCustomQuantity = "") {
           <b>Знаете Telegram ID друга?</b>
           <p style="margin:6px 0 12px;opacity:.8;line-height:1.5">Введите его числовой ID в поле ниже, чтобы указать получателя подарка.</p>
           <label for="giftRecipientTelegramId" style="display:block;margin:0 0 7px;font-size:13px;font-weight:700">Telegram ID</label>
-          <input id="giftRecipientTelegramId" inputmode="numeric" autocomplete="off" placeholder="Например, 123456789" style="width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(10,7,19,.72);color:inherit;font:inherit;outline:none">
+          <div style="display:flex;gap:8px;align-items:stretch">
+            <input id="giftRecipientTelegramId" inputmode="numeric" autocomplete="off" placeholder="Например, 123456789" style="flex:1;min-width:0;box-sizing:border-box;padding:13px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(10,7,19,.72);color:inherit;font:inherit;outline:none">
+            <button type="button" id="pasteGiftRecipientId" class="secondary-button" style="flex:0 0 auto;padding:0 15px;border-radius:12px;white-space:nowrap">Вставить</button>
+          </div>
           <div id="giftRecipientIdError" style="min-height:18px;margin-top:6px;color:#ff9a9a;font-size:12px"></div>
           <button type="button" class="primary-button" id="useGiftRecipientId" style="width:100%;margin-top:8px">Использовать ID</button>
         </div>
@@ -2330,6 +2333,22 @@ function openProduct(product, initialCustomQuantity = "") {
     $("#recipientHelpClose")?.addEventListener("click", closeModal);
     const idInput = $("#giftRecipientTelegramId");
     const idError = $("#giftRecipientIdError");
+    $("#pasteGiftRecipientId")?.addEventListener("click", async () => {
+      try {
+        if (!navigator.clipboard?.readText) throw new Error("clipboard_unavailable");
+        const clipboardText = await navigator.clipboard.readText();
+        const pastedId = String(clipboardText || "").trim();
+        if (!pastedId) {
+          if (idError) idError.textContent = "Буфер обмена пуст. Скопируйте Telegram ID и попробуйте снова.";
+          return;
+        }
+        idInput.value = pastedId;
+        if (idError) idError.textContent = "";
+        idInput.focus();
+      } catch {
+        if (idError) idError.textContent = "Не удалось вставить автоматически. Нажмите на поле и выберите «Вставить».";
+      }
+    });
     $("#useGiftRecipientId")?.addEventListener("click", () => {
       const telegramId = String(idInput?.value || "").trim();
       if (!/^\d{5,20}$/.test(telegramId) || /^0+$/.test(telegramId)) {
