@@ -1653,6 +1653,7 @@ if (languageButton) {
   async function loadProfile() {
     state.profile = await api("/me");
     renderProfile();
+    if (Array.isArray(state.products) && state.products.length) renderProducts();
     loadTelegramProfileAvatar();
     refreshPendingAutoTopup().catch(() => {});
   }
@@ -1838,6 +1839,26 @@ if (languageButton) {
     syncState();
   }
 
+  function catalogDiscountPercent() {
+    const priorPurchases = Math.max(0, Number(state.profile?.stats?.successful_purchases ?? 0) || 0);
+    return priorPurchases < 3 ? [5, 3, 2][priorPurchases] : 0;
+  }
+
+  function renderCatalogPrice(rawPrice) {
+    const original = Number(rawPrice);
+    if (!Number.isFinite(original) || original <= 0) {
+      return escapeHTML(t("Цена уточняется"));
+    }
+    const discount = catalogDiscountPercent();
+    if (!discount) return escapeHTML(`${money(original)} сум`);
+    const discounted = Math.max(1, original - Math.floor(original * discount / 100));
+    return `<span class="catalog-price-stack">
+      <span class="catalog-price-old">${escapeHTML(money(original))} сум</span>
+      <span class="catalog-price-current">${escapeHTML(money(discounted))} сум</span>
+      <span class="catalog-discount-badge">−${discount}%</span>
+    </span>`;
+  }
+
   function renderProducts() {
     const container = $("#products");
     if (!container) return;
@@ -1854,7 +1875,7 @@ if (languageButton) {
     const cards = visibleProducts.map((product, index) => {
       const title = String(productTitle(product) || t("Товар"));
       const rawPrice = Number(productPrice(product));
-      const price = Number.isFinite(rawPrice) && rawPrice > 0 ? `${money(rawPrice)} сум` : t("Цена уточняется");
+      const price = renderCatalogPrice(rawPrice);
       const quantity = productQuantity(product);
       const visual = getProductVisual(product);
       const image = String(product?.image_url || product?.image || product?.photo_url || product?.sticker_url || "").trim();
