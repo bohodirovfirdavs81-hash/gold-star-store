@@ -528,21 +528,12 @@ def cart_clear(user_id: int):
 # --------------------------------------------------
 
 def _purchase_discount_percent(conn, user_id: int) -> int:
-    """Discount for the next UZS wallet purchase, based on prior non-refunded orders."""
-    row = conn.execute(
-        """SELECT COUNT(*) AS total
-           FROM wallet_orders
-           WHERE user_id = ?
-             AND status IN ('paid', 'processing', 'delivered')""",
-        (int(user_id),),
-    ).fetchone()
-    completed = int(row["total"] or 0) if row else 0
-    return (5, 3, 2)[completed] if completed < 3 else 0
+    """Purchases no longer receive promotional discounts."""
+    return 0
 
 
 def _discounted_purchase_price(price_uzs: int, percent: int) -> int:
-    price = int(price_uzs)
-    return max(1, price - (price * int(percent) // 100))
+    return int(price_uzs)
 
 
 def create_wallet_order(
@@ -734,7 +725,7 @@ def create_wallet_order(
                 "balance_used_uzs": balance_used,
                 "status": status,
                 "idempotency_key": order_key,
-                "admin_comment": (f"Акция: скидка {discount_percent}%" if discount_percent else ""),
+                "admin_comment": "",
                 "created_at": timestamp,
                 "updated_at": timestamp,
             },
@@ -880,7 +871,7 @@ def create_paystars_wallet_order(
             "balance_used_uzs": balance_used,
             "status": "processing",
             "idempotency_key": idempotency_key,
-            "admin_comment": (f"PayStars: ожидает подтверждения поставщика; скидка {discount_percent}%" if discount_percent else "PayStars: ожидает подтверждения поставщика"),
+            "admin_comment": "PayStars: ожидает подтверждения поставщика",
             "created_at": timestamp,
             "updated_at": timestamp,
             "paystars_kind": kind,
