@@ -147,7 +147,7 @@ def seed_catalog():
 if __name__ == "__main__":
     db.init_db()
     cats, added, updated = seed_catalog()
-    print(f"Каталог проверен: категорий добавлено {cats}; товаров добавлено {added}; товаров обновлено {updated}."), str(sku)) or re.search(r'\\b(\\d+)\\b', str(title))
+    print(f"Каталог проверен: категорий добавлено {cats}; товаров добавлено {added}; товаров обновлено {updated}."), str(sku)) or re.search(r'\b(\d+)\b', str(title))
                     if quantity_match:
                         _, price = stars_price_breakdown(int(quantity_match.group(1)))
                 existing = conn.execute(
